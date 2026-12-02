@@ -1,0 +1,828 @@
+"use strict";
+
+const imageUrls = {
+  "pouch-1.jpg": "https://velog.velcdn.com/images/hyernglee/post/db7383e0-9c99-4e29-8475-67185a7d38e3/image.jpg",
+  "pouch-2.jpg": "https://velog.velcdn.com/images/hyernglee/post/e73c7bf5-bf7a-4b99-9082-7a132c6f16bc/image.jpg",
+  "pouch-3.jpg": "https://velog.velcdn.com/images/hyernglee/post/5845cb97-df29-46b8-b6bf-6387709e5385/image.jpg",
+  "pouch-4.jpg": "https://velog.velcdn.com/images/hyernglee/post/56b03ab0-6456-4749-b43a-4d7955f501ba/image.jpg",
+  "pouch-5.jpg": "https://velog.velcdn.com/images/hyernglee/post/319767bd-a534-4e9b-9912-bd08ec353463/image.jpg",
+  "pouch-6.jpg": "https://velog.velcdn.com/images/hyernglee/post/63743fca-76f2-45cc-bcb7-7c1f9e3e63a6/image.jpg",
+  "pouch-7.jpg": "https://velog.velcdn.com/images/hyernglee/post/c694644c-3828-40e8-9987-a9eb2c770f92/image.jpg",
+  "pouch-8.jpg": "https://velog.velcdn.com/images/hyernglee/post/ab58ce77-e9fb-4012-9f8a-372486a46db2/image.jpg",
+};
+const products = {
+  monogram: ["빈티지 모노그램 파우치", 3200, "pouch-1.jpg"],
+  floral: ["플라워 미니 파우치", 1850, "pouch-2.jpg"],
+  pink: ["핑크 레더 파우치", 2400, "pouch-3.jpg"],
+  cotton: ["오프화이트 코튼 파우치", 1200, "pouch-4.jpg"],
+  mustard: ["머스터드 미니 포치", 4900, "pouch-8.jpg"],
+  character: ["캐릭터 조리개 파우치", 11000, "pouch-5.jpg"],
+  cat: ["고양이 조리개 파우치", 2980, "pouch-6.jpg"],
+  charcoal: ["차콜 코튼 조리개 파우치", 500, "pouch-7.jpg"],
+  canvas: ["내추럴 캔버스 조리개 파우치", 1000, "pouch-4.jpg"],
+  leather: ["미니 레더 조리개 파우치", 7000, "pouch-8.jpg"],
+};
+
+const mascotUrls = {
+  parcel: "https://velog.velcdn.com/images/hyernglee/post/58790e51-70b6-40f1-a5f8-9a80eae1fab2/image.png",
+  search: "https://velog.velcdn.com/images/hyernglee/post/7d0e9660-8bcf-4995-aed3-0b0284e8c33f/image.png",
+  shipping: "https://velog.velcdn.com/images/hyernglee/post/893f7c73-274d-465d-9de8-23ac9d88b63b/image.png",
+  complete: "https://velog.velcdn.com/images/hyernglee/post/6fa9934f-1549-4dcb-94e8-15c3f7aeb072/image.png",
+};
+const mercariLogo = '<img class="mercari-logo" src="https://velog.velcdn.com/images/hyernglee/post/794cb8a9-70db-4ee3-be4b-bcefffb9da4b/image.png" width="316" height="96" alt="Mercari">';
+
+const recommendedIds = ["monogram", "floral", "character", "cat"];
+
+const meanings = [
+  { id: "mini", label: "미니 파우치", japanese: "ポーチ", ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
+  { id: "drawstring", label: "조리개 파우치", japanese: "巾着", ids: ["character", "cat", "charcoal", "canvas", "leather"] },
+];
+const allPouches = { id: "all", label: "파우치 전체", ids: meanings.map(item => item.ids[0]) };
+const broadPouchQuery = /^(파우치|pouch)$/i;
+
+const recentStorageKey = "buyee-v3-recent-products";
+const recentLimit = 4;
+
+function readRecentProducts() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(recentStorageKey));
+    return Array.isArray(stored)
+      ? [...new Set(stored.filter(id => typeof id === "string" && Object.hasOwn(products, id)))].slice(0, recentLimit)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+const state = {
+  screen: "home",
+  query: "",
+  submittedQuery: "",
+  matches: [],
+  meaning: null,
+  sort: "recommended",
+  saved: new Set(),
+  cart: new Set(),
+  signedIn: false,
+  recent: readRecentProducts(),
+  productId: null,
+  productSource: "home",
+  productFromRecent: false,
+  paymentIds: [],
+  deliveries: [],
+  point: null,
+  hoverPoint: null,
+  question: "",
+  separate: new Set(),
+};
+
+const screen = document.querySelector("#screen");
+const searchForm = document.querySelector("#search");
+const queryInput = searchForm.elements.query;
+const money = amount => `${amount.toLocaleString("ko-KR")}엔`;
+const escaped = value => String(value).replace(/[&<>"']/g, char =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
+);
+const photo = (image, alt) => `<img src="${imageUrls[image]}" alt="${escaped(alt)}">`;
+const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
+const action = (name, label, css = "", value = "") => `
+  <button type="button" class="${css}" data-action="${name}" data-value="${value}">${label}</button>`;
+const heading = (eyebrow, title, note = "") => `
+  <header class="page-heading">
+    ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
+    <h1 tabindex="-1">${title}</h1>
+    ${note ? `<p class="secondary">${note}</p>` : ""}
+  </header>`;
+
+function rememberProduct(id) {
+  state.recent = [id, ...state.recent.filter(previous => previous !== id)].slice(0, recentLimit);
+  try {
+    localStorage.setItem(recentStorageKey, JSON.stringify(state.recent));
+  } catch {
+    // The in-memory list still works when browser storage is unavailable.
+  }
+}
+
+function renderLargeSearch() {
+  return `<form class="large-search" role="search" aria-label="상품 검색">
+    <label class="large-query">
+      <span class="nav-icon nav-search" aria-hidden="true"></span>
+      <input type="search" name="query" aria-label="상품 검색어" value="${escaped(state.query)}"
+             placeholder="찾고 싶은 상품을 검색해 보세요" required>
+    </label>
+    <button type="submit" class="primary">검색</button>
+  </form>`;
+}
+
+function renderSearchArea(results = "") {
+  return `<section class="shell search-stack">
+    <div class="home-search">
+      <h1 class="sr-only" tabindex="-1">일본 상품 검색</h1>
+      ${renderLargeSearch()}
+      <div class="search-example"><span>예시 검색어</span>${action("quick-search", "파우치", "example-keyword", "파우치")}</div>
+    </div>
+    ${results}
+  </section>`;
+}
+
+function renderHome() {
+  return `
+    ${renderSearchArea()}
+    <section class="shell home-products" aria-labelledby="recommendations-title">
+      ${mascot("search", "home-products-mascot")}
+      <div class="section-title">
+        <h2 id="recommendations-title">회원님을 위한 상품</h2>
+        ${action("all-pouches", "파우치 전체 보기", "text-button")}
+      </div>
+      <div class="product-grid home-grid">${recommendedIds.map(renderProductCard).join("")}</div>
+    </section>
+    ${state.recent.length ? `<section class="shell home-products recent-products" aria-labelledby="recent-title">
+      <div class="section-title"><h2 id="recent-title">최근 본 상품</h2></div>
+      <div class="product-grid home-grid">${state.recent.map(renderProductCard).join("")}</div>
+    </section>` : ""}`;
+}
+
+function renderSearch() {
+  if (!state.matches.length) {
+    return renderSearchArea(`<section class="panel search-step empty-search" aria-labelledby="results-title">
+      ${mascot("search")}
+      <h2 id="results-title">검색 결과가 없어요</h2>
+      <p class="secondary">데모에서 제공하는 파우치 상품을 둘러보세요.</p>
+      ${action("quick-search", "파우치 검색", "outline", "파우치")}
+    </section>`);
+  }
+  return renderSearchArea(`${renderMeanings()}${state.meaning ? renderResults() : ""}`);
+}
+
+function renderResults() {
+  const ids = visibleProducts();
+  const meaning = meanings.find(item => item.id === state.meaning);
+  return `<section class="panel search-step results" aria-labelledby="results-title">
+    <div class="section-title">
+      <div>
+        <h2 id="results-title" tabindex="-1">${(meaning ?? allPouches).label} 검색 결과</h2>
+        <p class="secondary" role="status">${ids.length}개 상품</p>
+      </div>
+      <div class="segmented" aria-label="결과 정렬">
+        <button type="button" data-action="sort" data-value="recommended" aria-pressed="${state.sort === "recommended"}">추천순</button>
+        <button type="button" data-action="sort" data-value="lowest" aria-pressed="${state.sort === "lowest"}">낮은 가격순</button>
+      </div>
+    </div>
+    <div class="product-grid">${ids.map(renderProductCard).join("")}</div>
+  </section>`;
+}
+
+function renderGuide() {
+  const steps = [
+    ["search", "상품 찾기", "상품명으로 검색하고 사진과 상태를 확인하세요. 궁금한 부분은 사진에서 위치를 표시해 문의할 수 있어요."],
+    ["parcel", "대리구매 요청하기", "원하는 상품을 상자바구니에 담고 결제를 요청하세요. Buyee가 상품을 대신 구매해 일본 창고에서 받아요."],
+    ["shipping", "배송 상자 구성하기", "결제 진행 화면에서 상품을 함께 받을지, 나눠 받을지 정하세요. 배송료와 도착 예정일을 비교한 뒤 신청할 수 있어요."],
+  ];
+  return `<section class="shell page guide-page">
+    ${heading("", "구매가이드")}
+    <ol class="guide-steps" role="list">
+      ${steps.map(([pose, title, description], index) => `<li>
+        ${mascot(pose)}
+        <div><h2>${index + 1}. ${title}</h2><p class="secondary">${description}</p></div>
+      </li>`).join("")}
+    </ol>
+    ${renderLargeSearch()}
+  </section>`;
+}
+
+function renderLogin() {
+  return `<section class="shell page account-page">
+    ${heading("", state.signedIn ? "내 계정" : "로그인")}
+    <div class="panel account-panel">
+      <p class="secondary">${state.signedIn ? "데모 계정으로 이용 중입니다." : "데모 계정으로 로그인하여 이용해 보세요."}</p>
+      ${action("toggle-login", state.signedIn ? "로그아웃" : "데모 계정으로 로그인", "primary")}
+    </div>
+  </section>`;
+}
+
+function renderCart() {
+  const ids = [...state.cart];
+  const total = ids.reduce((sum, id) => sum + products[id][1], 0);
+  return `<section class="shell page cart-page">
+    ${heading("", "상자바구니")}
+    ${ids.length ? `
+      <ul class="cart-items">
+        ${ids.map(id => {
+          const [name, price, image] = products[id];
+          return `<li class="panel cart-item">
+            ${action("product", photo(image, "") + `<span>${name}</span>`, "cart-product", id)}
+            <strong>${money(price)}</strong>
+            ${action("remove-cart", "삭제", "outline small", id)}
+          </li>`;
+        }).join("")}
+      </ul>
+      <div class="cart-payment">
+        <dl class="data-list">
+          <div><dt>상품 금액</dt><dd>${money(total)}</dd></div>
+          <div><dt>구매 수수료</dt><dd>${money(purchaseFee * ids.length)}</dd></div>
+          <div class="total-row"><dt>1차 결제 합계</dt><dd>${money(total + purchaseFee * ids.length)}</dd></div>
+        </dl>
+        ${action("pay-cart", "결제 요청", "primary full")}
+      </div>
+    ` : `<div class="panel account-panel">
+      <p class="secondary">상자바구니에 담긴 상품이 없어요.</p>
+      ${action("search-screen", "상품 검색하기", "primary")}
+    </div>`}
+  </section>`;
+}
+
+function renderDeliveryStatus() {
+  return `<section class="shell page delivery-page">
+    ${heading("", "배송현황")}
+    ${state.deliveries.length ? `<div class="delivery-list">
+      ${state.deliveries.map(plan => `<article class="panel">
+        <div class="section-title"><h2>배송 신청 완료</h2><strong>${plan.boxes}상자</strong></div>
+        ${renderBoxes(plan)}
+      </article>`).join("")}
+    </div>` : '<div class="panel account-panel"><p class="secondary">배송 신청 내역이 없어요.</p></div>'}
+  </section>`;
+}
+
+function renderMeanings() {
+  const choices = broadPouchQuery.test(state.submittedQuery.replace(/\s+/g, "")) ? [allPouches, ...meanings] : meanings;
+  return `<section class="panel search-step meaning-panel" aria-labelledby="meaning-title">
+    <h2 id="meaning-title">찾는 상품 유형을 선택하세요</h2>
+    ${choices.map(item => {
+      const ids = item.ids.filter(id => state.matches.includes(id));
+      if (!ids.length) return "";
+      const selected = state.meaning === item.id;
+      return `<button type="button" class="meaning-choice" data-action="meaning" data-value="${item.id}"
+              aria-pressed="${selected}">
+        <span><strong>${item.label}</strong>${item.japanese ? `<small lang="ja">${item.japanese}</small>` : ""}</span>
+        <span class="meaning-samples">${ids.slice(0, 3).map(id => photo(products[id][2], "")).join("")}</span>
+        <span class="meaning-mark" aria-hidden="true">${selected ? "✓" : "→"}</span>
+      </button>`;
+    }).join("")}
+  </section>`;
+}
+
+function visibleProducts() {
+  const meaning = meanings.find(item => item.id === state.meaning);
+  const ids = meaning ? state.matches.filter(id => meaning.ids.includes(id)) : state.matches;
+  return state.sort === "lowest" ? [...ids].sort((a, b) => products[a][1] - products[b][1]) : ids;
+}
+
+function renderProductCard(id) {
+  const [name, price, image] = products[id];
+  const saved = state.saved.has(id);
+  return `<article class="product-card">
+    <button type="button" class="product-link" data-action="product" data-value="${id}">
+      <span class="product-image">${photo(image, "")}</span>
+      <span class="product-copy">${mercariLogo}<strong>${name}</strong><span class="price">${money(price)}</span></span>
+    </button>
+    <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜">${saved ? "♥" : "♡"}</button>
+  </article>`;
+}
+
+function marker() {
+  return state.point
+    ? `<span class="marker" style="left:${state.point.x}%;top:${state.point.y}%" role="img" aria-label="선택한 위치"></span>`
+    : "";
+}
+
+const purchaseFee = 500;
+
+function renderProduct() {
+  const [name, price, image] = products[state.productId];
+  const inCart = state.cart.has(state.productId);
+  const point = state.point ?? { x: 50, y: 50 };
+  const backLabel = { home: "HOME", search: "← 검색 결과로 돌아가기", cart: "← 상자바구니로 돌아가기" };
+  const fromHome = state.productSource === "home";
+  return `<section class="shell page product-page">
+    ${action("back-to-products", backLabel[state.productSource], fromHome ? "back" : "back back-to-results")}
+    <header class="page-heading">
+      ${mercariLogo}
+      <h1 tabindex="-1">${name}</h1>
+    </header>
+    <div class="detail-layout">
+      <section>
+        <p class="photo-hint">사진에 마우스를 올리거나 궁금한 부분을 눌러 문의하세요.</p>
+        <div class="photo-frame product-photo" data-pinned="${Boolean(state.point)}"
+             style="--point-x:${point.x}%;--point-y:${point.y}%">
+          <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
+                  aria-describedby="photo-keys">${photo(image, name)}</button>
+          ${marker()}
+          <button class="inquiry-overlay" type="button" data-action="inquiry">
+            <span class="inquiry-symbol" aria-hidden="true">?</span>
+            <span><strong>이 부분에 대해 문의하기</strong><small>사진에 문의 위치가 함께 표시됩니다.</small></span>
+          </button>
+        </div>
+        <p id="photo-keys" class="sr-only">Enter로 가운데 지점을 선택하고 방향키로 표시점을 옮길 수 있습니다.</p>
+      </section>
+      <aside class="panel purchase-panel">
+        <p class="eyebrow">상품 가격</p>
+        <strong class="large-price">${money(price)}</strong>
+        <dl class="data-list">
+          <div><dt>판매처</dt><dd>${mercariLogo}</dd></div>
+          <div><dt>상품 상태</dt><dd>상태 양호</dd></div>
+        </dl>
+        <div class="payment-breakdown">
+          <div><strong>1차 · 구매 요청 시</strong><span>${money(price + purchaseFee)}</span></div>
+          <p class="secondary">상품가 ${money(price)} + 구매 수수료 ${money(purchaseFee)}</p>
+          <div><strong>2차 · 창고 입고 후</strong></div>
+          <p class="secondary">일본 국내 배송료(발생 시)와 국제 배송료를 확인해요.</p>
+        </div>
+        <div class="purchase-actions">
+          ${action("purchase-screen", "대리구매 요청", "outline purchase-secondary")}
+          ${action(inCart ? "cart-screen" : "add-cart",
+            `<span class="nav-icon nav-cart" aria-hidden="true"></span>${inCart ? "상자바구니 보기" : "상자바구니 담기"}`, "primary")}
+        </div>
+      </aside>
+    </div>
+  </section>`;
+}
+
+function renderPurchase() {
+  const [name, price, image] = products[state.productId];
+  return `<section class="shell page order-page">
+    ${action("product-screen", "← 상품 상세로 돌아가기", "back")}
+    ${heading("", "1차 대리구매 요청을 확인해 주세요")}
+    <div class="detail-layout">
+      <section class="panel order-item">${photo(image, name)}<div>${mercariLogo}<h2>${name}</h2></div></section>
+      <aside class="panel summary">
+        <h2>예상 결제 금액</h2>
+        <dl class="data-list costs">
+          <div><dt>상품 금액</dt><dd>${money(price)}</dd></div>
+          <div><dt>구매 수수료</dt><dd>${money(purchaseFee)}</dd></div>
+          <div class="total-row"><dt>1차 결제 합계</dt><dd>${money(price + purchaseFee)}</dd></div>
+        </dl>
+        <p class="secondary">구매를 요청하면 상자바구니에서 결제를 진행할 수 있어요.</p>
+        ${action("request-purchase", "구매 요청하기", "primary full")}
+      </aside>
+    </div>
+  </section>`;
+}
+
+function renderInquiry() {
+  const [name, , image] = products[state.productId];
+  const reviewing = state.screen === "review";
+  return `<section class="shell page inquiry-page ${reviewing ? "is-review" : ""}">
+    ${heading(reviewing ? "전송 전 확인" : "상품 문의", reviewing ? "문의 내용을 확인해 주세요." : "문의 작성", name)}
+    <div class="detail-layout">
+      <section class="panel attachment">
+        <div class="section-title"><h2>첨부 사진</h2>${action("product-screen", "위치 다시 고르기", "text-button")}</div>
+        <div class="photo-frame">${photo(image, name)}${marker()}</div>
+        
+      </section>
+      ${reviewing ? `
+        <section class="panel inquiry">
+          <h2>문의 내용</h2>
+          <dl class="data-list">
+            <div><dt>상품</dt><dd>${name}</dd></div>
+            <div><dt>받는 곳</dt><dd>Buyee 고객지원</dd></div>
+          </dl>
+          <p class="question-copy">${escaped(state.question)}</p>
+          <div class="actions">${action("inquiry", "수정하기", "outline")}${action("send", "문의 전송 시연", "primary")}</div>
+        </section>` : `
+        <form id="inquiry" class="panel inquiry">
+          <h2>문의 양식</h2>
+          <p class="secondary">선택한 위치와 질문을 Buyee 고객지원에 전달하는 예시입니다.</p>
+          <label for="question">질문</label>
+          <textarea id="question" name="question" rows="6" placeholder="궁금한 내용을 입력하세요." required>${escaped(state.question)}</textarea>
+          <button type="submit" class="primary full" ${state.question.trim() ? "" : "disabled"}>작성 내용 확인</button>
+        </form>`}
+    </div>
+  </section>`;
+}
+
+function shippingItems() {
+  return state.paymentIds.map(id => {
+    const [name, price, image] = products[id];
+    return { id, name, price, image, fast: "4~6일 뒤" };
+  });
+}
+
+function currentPlan(separateIds = state.separate) {
+  const items = shippingItems();
+  const together = items.filter(item => !separateIds.has(item.id));
+  const separate = items.filter(item => separateIds.has(item.id));
+  // Sample rates based on the contents of each box.
+  const sharedRates = [0, 2400, 3050, 3650];
+  const sharedFee = sharedRates[together.length] ?? (3650 + (together.length - 3) * 600);
+  const shippingFee = sharedFee + separate.length * 2500;
+  return { items, together, separate, shippingFee, boxes: separate.length + Number(together.length > 0) };
+}
+
+function renderShippingItem(item, separate, canSplit) {
+  return `<article class="shipping-item" draggable="${canSplit}" data-item="${item.id}">
+    ${photo(item.image, item.name)}
+    <div>
+      <h3>${item.name}</h3>
+      <p class="secondary">${separate ? item.fast : "함께 받으면 9~11일 뒤"}</p>
+      ${canSplit ? action("move-item", separate ? "함께 받기" : "먼저 받기", "outline small", item.id) : ""}
+    </div>
+  </article>`;
+}
+
+function renderBoxes(plan) {
+  return `<ul class="box-list">
+    ${plan.together.length ? `<li><div><strong>같이 받는 상자</strong><small>${plan.together.map(item => item.name).join(" · ")}</small></div><span>9~11일 뒤</span></li>` : ""}
+    ${plan.separate.map(item => `<li><div><strong>${item.name}</strong><small>먼저 받는 상자</small></div><span>${item.fast}</span></li>`).join("")}
+  </ul>`;
+}
+
+function renderCost(plan) {
+  const extra = plan.shippingFee - currentPlan(new Set()).shippingFee;
+  return `<dl class="data-list costs">
+    <div class="total-row"><dt>예상 국제 배송료</dt><dd>${money(plan.shippingFee)}</dd></div>
+  </dl>
+  ${extra > 0 ? `<p class="difference">모두 함께 받을 때보다 +${money(extra)}</p>` : ""}`;
+}
+
+const parcelMascot = mascot("parcel");
+
+function renderShippingOption(value, label, itemLabel, timing, plan, selected) {
+  const isSplit = value === "first";
+  return `<button type="button" data-action="priority" data-value="${value}" aria-pressed="${selected}">
+    <span class="option-art ${isSplit ? "option-art-split" : ""}" aria-hidden="true">
+      ${parcelMascot.repeat(plan.boxes)}
+    </span>
+    <span class="option-copy">
+      <strong>${label}</strong>
+      <span class="option-item">${itemLabel}</span>
+      <span class="option-timing">${plan.boxes}상자 · ${timing}</span>
+      <span class="option-price">${money(plan.shippingFee)}</span>
+    </span>
+    <span class="option-check" aria-hidden="true"></span>
+  </button>`;
+}
+
+function renderShipping() {
+  const plan = currentPlan();
+  const canSplit = plan.items.length > 1;
+  const first = plan.items[0];
+  const togetherPlan = currentPlan(new Set());
+  return `<section class="shell page shipping-page">
+    ${heading("", "결제 진행", "배송 상자를 구성하고 도착 예정일과 배송료를 확인하세요.")}
+    <section class="priority" aria-label="배송 구성 선택">
+      <h2 class="planner-step"><span aria-hidden="true">1</span>배송 구성 선택</h2>
+      <div class="priority-options">
+        ${renderShippingOption("together", canSplit ? "모두 함께 받기" : "한 상자로 받기", `입고 상품 ${plan.items.length}개`, "9~11일 뒤", togetherPlan, plan.separate.length === 0)}
+        ${canSplit ? renderShippingOption("first", "한 상품 먼저 받기", first.name, `첫 상자 ${first.fast}`, currentPlan(new Set([first.id])),
+          plan.separate.length === 1 && state.separate.has(first.id)) : ""}
+      </div>
+    </section>
+    <h2 class="planner-step split-step"><span aria-hidden="true">2</span>${canSplit ? "상품 나누기" : "배송 상품"}</h2>
+    <div class="shipping-layout">
+      <section aria-label="배송 상품">
+        ${(canSplit ? [["같이 받을 상품", "together", plan.together], ["먼저 받을 상품", "separate", plan.separate]] : [["받을 상품", "together", plan.together]]).map(([label, type, items]) => `
+          <section class="panel drop-zone" data-zone="${type}">
+            <div class="section-title"><h2>${label}</h2><span class="secondary">${items.length}개</span></div>
+            ${items.length ? `<div class="shipping-items">${items.map(item => renderShippingItem(item, type === "separate", canSplit)).join("")}</div>`
+              : '<p class="drop-empty secondary">상품을 여기로 끌어오거나 ‘먼저 받기’를 누르세요.</p>'}
+          </section>`).join("")}
+      </section>
+      <aside class="panel summary">
+        <div class="summary-heading">
+          <h2 class="planner-step"><span aria-hidden="true">3</span>예상 결과</h2>
+          <div class="summary-count">
+            <span class="summary-parcels" aria-hidden="true">${parcelMascot.repeat(Math.min(plan.boxes, 3))}</span>
+            <strong>${plan.boxes}상자</strong>
+          </div>
+        </div>
+        ${renderBoxes(plan)}
+        ${renderCost(plan)}
+        <div class="shipping-estimate-note">
+          <p class="secondary">예시 국제 배송료입니다. 일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
+          ${mascot("shipping", "shipping-mascot")}
+        </div>
+        ${action("checkout", "이 구성으로 신청", "primary full")}
+      </aside>
+    </div>
+    <p id="shipping-status" class="sr-only" role="status"></p>
+  </section>`;
+}
+
+function renderCheckout() {
+  const plan = currentPlan();
+  const itemTotal = plan.items.reduce((sum, item) => sum + item.price, 0);
+  return `<section class="shell page checkout-page">
+    ${action("shipping-screen", "배송 구성 수정", "back")}
+    ${heading("배송 신청 확인 · 데모", "발송 구성을 확인하세요.")}
+    <div class="shipping-layout">
+      <section class="checkout-main">
+        <section class="panel"><h2>발송 상품</h2><div class="shipping-items">
+          ${plan.items.map(item => `<article class="shipping-item">${photo(item.image, item.name)}<div><h3>${item.name}</h3></div></article>`).join("")}
+        </div></section>
+        <section class="panel"><div class="section-title"><h2>국제 배송</h2><strong>${plan.boxes}상자</strong></div>${renderBoxes(plan)}</section>
+      </section>
+      <aside class="panel summary">
+        <h2>2차 결제 · 배송료</h2>
+        <p class="secondary">상품 금액 ${money(itemTotal)}은 상품 결제 단계의 참고 금액입니다.</p>
+        ${renderCost(plan)}
+        <p class="secondary">한국 배송 기준 예시입니다. 일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
+        ${action("complete", "배송 신청 확정 시연", "primary full")}
+      </aside>
+    </div>
+  </section>`;
+}
+
+function renderComplete(isInquiry) {
+  return `<section class="complete-page">
+    <div class="panel complete-card">
+      ${isInquiry ? '<span class="complete-mark" aria-hidden="true">✓</span>' : mascot("complete", "complete-mascot")}
+      <h1 tabindex="-1">${isInquiry ? "문의 시연 완료" : "배송 신청 시연 완료"}</h1>
+      <p class="secondary">${isInquiry ? "시연용 문의가 완료되었습니다. 실제 문의는 접수되지 않습니다." : "시연용 흐름이 완료되었습니다. 실제 발송이나 결제는 진행되지 않습니다."}</p>
+      <div class="actions">
+        ${isInquiry ? action("product-screen", "상품으로 돌아가기", "outline") : ""}
+        ${action(isInquiry ? "back-to-products" : "delivery-screen", isInquiry ? "상품 목록으로 돌아가기" : "배송현황 보기", "primary")}
+      </div>
+    </div>
+  </section>`;
+}
+
+const views = {
+  home: renderHome,
+  search: renderSearch,
+  guide: renderGuide,
+  login: renderLogin,
+  cart: renderCart,
+  product: renderProduct,
+  purchase: renderPurchase,
+  delivery: renderDeliveryStatus,
+  inquiry: renderInquiry,
+  review: renderInquiry,
+  sent: () => renderComplete(true),
+  shipping: renderShipping,
+  checkout: renderCheckout,
+  complete: () => renderComplete(false),
+};
+
+function render(update = {}) {
+  const { focusTitle = false, restore } = update;
+  const payment = ["shipping", "checkout"].includes(state.screen);
+  const productViews = ["product", "purchase", "inquiry", "review", "sent"];
+  const navView = productViews.includes(state.screen) ? state.productSource : state.screen;
+  const navActions = { home: "home-screen", guide: "guide-screen", login: "login-screen",
+    cart: "cart-screen", delivery: "delivery-screen" };
+  const activeNav = payment ? "cart-screen" : navActions[navView];
+  document.querySelector("#account-label").textContent = state.signedIn ? "내 계정" : "로그인";
+  const cartCount = document.querySelector("#cart-count");
+  cartCount.hidden = !state.cart.size;
+  cartCount.textContent = state.cart.size;
+  document.querySelectorAll("nav [data-action]").forEach(button => {
+    const active = button.dataset.action === activeNav;
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  if (queryInput.value !== state.query) queryInput.value = state.query;
+  screen.innerHTML = views[state.screen]();
+  if (focusTitle) {
+    window.scrollTo(0, 0);
+    screen.querySelector("h1").focus({ preventScroll: true });
+  } else if (restore) {
+    screen.querySelector(restore)?.focus({ preventScroll: true });
+  }
+}
+
+function show(next) {
+  state.screen = next;
+  render({ focusTitle: true });
+}
+
+function photoPoint(event, button) {
+  const rect = button.getBoundingClientRect();
+  const clamp = offset => Math.max(0, Math.min(100, Math.round(offset * 100)));
+  return { x: clamp((event.clientX - rect.left) / rect.width), y: clamp((event.clientY - rect.top) / rect.height) };
+}
+
+function setPoint(event, button) {
+  state.hoverPoint = null;
+  state.point = event.detail ? photoPoint(event, button) : { x: 50, y: 50 };
+  render({ restore: '[data-action="point"]' });
+  screen.querySelector(".marker").classList.add("pin-placed");
+}
+
+function refreshShipping(previous, restore) {
+  render({ restore });
+  const plan = currentPlan();
+  const previousSeparate = new Set(previous.separate.map(item => item.id));
+  for (const item of plan.items) {
+    if (previousSeparate.has(item.id) !== state.separate.has(item.id)) {
+      screen.querySelector(`[data-item="${item.id}"]`).classList.add("shipment-arrived");
+    }
+  }
+  if (previous.boxes !== plan.boxes) screen.querySelector(".summary-count").classList.add("box-count-updated");
+  if (previous.shippingFee !== plan.shippingFee) screen.querySelector(".costs .total-row dd").classList.add("cost-updated");
+  document.querySelector("#shipping-status").textContent = `${plan.boxes}상자, 예상 국제 배송료 ${money(plan.shippingFee)}`;
+}
+
+function moveItem(id, intoSeparate) {
+  if (!shippingItems().some(item => item.id === id)) return;
+  if (state.separate.has(id) === intoSeparate) return;
+  const previous = currentPlan();
+  if (intoSeparate) state.separate.add(id);
+  else state.separate.delete(id);
+  refreshShipping(previous, `[data-action="move-item"][data-value="${id}"]`);
+}
+
+function searchProducts(value, meaning = null) {
+  const query = value.trim();
+  if (!query) return;
+  const keyword = query.toLowerCase().replace(/\s+/g, "");
+  const mini = /^(미니파우치|포치|ポーチ|minipouch)$/.test(keyword);
+  const drawstring = /^(조리개파우치|조임파우치|조임주머니|주머니|巾着|巾着ポーチ|drawstringpouch)$/.test(keyword);
+  const broad = broadPouchQuery.test(keyword);
+  const exactMeaning = meanings.find(item => item.id === (mini ? "mini" : drawstring ? "drawstring" : ""));
+  state.query = query;
+  state.submittedQuery = query;
+  state.matches = exactMeaning?.ids ?? (broad
+    ? Object.keys(products)
+    : Object.keys(products).filter(id => products[id][0].replace(/\s+/g, "").includes(keyword)));
+  state.meaning = meaning;
+  state.sort = "recommended";
+  show("search");
+  screen.querySelector(meaning ? ".results" : ".search-step").classList.add("is-opening");
+  if (meaning) screen.querySelector("#results-title").focus();
+  else screen.querySelector(".meaning-choice")?.focus({ preventScroll: true });
+}
+
+const handlers = {
+  "home-screen": () => {
+    state.query = "";
+    show("home");
+  },
+  "search-screen": () => {
+    state.query = state.submittedQuery;
+    show(state.submittedQuery ? "search" : "home");
+    (screen.querySelector(".large-search input") ?? queryInput).focus();
+  },
+  "guide-screen": () => show("guide"),
+  "login-screen": () => show("login"),
+  "cart-screen": () => show("cart"),
+  "toggle-login": () => {
+    state.signedIn = !state.signedIn;
+    render({ restore: '[data-action="toggle-login"]' });
+  },
+  "add-cart": () => {
+    state.cart.add(state.productId);
+    render({ restore: '.purchase-panel [data-action="cart-screen"]' });
+    screen.querySelector('.purchase-panel [data-action="cart-screen"]').classList.add("cart-added");
+  },
+  "remove-cart": (_, button) => {
+    state.cart.delete(button.dataset.value);
+    render({ restore: state.cart.size ? '[data-action="remove-cart"]' : '[data-action="search-screen"]' });
+  },
+  "pay-cart": () => {
+    if (state.screen !== "cart" || !state.cart.size) return;
+    state.paymentIds = [...state.cart];
+    state.separate.clear();
+    show("shipping");
+  },
+  "quick-search": (_, button) => searchProducts(button.dataset.value),
+  "all-pouches": () => searchProducts("파우치", allPouches.id),
+  "delivery-screen": () => show("delivery"),
+  "back-to-products": () => {
+    state.screen = state.productSource;
+    if (state.screen === "search") state.query = state.submittedQuery;
+    render();
+    const list = state.productFromRecent ? screen.querySelector(".recent-products") : screen;
+    list?.querySelector(`[data-action="product"][data-value="${state.productId}"]`)?.focus();
+  },
+  "product-screen": () => show("product"),
+  meaning: (_, button) => {
+    state.meaning = button.dataset.value;
+    render({ restore: `[data-action="meaning"][data-value="${state.meaning}"]` });
+    screen.querySelector(".results").classList.add("is-opening");
+  },
+  sort: (_, button) => {
+    state.sort = button.dataset.value;
+    render({ restore: `[data-action="sort"][data-value="${state.sort}"]` });
+  },
+  save: (_, button) => {
+    const id = button.dataset.value;
+    if (state.saved.has(id)) state.saved.delete(id);
+    else state.saved.add(id);
+    render({ restore: `[data-action="save"][data-value="${id}"]` });
+  },
+  product: (_, button) => {
+    state.productSource = state.screen;
+    state.productFromRecent = Boolean(button.closest(".recent-products"));
+    state.productId = button.dataset.value;
+    rememberProduct(state.productId);
+    state.point = null;
+    state.hoverPoint = null;
+    state.question = "";
+    show("product");
+  },
+  point: setPoint,
+  inquiry: (event) => {
+    state.point ??= (event.detail && state.hoverPoint) || { x: 50, y: 50 };
+    show("inquiry");
+  },
+  send: () => show("sent"),
+  "purchase-screen": () => show("purchase"),
+  "request-purchase": () => {
+    state.cart.add(state.productId);
+    show("cart");
+  },
+  "shipping-screen": () => { if (state.screen === "checkout") show("shipping"); },
+  priority: (_, button) => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    const previous = currentPlan();
+    const { value } = button.dataset;
+    state.separate.clear();
+    if (value === "first") state.separate.add(shippingItems()[0].id);
+    refreshShipping(previous, `[data-action="priority"][data-value="${value}"]`);
+  },
+  "move-item": (_, button) => moveItem(button.dataset.value, !state.separate.has(button.dataset.value)),
+  checkout: () => { if (state.screen === "shipping") show("checkout"); },
+  complete: () => {
+    if (state.screen !== "checkout" || !state.paymentIds.length) return;
+    state.deliveries.unshift(currentPlan());
+    state.paymentIds.forEach(id => state.cart.delete(id));
+    state.paymentIds = [];
+    state.separate.clear();
+    show("complete");
+  },
+};
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (button) handlers[button.dataset.action]?.(event, button);
+});
+
+screen.addEventListener("pointerover", event => {
+  if (state.point || event.pointerType !== "mouse") return;
+  const photo = event.target.closest('[data-action="point"]');
+  if (!photo || photo.contains(event.relatedTarget)) return;
+  state.hoverPoint = photoPoint(event, photo);
+  photo.parentElement.style.setProperty("--point-x", `${state.hoverPoint.x}%`);
+  photo.parentElement.style.setProperty("--point-y", `${state.hoverPoint.y}%`);
+});
+
+screen.addEventListener("keydown", event => {
+  if (event.target.dataset.action !== "point" || !state.point) return;
+  const shifts = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] };
+  if (!shifts[event.key]) return;
+  event.preventDefault();
+  const [x, y] = shifts[event.key];
+  const clamp = value => Math.max(0, Math.min(100, value));
+  state.point = { x: clamp(state.point.x + x), y: clamp(state.point.y + y) };
+  render({ restore: '[data-action="point"]' });
+});
+
+queryInput.addEventListener("input", () => {
+  state.query = queryInput.value;
+  const largeQuery = screen.querySelector(".large-search input");
+  if (largeQuery) largeQuery.value = state.query;
+});
+searchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  searchProducts(queryInput.value);
+});
+
+screen.addEventListener("input", event => {
+  if (event.target.matches(".large-search input")) {
+    state.query = event.target.value;
+    queryInput.value = state.query;
+  }
+  if (event.target.id === "question") {
+    state.question = event.target.value;
+    event.target.form.querySelector("[type=submit]").disabled = !state.question.trim();
+  }
+});
+
+screen.addEventListener("submit", event => {
+  event.preventDefault();
+  if (event.target.matches(".large-search")) searchProducts(event.target.elements.query.value);
+  if (event.target.id === "inquiry" && state.question.trim()) show("review");
+});
+
+screen.addEventListener("dragstart", event => {
+  const item = event.target.closest("[data-item]");
+  if (!item) return;
+  event.dataTransfer.setData("text/plain", item.dataset.item);
+  event.dataTransfer.effectAllowed = "move";
+});
+
+screen.addEventListener("dragover", event => {
+  const zone = event.target.closest("[data-zone]");
+  if (!zone) return;
+  event.preventDefault();
+  zone.classList.add("drag-over");
+});
+
+screen.addEventListener("dragleave", event => {
+  const zone = event.target.closest("[data-zone]");
+  if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove("drag-over");
+});
+
+screen.addEventListener("dragend", () => {
+  screen.querySelectorAll(".drag-over").forEach(zone => zone.classList.remove("drag-over"));
+});
+
+screen.addEventListener("drop", event => {
+  const zone = event.target.closest("[data-zone]");
+  if (!zone) return;
+  event.preventDefault();
+  zone.classList.remove("drag-over");
+  moveItem(event.dataTransfer.getData("text/plain"), zone.dataset.zone === "separate");
+});
+
+render();
