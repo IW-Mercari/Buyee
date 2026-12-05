@@ -119,7 +119,7 @@ function renderSearchArea(results = "") {
     <div class="home-search">
       <h1 class="sr-only" tabindex="-1">일본 상품 검색</h1>
       ${renderLargeSearch()}
-      <div class="search-example"><span>예시 검색어</span>${action("quick-search", "파우치", "example-keyword", "파우치")}</div>
+      <div class="search-example"><span>추천 검색어</span>${action("quick-search", "파우치", "example-keyword", "파우치")}</div>
     </div>
     ${results}
   </section>`;
@@ -147,11 +147,22 @@ function renderSearch() {
     return renderSearchArea(`<section class="panel search-step empty-search" aria-labelledby="results-title">
       ${mascot("search")}
       <h2 id="results-title">검색 결과가 없어요</h2>
-      <p class="secondary">데모에서 제공하는 파우치 상품을 둘러보세요.</p>
+      <p class="secondary">다른 검색어를 입력하거나 파우치 상품을 둘러보세요.</p>
       ${action("quick-search", "파우치 검색", "outline", "파우치")}
     </section>`);
   }
   return renderSearchArea(`${renderMeanings()}${state.meaning ? renderResults() : ""}`);
+}
+
+function renderSaved() {
+  return `<section class="shell page">
+    ${heading("", "찜한 상품")}
+    ${state.saved.size ? `<div class="product-grid home-grid">${[...state.saved].map(renderProductCard).join("")}</div>`
+      : `<div class="panel account-panel">
+        <p class="secondary">상품의 하트를 눌러 찜 목록에 담아보세요.</p>
+        ${action("all-pouches", "상품 둘러보기", "outline")}
+      </div>`}
+  </section>`;
 }
 
 function renderResults() {
@@ -194,8 +205,7 @@ function renderLogin() {
   return `<section class="shell page account-page">
     ${heading("", state.signedIn ? "내 계정" : "로그인")}
     <div class="panel account-panel">
-      <p class="secondary">${state.signedIn ? "데모 계정으로 이용 중입니다." : "데모 계정으로 로그인하여 이용해 보세요."}</p>
-      ${action("toggle-login", state.signedIn ? "로그아웃" : "데모 계정으로 로그인", "primary")}
+      ${action("toggle-login", state.signedIn ? "로그아웃" : "로그인", "primary")}
     </div>
   </section>`;
 }
@@ -291,7 +301,7 @@ function renderProduct() {
   const [name, price, image] = products[state.productId];
   const inCart = state.cart.has(state.productId);
   const point = state.point ?? { x: 50, y: 50 };
-  const backLabel = { home: "HOME", search: "← 검색 결과로 돌아가기", cart: "← 상자바구니로 돌아가기" };
+  const backLabel = { home: "HOME", search: "← 검색 결과로 돌아가기", cart: "← 상자바구니로 돌아가기", saved: "← 찜한 상품으로 돌아가기" };
   const fromHome = state.productSource === "home";
   return `<section class="shell page product-page">
     ${action("back-to-products", backLabel[state.productSource], fromHome ? "back" : "back back-to-results")}
@@ -377,11 +387,11 @@ function renderInquiry() {
             <div><dt>받는 곳</dt><dd>Buyee 고객지원</dd></div>
           </dl>
           <p class="question-copy">${escaped(state.question)}</p>
-          <div class="actions">${action("inquiry", "수정하기", "outline")}${action("send", "문의 전송 시연", "primary")}</div>
+          <div class="actions">${action("inquiry", "수정하기", "outline")}${action("send", "문의 보내기", "primary")}</div>
         </section>` : `
         <form id="inquiry" class="panel inquiry">
           <h2>문의 양식</h2>
-          <p class="secondary">선택한 위치와 질문을 Buyee 고객지원에 전달하는 예시입니다.</p>
+          <p class="secondary">선택한 위치에 대해 궁금한 점을 적어 주세요.</p>
           <label for="question">질문</label>
           <textarea id="question" name="question" rows="6" placeholder="궁금한 내용을 입력하세요." required>${escaped(state.question)}</textarea>
           <button type="submit" class="primary full" ${state.question.trim() ? "" : "disabled"}>작성 내용 확인</button>
@@ -390,10 +400,66 @@ function renderInquiry() {
   </section>`;
 }
 
+const deliveryWindows = { together: [9, 11], separate: [4, 6] };
+const deliveryLabels = { together: "같이 받는 상자", separate: "먼저 받는 상자" };
+const deliveryDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
+const calendarMonthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
+
+function deliveryDate(base, days) {
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days, 12);
+}
+
+function deliveryRange(base, [first, last]) {
+  return `${deliveryDateFormat.format(deliveryDate(base, first))}–${deliveryDateFormat.format(deliveryDate(base, last))}`;
+}
+
+function firstOfCalendarMonth(offset, today = new Date()) {
+  return new Date(today.getFullYear(), today.getMonth() + offset, 1, 12);
+}
+
+function renderCalendarMonth(base, shipments, monthOffset) {
+  const today = deliveryDate(new Date(), 0);
+  const first = firstOfCalendarMonth(monthOffset, today);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0, 12);
+  const firstWeekday = first.getDay();
+  const windows = shipments.map(({ type, names }) => {
+    const [start, end] = deliveryWindows[type];
+    return { type, names, start: deliveryDate(base, start), end: deliveryDate(base, end) };
+  });
+  const weekCount = Math.ceil((firstWeekday + last.getDate()) / 7);
+  const ranges = [];
+  const rows = Array.from({ length: weekCount }, (_, week) => {
+    const weekDates = Array.from({ length: 7 }, (_, column) => deliveryDate(first, week * 7 + column - firstWeekday));
+    for (const { type, names, start, end } of windows) {
+      const visible = weekDates.filter(date => date >= first && date <= last && date >= start && date <= end);
+      if (!visible.length) continue;
+      const rangeInfo = `${deliveryLabels[type]} · ${deliveryRange(base, deliveryWindows[type])}`;
+      ranges.push(`<div class="calendar-shipment ${type}" style="--week:${week + 1};--column:${visible[0].getDay() + 1};--span:${visible.length}">
+        <button type="button" class="calendar-range" data-action="calendar-range" aria-expanded="false" aria-label="${escaped(`${rangeInfo} · ${names.join(", ")}`)}"></button>
+        <div class="calendar-popover" aria-hidden="true"><strong>${rangeInfo}</strong>
+          <ul>${names.map(name => `<li>${escaped(name)}</li>`).join("")}</ul>
+        </div>
+      </div>`);
+    }
+
+    return `<tr>${weekDates.map(date => {
+      if (date < first || date > last) return "<td></td>";
+      const arrivals = windows.filter(({ start, end }) => date >= start && date <= end);
+      return `<td><span class="calendar-day" ${+date === +today ? 'aria-current="date"' : ""}>${date.getDate()}
+        ${arrivals.map(({ type }) => `<span class="sr-only"> ${deliveryLabels[type]} 예상 도착일</span>`).join("")}
+      </span></td>`;
+    }).join("")}</tr>`;
+  });
+  return `<table class="calendar-grid" aria-label="${calendarMonthFormat.format(first)} 배송 달력">
+    <thead><tr>${["일", "월", "화", "수", "목", "금", "토"].map(day => `<th scope="col">${day}</th>`).join("")}</tr></thead>
+    <tbody>${rows.join("")}</tbody>
+  </table><div class="calendar-ranges">${ranges.join("")}</div>`;
+}
+
 function shippingItems() {
   return state.paymentIds.map(id => {
     const [name, price, image] = products[id];
-    return { id, name, price, image, fast: "4~6일 뒤" };
+    return { id, name, price, image };
   });
 }
 
@@ -408,22 +474,41 @@ function currentPlan(separateIds = state.separate) {
   return { items, together, separate, shippingFee, boxes: separate.length + Number(together.length > 0) };
 }
 
-function renderShippingItem(item, separate, canSplit) {
+function renderShippingItem(item, separate, canSplit, base) {
   return `<article class="shipping-item" draggable="${canSplit}" data-item="${item.id}">
     ${photo(item.image, item.name)}
     <div>
       <h3>${item.name}</h3>
-      <p class="secondary">${separate ? item.fast : "함께 받으면 9~11일 뒤"}</p>
+      <p class="secondary">${deliveryRange(base, separate ? deliveryWindows.separate : deliveryWindows.together)}</p>
       ${canSplit ? action("move-item", separate ? "함께 받기" : "먼저 받기", "outline small", item.id) : ""}
     </div>
   </article>`;
 }
 
-function renderBoxes(plan) {
-  return `<ul class="box-list">
-    ${plan.together.length ? `<li><div><strong>같이 받는 상자</strong><small>${plan.together.map(item => item.name).join(" · ")}</small></div><span>9~11일 뒤</span></li>` : ""}
-    ${plan.separate.map(item => `<li><div><strong>${item.name}</strong><small>먼저 받는 상자</small></div><span>${item.fast}</span></li>`).join("")}
-  </ul>`;
+function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset = 0) {
+  const boxes = plan.separate.map(item => ({ items: [item], type: "separate" }));
+  if (plan.together.length) boxes.push({ items: plan.together, type: "together" });
+  if (!boxes.length) return "";
+
+  const shipments = [...new Set(boxes.map(({ type }) => type))].map(type => ({
+    type,
+    names: boxes.filter(box => box.type === type).flatMap(box => box.items.map(item => item.name)),
+  }));
+  return `<div class="delivery-calendar" role="group" aria-label="예상 도착일" data-base="${base.getTime()}" data-shipments="${escaped(JSON.stringify(shipments))}" data-month="${monthOffset}">
+    <strong class="calendar-heading">예상 도착일</strong>
+    <div class="calendar-navigation">
+      ${action("calendar-month", '<span aria-hidden="true">‹</span><span class="sr-only">이전 달</span>', "calendar-arrow", "-1")}
+      <strong class="calendar-month" aria-live="polite">${calendarMonthFormat.format(firstOfCalendarMonth(monthOffset))}</strong>
+      ${action("calendar-month", '<span aria-hidden="true">›</span><span class="sr-only">다음 달</span>', "calendar-arrow", "1")}
+    </div>
+    <div class="calendar-days">${renderCalendarMonth(base, shipments, monthOffset)}</div>
+    <ul class="box-list">
+      ${boxes.map(({ items, type }) => `<li>
+        <div class="calendar-box ${type}"><strong>${deliveryLabels[type]}</strong><span>${deliveryRange(base, deliveryWindows[type])}</span></div>
+        <small>${items.map(item => item.name).join(" · ")}</small>
+      </li>`).join("")}
+    </ul>
+  </div>`;
 }
 
 function renderCost(plan) {
@@ -452,8 +537,9 @@ function renderShippingOption(value, label, itemLabel, timing, plan, selected) {
   </button>`;
 }
 
-function renderShipping() {
+function renderShipping({ monthOffset = 0 } = {}) {
   const plan = currentPlan();
+  const base = new Date();
   const canSplit = plan.items.length > 1;
   const first = plan.items[0];
   const togetherPlan = currentPlan(new Set());
@@ -462,8 +548,8 @@ function renderShipping() {
     <section class="priority" aria-label="배송 구성 선택">
       <h2 class="planner-step"><span aria-hidden="true">1</span>배송 구성 선택</h2>
       <div class="priority-options">
-        ${renderShippingOption("together", canSplit ? "모두 함께 받기" : "한 상자로 받기", `입고 상품 ${plan.items.length}개`, "9~11일 뒤", togetherPlan, plan.separate.length === 0)}
-        ${canSplit ? renderShippingOption("first", "한 상품 먼저 받기", first.name, `첫 상자 ${first.fast}`, currentPlan(new Set([first.id])),
+        ${renderShippingOption("together", canSplit ? "모두 함께 받기" : "한 상자로 받기", `입고 상품 ${plan.items.length}개`, deliveryRange(base, deliveryWindows.together), togetherPlan, plan.separate.length === 0)}
+        ${canSplit ? renderShippingOption("first", "준비된 상품 먼저 받기", first.name, `첫 상자 ${deliveryRange(base, deliveryWindows.separate)}`, currentPlan(new Set([first.id])),
           plan.separate.length === 1 && state.separate.has(first.id)) : ""}
       </div>
     </section>
@@ -473,7 +559,7 @@ function renderShipping() {
         ${(canSplit ? [["같이 받을 상품", "together", plan.together], ["먼저 받을 상품", "separate", plan.separate]] : [["받을 상품", "together", plan.together]]).map(([label, type, items]) => `
           <section class="panel drop-zone" data-zone="${type}">
             <div class="section-title"><h2>${label}</h2><span class="secondary">${items.length}개</span></div>
-            ${items.length ? `<div class="shipping-items">${items.map(item => renderShippingItem(item, type === "separate", canSplit)).join("")}</div>`
+            ${items.length ? `<div class="shipping-items">${items.map(item => renderShippingItem(item, type === "separate", canSplit, base)).join("")}</div>`
               : '<p class="drop-empty secondary">상품을 여기로 끌어오거나 ‘먼저 받기’를 누르세요.</p>'}
           </section>`).join("")}
       </section>
@@ -485,10 +571,10 @@ function renderShipping() {
             <strong>${plan.boxes}상자</strong>
           </div>
         </div>
-        ${renderBoxes(plan)}
+        ${renderBoxes(plan, base, monthOffset)}
         ${renderCost(plan)}
         <div class="shipping-estimate-note">
-          <p class="secondary">예시 국제 배송료입니다. 일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
+          <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
           ${mascot("shipping", "shipping-mascot")}
         </div>
         ${action("checkout", "이 구성으로 신청", "primary full")}
@@ -503,7 +589,7 @@ function renderCheckout() {
   const itemTotal = plan.items.reduce((sum, item) => sum + item.price, 0);
   return `<section class="shell page checkout-page">
     ${action("shipping-screen", "배송 구성 수정", "back")}
-    ${heading("배송 신청 확인 · 데모", "발송 구성을 확인하세요.")}
+    ${heading("배송 신청 확인", "발송 구성을 확인하세요.")}
     <div class="shipping-layout">
       <section class="checkout-main">
         <section class="panel"><h2>발송 상품</h2><div class="shipping-items">
@@ -515,8 +601,8 @@ function renderCheckout() {
         <h2>2차 결제 · 배송료</h2>
         <p class="secondary">상품 금액 ${money(itemTotal)}은 상품 결제 단계의 참고 금액입니다.</p>
         ${renderCost(plan)}
-        <p class="secondary">한국 배송 기준 예시입니다. 일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
-        ${action("complete", "배송 신청 확정 시연", "primary full")}
+        <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
+        ${action("complete", "배송 신청 확정", "primary full")}
       </aside>
     </div>
   </section>`;
@@ -526,8 +612,7 @@ function renderComplete(isInquiry) {
   return `<section class="complete-page">
     <div class="panel complete-card">
       ${isInquiry ? '<span class="complete-mark" aria-hidden="true">✓</span>' : mascot("complete", "complete-mascot")}
-      <h1 tabindex="-1">${isInquiry ? "문의 시연 완료" : "배송 신청 시연 완료"}</h1>
-      <p class="secondary">${isInquiry ? "시연용 문의가 완료되었습니다. 실제 문의는 접수되지 않습니다." : "시연용 흐름이 완료되었습니다. 실제 발송이나 결제는 진행되지 않습니다."}</p>
+      <h1 tabindex="-1">${isInquiry ? "문의 완료" : "배송 신청 완료"}</h1>
       <div class="actions">
         ${isInquiry ? action("product-screen", "상품으로 돌아가기", "outline") : ""}
         ${action(isInquiry ? "back-to-products" : "delivery-screen", isInquiry ? "상품 목록으로 돌아가기" : "배송현황 보기", "primary")}
@@ -541,6 +626,7 @@ const views = {
   search: renderSearch,
   guide: renderGuide,
   login: renderLogin,
+  saved: renderSaved,
   cart: renderCart,
   product: renderProduct,
   purchase: renderPurchase,
@@ -558,20 +644,21 @@ function render(update = {}) {
   const payment = ["shipping", "checkout"].includes(state.screen);
   const productViews = ["product", "purchase", "inquiry", "review", "sent"];
   const navView = productViews.includes(state.screen) ? state.productSource : state.screen;
-  const navActions = { home: "home-screen", guide: "guide-screen", login: "login-screen",
-    cart: "cart-screen", delivery: "delivery-screen" };
+  const navActions = { home: "home-screen", guide: "guide-screen", login: "login-screen", saved: "saved-screen",
+    cart: "cart-screen", delivery: "delivery-screen", search: state.meaning === allPouches.id ? "all-pouches" : "browse-category" };
   const activeNav = payment ? "cart-screen" : navActions[navView];
   document.querySelector("#account-label").textContent = state.signedIn ? "내 계정" : "로그인";
   const cartCount = document.querySelector("#cart-count");
   cartCount.hidden = !state.cart.size;
   cartCount.textContent = state.cart.size;
   document.querySelectorAll("nav [data-action]").forEach(button => {
-    const active = button.dataset.action === activeNav;
+    const active = button.dataset.action === activeNav &&
+      (activeNav !== "browse-category" || button.dataset.value === state.meaning);
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
   if (queryInput.value !== state.query) queryInput.value = state.query;
-  screen.innerHTML = views[state.screen]();
+  screen.innerHTML = views[state.screen](update);
   if (focusTitle) {
     window.scrollTo(0, 0);
     screen.querySelector("h1").focus({ preventScroll: true });
@@ -599,7 +686,8 @@ function setPoint(event, button) {
 }
 
 function refreshShipping(previous, restore) {
-  render({ restore });
+  const monthOffset = Number(screen.querySelector(".delivery-calendar")?.dataset.month ?? 0);
+  render({ restore, monthOffset });
   const plan = currentPlan();
   const previousSeparate = new Set(previous.separate.map(item => item.id));
   for (const item of plan.items) {
@@ -642,6 +730,49 @@ function searchProducts(value, meaning = null) {
   else screen.querySelector(".meaning-choice")?.focus({ preventScroll: true });
 }
 
+const footerContactTopics = {
+  seller: "판매자 입점 신청",
+  partner: "제휴·광고 문의",
+  support: "1:1 문의",
+};
+
+const footerDocuments = {
+  faq: ["자주 묻는 질문", `
+    <details open><summary>상품의 특정 부분을 어떻게 문의하나요?</summary><p>상품 상세 사진에서 궁금한 위치를 선택한 뒤 ‘이 부분에 대해 문의하기’를 누르세요.</p></details>
+    <details><summary>상품을 나눠서 받을 수 있나요?</summary><p>상자바구니에서 결제를 진행한 뒤 ‘준비된 상품 먼저 받기’를 선택하세요. 상자별 예상 도착일과 배송료를 확인할 수 있어요.</p></details>
+    <details><summary>신청한 배송은 어디에서 볼 수 있나요?</summary><p>상단의 ‘배송현황’에서 신청한 배송을 확인할 수 있어요.</p></details>`],
+  notices: ["공지사항", `
+    <article><h3>예상 도착일 표시 변경</h3><p>배송 예상 결과에서 상자별 도착 날짜 범위를 타임라인으로 확인할 수 있습니다.</p></article>
+    <article><h3>고객센터 메뉴 추가</h3><p>자주 묻는 질문, 공지사항, 1:1 문의를 고객센터에서 확인할 수 있습니다.</p></article>`],
+  privacy: ["개인정보처리방침", `<p>최근 본 상품 목록은 이 브라우저에 저장됩니다. 고객센터 입력 내용은 서버에 전송되지 않습니다. 최근 본 상품 목록은 브라우저의 사이트 데이터를 삭제하면 지울 수 있습니다.</p>`],
+  terms: ["이용약관", `<p>상품 금액과 국제 배송료는 결제 단계에서 각각 확인할 수 있습니다. 배송 신청 전에 상자 구성과 예상 도착일을 확인해 주세요.</p>`],
+  disputes: ["분쟁 처리 절차", `<p>상품 또는 배송에 문제가 있다면 고객센터의 ‘1:1 문의’에 상황을 적어 주세요. 배송 구성과 도착 예정일은 배송현황에서 확인할 수 있습니다.</p>`],
+  youth: ["청소년 보호 안내", `<p>문의 내용에 이름, 연락처, 주소 등 개인정보를 입력하지 마세요.</p>`],
+};
+
+const footerDialog = document.querySelector("#footer-dialog");
+const footerDialogBody = document.querySelector("#footer-dialog-body");
+
+function openFooterDialog(topic) {
+  const contactTitle = footerContactTopics[topic];
+  const [title, body] = contactTitle ? [contactTitle, `
+    <form class="footer-contact-form">
+      <label>제목 <input name="subject" maxlength="100" required></label>
+      <label>문의 내용 <textarea name="message" rows="4" maxlength="1000" required></textarea></label>
+      <button type="submit" class="footer-button footer-button-featured">작성 완료</button>
+      <p role="status"></p>
+    </form>`] : footerDocuments[topic];
+  footerDialog.querySelector("h2").textContent = title;
+  footerDialogBody.innerHTML = body;
+  footerDialog.showModal();
+}
+
+footerDialogBody.addEventListener("submit", event => {
+  event.preventDefault();
+  event.target.reset();
+  event.target.querySelector('[role="status"]').textContent = "작성이 완료됐습니다.";
+});
+
 const handlers = {
   "home-screen": () => {
     state.query = "";
@@ -653,7 +784,9 @@ const handlers = {
     (screen.querySelector(".large-search input") ?? queryInput).focus();
   },
   "guide-screen": () => show("guide"),
+  "footer-dialog": (_, button) => openFooterDialog(button.dataset.value),
   "login-screen": () => show("login"),
+  "saved-screen": () => show("saved"),
   "cart-screen": () => show("cart"),
   "toggle-login": () => {
     state.signedIn = !state.signedIn;
@@ -676,6 +809,7 @@ const handlers = {
   },
   "quick-search": (_, button) => searchProducts(button.dataset.value),
   "all-pouches": () => searchProducts("파우치", allPouches.id),
+  "browse-category": (_, button) => searchProducts("파우치", button.dataset.value),
   "delivery-screen": () => show("delivery"),
   "back-to-products": () => {
     state.screen = state.productSource;
@@ -698,7 +832,9 @@ const handlers = {
     const id = button.dataset.value;
     if (state.saved.has(id)) state.saved.delete(id);
     else state.saved.add(id);
-    render({ restore: `[data-action="save"][data-value="${id}"]` });
+    render({ restore: state.screen === "saved"
+      ? (state.saved.size ? '[data-action="save"]' : '[data-action="all-pouches"]')
+      : `[data-action="save"][data-value="${id}"]` });
   },
   product: (_, button) => {
     state.productSource = state.screen;
@@ -722,6 +858,19 @@ const handlers = {
     show("cart");
   },
   "shipping-screen": () => { if (state.screen === "checkout") show("shipping"); },
+  "calendar-month": (_, button) => {
+    const calendar = button.closest(".delivery-calendar");
+    const { base, shipments, month } = calendar.dataset;
+    const offset = Number(month) + Number(button.dataset.value);
+    calendar.dataset.month = offset;
+    calendar.querySelector(".calendar-month").textContent = calendarMonthFormat.format(firstOfCalendarMonth(offset));
+    calendar.querySelector(".calendar-days").innerHTML = renderCalendarMonth(new Date(Number(base)), JSON.parse(shipments), offset);
+  },
+  "calendar-range": (_, button) => {
+    const expanded = button.getAttribute("aria-expanded") === "true";
+    button.removeAttribute("data-dismissed");
+    button.setAttribute("aria-expanded", String(!expanded));
+  },
   priority: (_, button) => {
     if (button.getAttribute("aria-pressed") === "true") return;
     const previous = currentPlan();
@@ -734,7 +883,7 @@ const handlers = {
   checkout: () => { if (state.screen === "shipping") show("checkout"); },
   complete: () => {
     if (state.screen !== "checkout" || !state.paymentIds.length) return;
-    state.deliveries.unshift(currentPlan());
+    state.deliveries.unshift({ ...currentPlan(), requestedAt: new Date() });
     state.paymentIds.forEach(id => state.cart.delete(id));
     state.paymentIds = [];
     state.separate.clear();
@@ -744,6 +893,9 @@ const handlers = {
 
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
+  screen.querySelectorAll('.calendar-range[aria-expanded="true"]').forEach(range => {
+    if (range !== button) range.setAttribute("aria-expanded", "false");
+  });
   if (button) handlers[button.dataset.action]?.(event, button);
 });
 
@@ -757,6 +909,11 @@ screen.addEventListener("pointerover", event => {
 });
 
 screen.addEventListener("keydown", event => {
+  if (event.key === "Escape" && event.target.matches(".calendar-range")) {
+    event.target.setAttribute("aria-expanded", "false");
+    event.target.setAttribute("data-dismissed", "");
+    return;
+  }
   if (event.target.dataset.action !== "point" || !state.point) return;
   const shifts = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] };
   if (!shifts[event.key]) return;
@@ -765,6 +922,10 @@ screen.addEventListener("keydown", event => {
   const clamp = value => Math.max(0, Math.min(100, value));
   state.point = { x: clamp(state.point.x + x), y: clamp(state.point.y + y) };
   render({ restore: '[data-action="point"]' });
+});
+
+screen.addEventListener("focusout", event => {
+  if (event.target.matches(".calendar-range")) event.target.removeAttribute("data-dismissed");
 });
 
 queryInput.addEventListener("input", () => {
