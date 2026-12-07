@@ -1477,9 +1477,8 @@ main:has(.shipping-page) { background: #f7f6f3; }
   .order-dday { width: 46px; height: 46px; }
   .stock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* The photo starts level with the price box: the hint sits under it, and the white frame in the pouch files is cut off. */
+/* The photo starts level with the price box, with the hint underneath. */
 .product-page .photo-hint { margin: 10px 0 0; text-align: center; }
-.product-photo.is-framed img { object-view-box: inset(14px); }
 
 /* No tinted blocks: information sits on white and is separated by thin lines. */
 main:has(.shipping-page), main:has(.checkout-page), main:has(.complete-page) { background: #fff; }

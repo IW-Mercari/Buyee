@@ -51,7 +51,7 @@ category-sanrio.webp | Sanrio 쿠로미 캐릭터 이미지 | https://www.sanrio
 category-stationery.webp | MIDORI Journal Sticker 제품 이미지 | https://www.midori-japan.co.jp/english/products/journal-sticker/
 category-camera.webp | Canon Camera Museum EOS 620 제품 사진 | https://global.canon/en/c-museum/product/film123.html
 category-manga.webp | 쇼가쿠칸 장송의 프리렌 1권 공식 표지 | https://www.shogakukan.co.jp/books/09850180
-category-pouch.webp | 무인양품 나일론 파우치 참고 매물 사진 | https://jp.mercari.com/item/m55111350905
+category-pouch.webp | 페일러 플라워 조리개 파우치 참고 매물 사진 | https://jp.mercari.com/item/m29009965625
 
 신규 카테고리 시연 매물 사진 | 원본 메루카리 매물 사진이며, 가격 및 구매·배송 상태는 데모입니다.
 kuromi-plush.webp | https://jp.mercari.com/item/m77664885062
@@ -66,6 +66,18 @@ canon-mirrorless.webp | https://jp.mercari.com/item/m89680208007
 frieren-single.webp | https://jp.mercari.com/item/m39928941033
 frieren-set.webp | https://jp.mercari.com/item/m59418583815
 frieren-special.webp | https://jp.mercari.com/item/m61703000394
+
+파우치 시연 매물 사진 | 메루카리 상품명을 바탕으로 하며 참고 가격과 판매 상태는 변동될 수 있습니다.
+pouch-feiler-chocolat.webp | https://jp.mercari.com/item/m50091808499
+pouch-lesportsac-floral.webp | https://jp.mercari.com/item/m30904572882
+pouch-marimekko-unikko.webp | https://jp.mercari.com/item/m66874563213
+pouch-muji-black.webp | https://jp.mercari.com/item/m52900743793
+pouch-cinnamoroll-set.webp | https://jp.mercari.com/item/m60315615296
+pouch-chiikawa-drawstring.webp | https://jp.mercari.com/item/m61854513837
+pouch-miffy-pink.webp | https://jp.mercari.com/item/m31123344235
+pouch-totoro-set.webp | https://jp.mercari.com/item/m82209302050
+pouch-liberty-drawstring.webp | https://jp.mercari.com/item/m77305987270
+pouch-muji-gray.webp | https://jp.mercari.com/item/m24491339246
 
 Momentum Slider collection
 Reference and preview photography: https://motionin.design/gallery/momentum-slider

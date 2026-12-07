@@ -1,26 +1,16 @@
 "use strict";
 
-const imageUrls = {
-  "pouch-1.jpg": "https://velog.velcdn.com/images/hyernglee/post/db7383e0-9c99-4e29-8475-67185a7d38e3/image.jpg",
-  "pouch-2.jpg": "https://velog.velcdn.com/images/hyernglee/post/e73c7bf5-bf7a-4b99-9082-7a132c6f16bc/image.jpg",
-  "pouch-3.jpg": "https://velog.velcdn.com/images/hyernglee/post/5845cb97-df29-46b8-b6bf-6387709e5385/image.jpg",
-  "pouch-4.jpg": "https://velog.velcdn.com/images/hyernglee/post/56b03ab0-6456-4749-b43a-4d7955f501ba/image.jpg",
-  "pouch-5.jpg": "https://velog.velcdn.com/images/hyernglee/post/319767bd-a534-4e9b-9912-bd08ec353463/image.jpg",
-  "pouch-6.jpg": "https://velog.velcdn.com/images/hyernglee/post/63743fca-76f2-45cc-bcb7-7c1f9e3e63a6/image.jpg",
-  "pouch-7.jpg": "https://velog.velcdn.com/images/hyernglee/post/c694644c-3828-40e8-9987-a9eb2c770f92/image.jpg",
-  "pouch-8.jpg": "https://velog.velcdn.com/images/hyernglee/post/ab58ce77-e9fb-4012-9f8a-372486a46db2/image.jpg",
-};
 const products = {
-  monogram: ["빈티지 모노그램 파우치", 3200, "pouch-1.jpg"],
-  floral: ["플라워 미니 파우치", 1850, "pouch-2.jpg"],
-  pink: ["핑크 레더 파우치", 2400, "pouch-3.jpg"],
-  cotton: ["오프화이트 코튼 파우치", 1200, "pouch-4.jpg"],
-  mustard: ["머스터드 미니 포치", 4900, "pouch-8.jpg"],
-  character: ["캐릭터 조리개 파우치", 11000, "pouch-5.jpg"],
-  cat: ["고양이 조리개 파우치", 2980, "pouch-6.jpg"],
-  charcoal: ["차콜 코튼 조리개 파우치", 500, "pouch-7.jpg"],
-  canvas: ["내추럴 캔버스 조리개 파우치", 1000, "pouch-4.jpg"],
-  leather: ["미니 레더 조리개 파우치", 7000, "pouch-8.jpg"],
+  monogram: ["페일러 코프레 드 쇼콜라 펜 파우치", 8900, "pouch-feiler-chocolat.webp", "フェイラー コフレドゥショコラ ペンケース チョコレート ポーチ", "판매자 정보 확인 필요", "초콜릿 무늬와 지퍼 주변 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m50091808499"],
+  floral: ["레스포트삭 플라워 파우치", 799, "pouch-lesportsac-floral.webp", "LeSportsac レスポートサック 花柄 ポーチ", "판매자 정보 확인 필요", "꽃무늬 표면과 지퍼 부분의 사용감이 궁금하면 위치를 선택하세요.", "https://jp.mercari.com/item/m30904572882"],
+  pink: ["마리메꼬 카이카 미니 우니코 파우치", 3100, "pouch-marimekko-unikko.webp", "marimekko Kaika Mini Unikko ポーチ", "판매자 정보 확인 필요", "파우치 표면과 모서리를 살펴보고 태그 상태를 확인하세요.", "https://jp.mercari.com/item/m66874563213"],
+  cotton: ["무인양품 재생 나일론 컴팩트 파우치 블랙", 399, "pouch-muji-black.webp", "MUJI 無印良品 再生ナイロンコンパクトポーチ ブラック", "판매자 정보 확인 필요", "지퍼와 검은색 나일론 표면의 사용감을 확인하세요.", "https://jp.mercari.com/item/m52900743793"],
+  mustard: ["시나모롤 파우치 2종 세트", 699, "pouch-cinnamoroll-set.webp", "シナモロール ポーチ 2種セット", "판매자 정보 확인 필요", "두 파우치의 구성과 포장 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m60315615296"],
+  character: ["치이카와 라이트 블루 조리개 주머니", 600, "pouch-chiikawa-drawstring.webp", "ちいかわ 巾着袋 ライトブルー", "판매자 정보 확인 필요", "그림과 조임 끈 주변에 궁금한 부분이 있으면 사진을 선택하세요.", "https://jp.mercari.com/item/m61854513837"],
+  cat: ["미피 핑크 조리개 파우치", 300, "pouch-miffy-pink.webp", "miffy ミッフィー 巾着 ポーチ ピンク", "판매자 정보 확인 필요", "미피 그림과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m31123344235"],
+  charcoal: ["이웃집 토토로 조리개 주머니 2개 세트", 1200, "pouch-totoro-set.webp", "となりのトトロ 巾着 ２枚組 小トトロ どんぐり", "판매자 정보 확인 필요", "두 주머니의 그림과 조임 끈 상태를 각각 살펴보세요.", "https://jp.mercari.com/item/m82209302050"],
+  canvas: ["리버티 플라워 핸드메이드 조리개 주머니", 1200, "pouch-liberty-drawstring.webp", "ハンドメイドリバティ 花柄 巾着袋", "판매자 정보 확인 필요", "꽃무늬 천과 끈, 바닥 부분의 마감을 확인하세요.", "https://jp.mercari.com/item/m77305987270"],
+  leather: ["무인양품 그레이 조리개 주머니", 399, "pouch-muji-gray.webp", "無印良品 巾着袋 グレー", "판매자 정보 확인 필요", "원단과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m24491339246"],
 };
 
 const mascotUrls = {
@@ -299,9 +289,9 @@ const rateNote = `시연 환율 · 100엔 = ${numberFormat.format(wonPerHundredY
 const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
-const photo = (image, alt) => `<img src="${imageUrls[image] ?? `./assets/${image}`}" alt="${escaped(alt)}">`;
+const photo = (image, alt) => `<img src="./assets/${image}" alt="${escaped(alt)}">`;
 const cartBagIcon = '<img class="home-icon cart-bag-icon" src="./assets/home-bag.svg" width="20" height="20" alt="">';
-const cardPhoto = (image, alt) => `<span class="product-image${image.startsWith("pouch-") ? "" : " listing-image"}">${photo(image, alt)}</span>`;
+const cardPhoto = (image, alt) => `<span class="product-image listing-image">${photo(image, alt)}</span>`;
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
 const action = (name, label, css = "", value = "") => `
   <button type="button" class="${css}" data-action="${name}" data-value="${value}">${label}</button>`;
@@ -951,7 +941,7 @@ function renderProductCard(id, { featured = false } = {}) {
   const saved = state.saved.has(id);
   const inCart = state.cart.has(id);
   const purchased = state.purchased.has(id);
-  const caption = `메루카리 · ${purchased ? "구매 완료" : "즉시구매"}`;
+  const caption = `메루카리 · ${purchased ? "구매 완료" : pouchIds.includes(id) ? "시연 매물" : "즉시구매"}`;
   return `<article class="product-card${featured ? " discovery-card" : ""}">
     <button type="button" class="product-link" data-action="product" data-value="${id}">
       ${cardPhoto(image, "")}
@@ -1253,9 +1243,10 @@ function hachiwareMesh() {
 }
 
 const pouchLooks = {
-  monogram: [[92, 62, 42], [196, 156, 96]], floral: [[236, 228, 214], [222, 120, 140]], pink: [[232, 150, 172]],
-  cotton: [[238, 233, 220]], mustard: [[208, 160, 42]], character: [[166, 204, 238], [255, 250, 240]],
-  cat: [[232, 224, 206], [70, 62, 58]], charcoal: [[70, 72, 78]], canvas: [[214, 198, 166]], leather: [[126, 78, 46]],
+  monogram: [[87, 55, 49], [227, 190, 173]], floral: [[239, 231, 216], [64, 103, 80]], pink: [[187, 203, 185], [228, 230, 214]],
+  cotton: [[42, 43, 45]], mustard: [[208, 226, 233], [247, 250, 249]], character: [[217, 228, 230], [201, 171, 160]],
+  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]], canvas: [[218, 203, 188], [185, 150, 165]],
+  leather: [[145, 155, 165]],
 };
 
 function pouchMesh(id) {
@@ -1399,9 +1390,6 @@ const demoSizes = {
   hachiware: [140, 190, 100], hachiwareAcrylic: [50, 60, 3], hachiwareRubber: [55, 65, 6],
   pikachu: [63, 88, 1], pikachuPsa: [80, 135, 7], pokemon151Pack: [65, 118, 5],
   hguc: [300, 190, 70], gunplaRg: [310, 200, 80], gunplaMg: [390, 310, 90],
-  monogram: [220, 150, 60], floral: [180, 120, 50], pink: [160, 110, 45], cotton: [240, 170, 40],
-  mustard: [190, 130, 70], character: [120, 100, 40], cat: [150, 120, 50], charcoal: [250, 160, 80],
-  canvas: [270, 190, 90], leather: [200, 125, 35],
 };
 const sizeOf = id => productModel(id).real.match(/\d+/g)?.map(Number) ?? demoSizes[id] ?? null;
 
@@ -1458,6 +1446,7 @@ function renderCompare() {
   </div>`;
   return `<section class="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" tabindex="-1">비교하기</h2>
+    ${pouchIds.includes(currentId) ? `<p class="secondary">3D 모형은 시연용이며 실제 상품의 크기와 모습은 다를 수 있어요.</p>` : ""}
     <div class="ds-legend">
       <p class="legend-current">${legend(currentId, "지금 보는 상품")}</p>
       <p class="legend-previous">${legend(previousId, "전에 산 상품")}</p>
@@ -1718,7 +1707,7 @@ function renderProduct() {
     </header>
     <div class="detail-layout">
       <section>
-        <div class="product-photo${image.startsWith("pouch-") ? " is-framed" : ""}" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
+        <div class="product-photo" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
              style="--point-x:${point.x}%;--point-y:${point.y}%">
           <div class="photo-frame">
             <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
@@ -1740,7 +1729,8 @@ function renderProduct() {
       <aside class="panel purchase-panel">
         <p class="eyebrow">상품 가격</p>
         <strong class="large-price">약 ${money(price)}</strong>
-        <p class="secondary exchange-note"><span>원본 가격 ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        <p class="secondary exchange-note"><span>${pouchIds.includes(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        ${pouchIds.includes(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
         ${comparedId() ? `<button type="button" class="compare-teaser" data-action="show-compare">
 3D로 비교하기 ↓</button>` : ""}
         <dl class="data-list">
