@@ -87,6 +87,15 @@
         <small>© Buyee</small><a class="footer-top" href="#page-top" aria-label="맨 위로">↑</a>
       </div>
     </footer>
+    <dialog id="order-cancel-dialog" aria-labelledby="order-cancel-title" aria-describedby="order-cancel-description">
+      <h2 id="order-cancel-title"></h2>
+      <p id="order-cancel-items"></p>
+      <p id="order-cancel-description" class="secondary"></p>
+      <div class="actions">
+        <form method="dialog"><button type="submit" class="outline" autofocus>유지하기</button></form>
+        <button type="button" class="primary" data-action="confirm-order-cancel">취소 확정</button>
+      </div>
+    </dialog>
     <dialog id="footer-dialog" aria-labelledby="footer-dialog-title">
       <div class="footer-dialog-heading">
         <h2 id="footer-dialog-title"></h2>

@@ -469,10 +469,11 @@ function renderCart() {
   </section>`;
 }
 
-function renderDeliveryStatus() {
+function renderDeliveryStatus({ orderNotice = "" } = {}) {
   const waiting = [...state.warehouse];
   return `<section class="shell page shopping-page delivery-page">
     ${heading("", "내 주문")}
+    ${orderNotice ? `<p id="order-notice" class="order-notice" role="status" tabindex="-1">${orderNotice}</p>` : ""}
     ${waiting.length || state.deliveries.length ? `
       <div class="order-sections">
         ${waiting.length ? `<section class="panel shopping-panel warehouse-panel" aria-labelledby="warehouse-heading">
@@ -481,7 +482,7 @@ function renderDeliveryStatus() {
               <p class="secondary">일본 창고에 보관 중인 상품 ${waiting.length}개</p></div>
             ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : "배송 구성하기", "primary")}
           </div>
-          ${renderPurchaseItems(waiting, { showPrice: false })}
+          ${renderPurchaseItems(waiting, { warehouse: true })}
         </section>` : ""}
         ${state.deliveries.length ? `<section class="delivery-list" aria-labelledby="deliveries-heading">
           <div class="section-title"><h2 id="deliveries-heading">배송 신청 내역</h2>
@@ -495,6 +496,7 @@ function renderDeliveryStatus() {
               </div>
               <p class="order-names">${plan.items.map(item => escaped(item.name)).join(" · ")}</p>
               <p class="secondary">예상 국제 배송료 <strong>${money(plan.shippingFee)}</strong></p>
+              ${action("cancel-delivery", "배송 신청 취소", "outline small shipment-cancel", index)}
             </div>
             <details class="order-calendar" ${index === 0 ? "open" : ""}>
               <summary>상자별 도착일 보기</summary>
@@ -633,10 +635,13 @@ function renderProduct() {
   </section>`;
 }
 
-function renderPurchaseItems(ids, { showPrice = true } = {}) {
+function renderPurchaseItems(ids, { warehouse = false } = {}) {
   return `<ul class="purchase-items">${ids.map(id => {
     const [name, price, image] = products[id];
-    return `<li>${photo(image, "")}<span>${name}</span>${showPrice ? `<strong>${money(price)}</strong>` : ""}</li>`;
+    return `<li>${photo(image, "")}<span>${name}</span>${warehouse
+      ? `<button type="button" class="outline small purchase-cancel" data-action="cancel-purchase" data-value="${id}"
+          aria-label="${escaped(name)} 구매 취소">구매 취소</button>`
+      : `<strong>${money(price)}</strong>`}</li>`;
   }).join("")}</ul>`;
 }
 
@@ -1278,6 +1283,54 @@ const footerDocuments = {
   youth: ["청소년 보호 안내", `<p>문의 내용에 이름, 연락처, 주소 등 개인정보를 입력하지 마세요.</p>`],
 };
 
+const orderCancelDialog = document.querySelector("#order-cancel-dialog");
+
+function openOrderCancellation(kind, value) {
+  const purchase = kind === "purchase";
+  const items = purchase
+    ? (state.warehouse.has(value) ? [products[value][0]] : [])
+    : state.deliveries[value]?.items.map(item => item.name);
+  if (!items?.length) return;
+
+  orderCancelDialog.dataset.kind = kind;
+  orderCancelDialog.dataset.value = value;
+  orderCancelDialog.querySelector("#order-cancel-title").textContent = purchase
+    ? "이 상품의 구매를 취소할까요?" : "배송 신청을 취소할까요?";
+  orderCancelDialog.querySelector("#order-cancel-items").textContent = items.join(" · ");
+  orderCancelDialog.querySelector("#order-cancel-description").textContent = purchase
+    ? "상품이 창고 보관 목록에서 빠지고 다시 구매할 수 있게 돼요."
+    : "이 배송에 포함된 상품이 모두 창고 보관 목록으로 돌아가요.";
+  orderCancelDialog.showModal();
+}
+
+function confirmOrderCancellation() {
+  if (state.screen !== "delivery" || !orderCancelDialog.open) return;
+  const { kind, value } = orderCancelDialog.dataset;
+  orderCancelDialog.close();
+  let orderNotice;
+
+  if (kind === "purchase") {
+    if (!state.warehouse.delete(value)) return;
+    state.purchased.delete(value);
+    state.paymentIds = state.paymentIds.filter(id => id !== value);
+    state.included.delete(value);
+    state.separate.delete(value);
+    if (state.included.size < 2) state.separate.clear();
+    state.previousConfig = null;
+    orderNotice = "상품 구매를 취소했어요.";
+  } else if (kind === "delivery") {
+    const plan = state.deliveries[value];
+    if (!plan) return;
+    state.deliveries.splice(Number(value), 1);
+    plan.items.forEach(item => state.warehouse.add(item.id));
+    orderNotice = "배송 신청을 취소했어요. 상품은 창고에 보관 중이에요.";
+  } else return;
+
+  saveOrders();
+  render({ orderNotice, restore: "#order-notice" });
+  screen.querySelector("#order-notice").scrollIntoView({ block: "nearest" });
+}
+
 const footerDialog = document.querySelector("#footer-dialog");
 const footerDialogBody = document.querySelector("#footer-dialog-body");
 
@@ -1373,6 +1426,9 @@ const handlers = {
     setSearchResults({ ids, listingView });
   },
   "delivery-screen": () => show("delivery"),
+  "cancel-purchase": (_, button) => openOrderCancellation("purchase", button.dataset.value),
+  "cancel-delivery": (_, button) => openOrderCancellation("delivery", button.dataset.value),
+  "confirm-order-cancel": confirmOrderCancellation,
   "back-to-products": () => {
     state.screen = state.productSource;
     if (state.screen === "search") state.query = state.submittedQuery;

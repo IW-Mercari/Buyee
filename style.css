@@ -159,8 +159,10 @@ input, textarea {
 }
 .footer-button-featured { border-color: #f3c18f; background: #ffe6cb; color: #73330c; }
 .footer-button:hover { border-color: #bf763e; background: #fff4e6; color: var(--orange); }
-#footer-dialog { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
-#footer-dialog::backdrop { background: #27211d85; }
+#footer-dialog, #order-cancel-dialog { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
+#footer-dialog::backdrop, #order-cancel-dialog::backdrop { background: #27211d85; }
+#order-cancel-items { margin-block: 12px 5px; font-weight: 700; overflow-wrap: anywhere; }
+#order-cancel-dialog .actions { justify-content: flex-end; margin-top: 18px; }
 .footer-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
 #footer-dialog-body { display: grid; gap: 14px; font-size: .9rem; }
 #footer-dialog-body p { color: var(--muted); }
@@ -303,9 +305,12 @@ input, textarea {
 .order-sections .warehouse-heading, .order-shipment-heading { flex-wrap: wrap; }
 .warehouse-heading .secondary { margin-top: 4px; }
 .warehouse-panel .purchase-items { margin: 0; }
-.warehouse-panel .purchase-items li { grid-template-columns: 56px minmax(0, 1fr); border-bottom: 0; border-top: 1px solid var(--line); }
+.warehouse-panel .purchase-items li { grid-template-columns: 56px minmax(0, 1fr) auto; border-bottom: 0; border-top: 1px solid var(--line); }
 .warehouse-panel .purchase-items li:last-child { padding-bottom: 0; }
 .order-shipment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 24px; align-items: start; }
+.order-notice { margin-bottom: 16px; padding: 10px 13px; border-radius: 10px; background: var(--tint); color: var(--orange); }
+.shipment-cancel { margin-top: 12px; }
+.purchase-cancel, .shipment-cancel { color: var(--muted); }
 .order-shipment-heading { margin-bottom: 12px; }
 .order-shipment h3 { font-size: 1rem; }
 .order-status { padding: 5px 9px; border-radius: 999px; color: var(--orange); background: var(--tint); font-size: .78rem; font-weight: 700; }
