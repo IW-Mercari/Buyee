@@ -243,6 +243,7 @@ const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
 const photo = (image, alt) => `<img src="${imageUrls[image] ?? `./assets/${image}`}" alt="${escaped(alt)}">`;
+const cartBagIcon = '<img class="home-icon cart-bag-icon" src="./assets/home-bag.svg" width="20" height="20" alt="">';
 const cardPhoto = (image, alt) => `<span class="product-image${image.startsWith("pouch-") ? "" : " listing-image"}">${photo(image, alt)}</span>`;
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
 const action = (name, label, css = "", value = "") => `
@@ -462,7 +463,7 @@ function renderCart() {
         </aside>
       </div>
     ` : renderShoppingEmpty({
-      icon: '<img class="home-icon" src="./assets/home-bag.svg" width="20" height="20" alt="">',
+      icon: cartBagIcon,
       title: "장바구니가 비어 있어요",
       description: "마음에 드는 상품을 담아 한 번에 구매할 수 있어요.",
     })}
@@ -564,8 +565,8 @@ function renderProductCard(id, { featured = false } = {}) {
     <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜"><span class="save-glyph" aria-hidden="true">
       <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
       <svg class="heart-icon"><use href="#heart-icon"/></svg></span></button>
-    ${featured || purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
-      <span class="cart-glyph" aria-hidden="true"><i class="nav-icon nav-cart"></i><i class="cart-check">×</i></span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
+    ${purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
+      <span class="cart-glyph" aria-hidden="true">${cartBagIcon}<span class="cart-check">×</span></span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
     </button>`}
   </article>`;
 }
@@ -627,7 +628,7 @@ function renderProduct() {
           ${purchased ? action("delivery-screen", "내 주문 보기", "primary") : `
             ${action("purchase-screen", "바로 구매", "primary")}
             ${action(inCart ? "cart-screen" : "add-cart",
-              `<span class="nav-icon nav-cart" aria-hidden="true"></span>${inCart ? "장바구니 보기" : "장바구니 담기"}`, "outline purchase-secondary")}
+              `${cartBagIcon}${inCart ? "장바구니 보기" : "장바구니 담기"}`, "outline purchase-secondary")}
           `}
         </div>
       </aside>
@@ -1066,13 +1067,16 @@ function setPoint(event, button) {
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const cartFlights = new Map();
 
-function flyToCart(button, id) {
-  const target = document.querySelector('.topbar .utility-nav [data-action="cart-screen"] .nav-cart');
+function flyToCart(button, id, image) {
+  const target = document.querySelector('.topbar .utility-nav [data-action="cart-screen"] .cart-bag-icon');
+  if (!image || !target || reducedMotion.matches) return;
+
+  cartFlights.get(id)?.cancel();
   const start = button.getBoundingClientRect();
   const end = target.getBoundingClientRect();
   const x = start.left + start.width / 2, y = start.top + start.height / 2;
   const dx = end.left + end.width / 2 - x, dy = end.top + end.height / 2 - y;
-  const thumbnail = button.closest(".product-card").querySelector(".product-image img").cloneNode();
+  const thumbnail = image.cloneNode();
   thumbnail.className = "cart-flight";
   thumbnail.alt = "";
   // Position the path origin at the button, independent of the document scroll.
@@ -1129,6 +1133,7 @@ function refreshShipping(restore, { showEarliest = false } = {}) {
   const cards = layoutPositions(".box-editor-items [data-item]", "item");
   const ranges = layoutPositions("[data-range]", "range");
   const oldFee = Number(screen.querySelector("[data-shipping-fee-yen]")?.dataset.shippingFeeYen ?? 0);
+  const oldHasOptions = Boolean(screen.querySelector(".shipping-options"));
   const calendar = screen.querySelector(".delivery-calendar");
   const plan = currentPlan();
   let monthOffset = calendar && !showEarliest ? Number(calendar.dataset.month) : undefined;
@@ -1148,13 +1153,20 @@ function refreshShipping(restore, { showEarliest = false } = {}) {
   render({ monthOffset });
   (screen.querySelector(restore) ?? screen.querySelector("#shipping-selection-title"))?.focus({ preventScroll: true });
   if (!reducedMotion.matches) {
-    screen.querySelectorAll(".box-editor-items [data-item]").forEach(node => glide(node, cards.get(node.dataset.item)));
+    const reveal = [{ opacity: .45, translate: "0 7px" }, { opacity: 1, translate: "0 0" }];
+    screen.querySelectorAll(".box-editor-items [data-item]").forEach((node, index) => {
+      const from = cards.get(node.dataset.item);
+      if (from) glide(node, from);
+      else node.animate(reveal, { duration: 280, delay: Math.min(index, 6) * 30, fill: "backwards" });
+    });
     screen.querySelectorAll("[data-range]").forEach(node => {
       glide(node, ranges.get(node.dataset.range) ?? ranges.values().next().value);
     });
-    const reveal = [{ opacity: .45, translate: "0 7px" }, { opacity: 1, translate: "0 0" }];
-    screen.querySelectorAll(".calendar-days, .box-list li, .estimate-empty, .costs").forEach((node, i) =>
+    screen.querySelectorAll(".summary-heading strong, .calendar-days, .box-list li, .estimate-empty, .costs").forEach((node, i) =>
       node.animate(reveal, { duration: 280, delay: Math.min(i, 6) * 30, fill: "backwards", easing: "ease-out" }));
+    if (oldHasOptions !== (plan.items.length > 1)) {
+      screen.querySelector(".shipping-method h2").animate(reveal, 320);
+    }
     const feeNode = screen.querySelector("[data-shipping-fee-yen]");
     if (feeNode) countFee(feeNode, oldFee, plan.shippingFee);
   }
@@ -1385,20 +1397,23 @@ const handlers = {
       control.querySelector(".cart-label").textContent = adding ? "취소하기" : "담기";
     });
     updateCartCount();
-    if (adding && !reducedMotion.matches) flyToCart(button, id);
+    if (adding) flyToCart(button, id, button.closest(".product-card").querySelector(".product-image img"));
   },
   "toggle-login": () => {
     state.signedIn = !state.signedIn;
     render({ restore: '[data-action="toggle-login"]' });
   },
-  "add-cart": () => {
-    if (state.purchased.has(state.productId)) return;
-    state.cart.add(state.productId);
+  "add-cart": (_, button) => {
+    const id = state.productId;
+    if (state.purchased.has(id) || state.cart.has(id)) return;
+    state.cart.add(id);
     saveOrders();
+    flyToCart(button, id, screen.querySelector(".product-photo img"));
     render({ restore: '.purchase-panel [data-action="cart-screen"]' });
     screen.querySelector('.purchase-panel [data-action="cart-screen"]').classList.add("cart-added");
   },
   "remove-cart": (_, button) => {
+    cartFlights.get(button.dataset.value)?.cancel();
     state.cart.delete(button.dataset.value);
     state.cartExcluded.delete(button.dataset.value);
     saveOrders();
