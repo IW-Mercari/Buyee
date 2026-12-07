@@ -90,7 +90,56 @@ const catalog = [
       { label: "G-SHOCK", japanese: "Gショック", aliases: ["지샥", "지쇼크", "G-SHOCK", "DW-5600", "DW-5600BB"], ids: ["casioDw5600"] },
     ],
   },
+  {
+    id: "sanrio", label: "산리오 굿즈", image: "category-sanrio.webp",
+    aliases: ["산리오", "쿠로미", "마이멜로디", "サンリオ", "クロミ", "マイメロディ", "Sanrio", "Kuromi"],
+    types: [
+      { label: "인형", japanese: "ぬいぐるみ", aliases: ["봉제인형", "산리오 인형"], ids: ["kuromiPlush"] },
+      { label: "아크릴 스탠드", japanese: "アクリルスタンド", aliases: ["아크릴 스탠드", "아크스타", "アクスタ"], ids: ["kuromiAcrylic"] },
+      { label: "캔 배지", japanese: "缶バッジ", aliases: ["캔뱃지", "배지", "뱃지"], ids: ["kuromiBadge"] },
+    ],
+  },
+  {
+    id: "stationery", label: "일본 문구", image: "category-stationery.webp",
+    aliases: ["문구", "문구류", "文房具", "文具", "stationery"],
+    types: [
+      { label: "마스킹테이프", japanese: "マスキングテープ", aliases: ["마테", "와시테이프", "マステ", "mt"], ids: ["mtWashi"] },
+      { label: "스티커", japanese: "シール", aliases: ["문구 스티커", "ステッカー", "미도리", "MIDORI"], ids: ["midoriStickers"] },
+      { label: "메모지", japanese: "メモ帳", aliases: ["메모장", "롤반", "ロルバーン", "Rollbahn"], ids: ["rollbahnMemo"] },
+    ],
+  },
+  {
+    id: "camera", label: "카메라", image: "category-camera.webp",
+    aliases: ["중고 카메라", "カメラ", "camera"],
+    types: [
+      { label: "필름 카메라", japanese: "フィルムカメラ", aliases: ["필카", "올림푸스", "OLYMPUS"], ids: ["olympusFilm"] },
+      { label: "콤팩트 디지털카메라", japanese: "コンパクトデジタルカメラ", aliases: ["디카", "디지털카메라", "컴팩트 디카", "コンデジ", "DSC-WX350"], ids: ["sonyCompact"] },
+      { label: "미러리스", japanese: "ミラーレス一眼", aliases: ["미러리스 카메라", "ミラーレス", "EOS M100"], ids: ["canonMirrorless"] },
+    ],
+  },
+  {
+    id: "manga", label: "일본 만화책", image: "category-manga.webp",
+    aliases: ["만화", "만화책", "漫画", "マンガ", "manga", "장송의 프리렌", "프리렌", "葬送のフリーレン"],
+    types: [
+      { label: "낱권", japanese: "単行本", aliases: ["만화 낱권", "단행본", "単品"], ids: ["frierenSingle", "frierenSpecial"] },
+      { label: "전권 세트", japanese: "全巻セット", aliases: ["만화 세트", "전권", "전집"], ids: ["frierenSet"] },
+    ],
+  },
+  {
+    id: "pouch", label: "파우치", image: "category-pouch.webp",
+    aliases: ["pouch"], types: meanings,
+  },
 ];
+
+const popularCategoryIds = ["chiikawa", "sanrio", "pokemon", "game-boy", "stationery", "camera"];
+const categoryGroups = [
+  { id: "hobby", label: "캐릭터 · 취미", ids: ["chiikawa", "sanrio", "pokemon", "gunpla"] },
+  { id: "electronics", label: "게임 · 전자기기", ids: ["game-boy", "camera"] },
+  { id: "fashion", label: "패션 · 잡화", ids: ["onitsuka", "casio", "pouch"] },
+  { id: "books", label: "문구 · 책", ids: ["stationery", "manga"] },
+];
+const categoryById = new Map(catalog.map(category => [category.id, category]));
+const specialEditionIds = new Set(["frierenSpecial"]);
 
 const featured = {
   hachiware: ["카니 하치와레 마스코트", 2500, "featured-hachiware.webp", "カニなハチワレ マスコット", "인형형 키링", "사진에서 포장과 연결 고리 상태를 확인할 수 있어요."],
@@ -114,6 +163,18 @@ const extraListings = {
   mexico66Sd: ["MEXICO 66 SD 오프화이트", 9800, "mexico-66-sd.webp", "メキシコ66 SD オフホワイト", "25.5 cm · 중고", "색상과 표면 사용감은 매물 사진을 확인하세요.", "https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc"],
   casioA158w: ["카시오 A158W 실버", 1800, "casio-a158w.webp", "CASIO A158W シルバー", "실버 메탈 밴드", "밴드와 버클의 사용감을 사진에서 확인하세요.", "https://jp.mercari.com/item/m91373327041"],
   casioDw5600: ["카시오 G-SHOCK DW-5600BB", 4000, "casio-dw5600.webp", "CASIO G-SHOCK DW-5600BB ブラック", "블랙 디지털 모델", "베젤, 액정, 스트랩은 사진에서 확인하세요.", "https://jp.mercari.com/item/m38821184309"],
+  kuromiPlush: ["해피쿠지 BIG 쿠로미 인형", 3800, "kuromi-plush.webp", "Happyくじ サンリオ 特賞 BIG! クロミ ぬいぐるみ", "해피쿠지 특상 · 봉제 인형", "얼굴이나 봉제선의 오염이 궁금하면 사진에서 해당 부분을 선택하세요.", "https://jp.mercari.com/item/m77664885062"],
+  kuromiAcrylic: ["쿠로미·마이멜로디 윈터 아크릴 스탠드", 2200, "kuromi-acrylic.webp", "サンリオ ウィンターアクリルスタンド クロミ マイメロディ 2種", "캐릭터 2종", "아크릴 표면과 받침대의 상태를 확인하세요.", "https://jp.mercari.com/item/m60626689136"],
+  kuromiBadge: ["쿠로미 자수 캔 배지", 680, "kuromi-badge.webp", "クロミ 刺繍缶バッジ", "자수 캔 배지", "앞면 자수의 사용감을 살펴보고, 보이지 않는 뒷면 핀 상태는 문의하세요.", "https://jp.mercari.com/item/m71784931228"],
+  mtWashi: ["mt 옐로 계열 마스킹테이프 4롤", 1250, "mt-washi.webp", "mt マスキングテープ 4巻セット イエロー系", "옐로 계열 4롤 세트", "각 롤의 남은 양과 테이프 가장자리의 상태를 확인하세요.", "https://jp.mercari.com/item/m94936050872"],
+  midoriStickers: ["미도리 스티커 12종 세트", 2400, "midori-stickers.webp", "MIDORI ミドリ デザインフィル シール 12点 まとめ売り", "스티커 12종", "시트별 구성과 떼어 쓴 부분이 있는지 확인하세요.", "https://jp.mercari.com/item/m21752672678"],
+  rollbahnMemo: ["롤반 포켓 메모 L 페이브 · 라이트 퍼플", 1600, "rollbahn-memo.webp", "DELFONICS ロルバーン ポケット付メモL フェイブ ライトパープル", "포켓 메모 L", "표지 모서리와 링 상태를 살펴보세요. 내지 사용 여부는 판매자에게 확인하세요.", "https://jp.mercari.com/item/m16956254888"],
+  olympusFilm: ["올림푸스 뮤 줌 파노라마", 14200, "olympus-film.webp", "OLYMPUS μ[mju:] ZOOM PANORAMA 新品電池付", "필름 카메라 · 배터리 포함 표기", "렌즈와 본체 사용감을 살펴보세요. 셔터와 필름 감기 작동은 별도 확인이 필요해요.", "https://jp.mercari.com/item/m83585425500"],
+  sonyCompact: ["소니 사이버샷 DSC-WX350 화이트", 26500, "sony-compact.webp", "SONY DSC-WX350 ホワイト デジカメ 20倍ズーム", "화이트 · 광학 20배 줌", "렌즈 테두리와 액정의 흠집을 확인하세요. 전원과 줌 작동은 별도 확인이 필요해요.", "https://jp.mercari.com/item/m75978790972"],
+  canonMirrorless: ["캐논 EOS M100 화이트 · 더블 렌즈 키트", 54800, "canon-mirrorless.webp", "Canon EOS M100 ダブルレンズキット ホワイト 付属品あり", "화이트 · 렌즈 2종 구성", "렌즈와 부속품 구성을 사진과 대조하세요. 센서와 촬영 상태는 별도 확인이 필요해요.", "https://jp.mercari.com/item/m89680208007"],
+  frierenSingle: ["장송의 프리렌 1권 초판", 1500, "frieren-single.webp", "【初版】葬送のフリーレン 1巻 チラシ2種付き", "낱권 · 초판 · 전단 2종", "표지 모서리와 책등을 살펴보고 전단 포함 여부를 확인하세요.", "https://jp.mercari.com/item/m39928941033"],
+  frierenSet: ["장송의 프리렌 1–15권 세트", 8800, "frieren-set.webp", "葬送のフリーレン 1〜15巻 全巻セット", "1–15권 세트", "사진에서 빠진 권이 없는지, 책등마다 변색이 다른지 확인하세요.", "https://jp.mercari.com/item/m59418583815"],
+  frierenSpecial: ["장송의 프리렌 14권 특장판", 2600, "frieren-special.webp", "葬送のフリーレン 14巻 特装版 シュリンク未開封", "낱권 · 특장판 · 미개봉 표기", "비닐 포장 상태를 확인하고 부록이 궁금하면 판매자에게 문의하세요.", "https://jp.mercari.com/item/m61703000394"],
 };
 Object.assign(products, featured, extraListings);
 
@@ -145,6 +206,7 @@ const state = {
   matches: [],
   meaning: null,
   category: null,
+  mangaEdition: "all",
   listingView: null,
   sort: "recommended",
   saved: new Set(),
@@ -284,15 +346,12 @@ function renderSearchArea(results = "") {
   </section>`;
 }
 
-function renderCatalogCategories(title) {
-  return `<section aria-labelledby="categories-title">
-    <h2 id="categories-title">${title}</h2>
-    <div class="category-grid">${catalog.map(category => action(
-      "browse-category",
-      `<span class="category-image">${photo(category.image, "")}</span><span>${category.label}</span>`,
-      "category-link", category.id
-    )).join("")}</div>
-  </section>`;
+function renderCategoryCards(ids) {
+  return `<div class="category-grid">${ids.map(id => {
+    const { image, label } = categoryById.get(id);
+    return action("browse-category", `<span class="category-image">${photo(image, "")}</span><span>${label}</span>`,
+      "category-link", id);
+  }).join("")}</div>`;
 }
 
 let slideIndex = recommendedIds.indexOf("gameBoyColor");
@@ -527,7 +586,13 @@ function renderHome() {
         <button type="button" data-close-run aria-label="닫기" autofocus>${icon("close")}</button>
       </div><button data-run-step="-1" aria-label="이전 모델">${icon("prev")}</button><button data-run-step="1" aria-label="다음 모델">${icon("next")}</button></dialog>
     </section>
-    ${renderCatalogCategories("인기 카테고리")}
+    <section class="popular-categories" aria-labelledby="categories-title">
+      <div class="section-title">
+        <h2 id="categories-title">인기 카테고리</h2>
+        ${action("catalog-screen", '전체 카테고리 보기 <img class="home-icon" src="./assets/home-arrow.svg" width="16" height="16" alt="">', "text-button category-all")}
+      </div>
+      ${renderCategoryCards(popularCategoryIds)}
+    </section>
     <section class="discovery-products" aria-labelledby="recommendations-title">
       <div class="section-title">
         <h2 id="recommendations-title">추천 매물</h2>
@@ -544,11 +609,15 @@ function renderHome() {
 
 function renderCatalog() {
   return `<div class="shell page catalog-page">
-    ${heading("", "전체 카테고리")}
-    ${renderCatalogCategories("인기 카테고리")}
+    ${heading("", "전체 카테고리", "관심 있는 카테고리에서 상품 유형을 비교해 보세요.")}
+    <div class="catalog-groups">
+      ${categoryGroups.map(({ id, label, ids }) => `<section class="catalog-group" aria-labelledby="catalog-${id}">
+        <h2 id="catalog-${id}">${label}</h2>
+        ${renderCategoryCards(ids)}
+      </section>`).join("")}
+    </div>
     <div class="actions catalog-actions">
       ${action("browse-listings", "전체 매물 보기", "outline", "all")}
-      ${action("all-pouches", "파우치 둘러보기", "outline")}
     </div>
   </div>`;
 }
@@ -581,7 +650,11 @@ function renderSaved() {
 }
 
 function renderResults(selected) {
-  const ids = selected?.ids ?? state.matches;
+  const isManga = state.category === "manga";
+  const matches = selected?.ids ?? state.matches;
+  const ids = isManga && state.mangaEdition === "special"
+    ? matches.filter(id => specialEditionIds.has(id))
+    : matches;
   const sorted = state.sort === "lowest" ? [...ids].sort((a, b) => products[a][1] - products[b][1]) : ids;
   const title = selected ? `${selected.label} 검색 결과` : listingTitles[state.listingView] ?? "검색 결과";
   return `<section class="panel search-step results" aria-labelledby="results-title">
@@ -595,7 +668,16 @@ function renderResults(selected) {
         <button type="button" data-action="sort" data-value="lowest" aria-pressed="${state.sort === "lowest"}">낮은 가격순</button>
       </div>
     </div>
-    <div class="product-grid">${sorted.map(id => renderProductCard(id)).join("")}</div>
+    ${isManga ? `<div class="edition-filter">
+      <span id="edition-label">판본</span>
+      <div class="segmented" role="group" aria-labelledby="edition-label">
+        <button type="button" data-action="manga-edition" data-value="all" aria-pressed="${state.mangaEdition === "all"}">전체 판본</button>
+        <button type="button" data-action="manga-edition" data-value="special" aria-pressed="${state.mangaEdition === "special"}">특장판</button>
+      </div>
+    </div>` : ""}
+    ${sorted.length
+      ? `<div class="product-grid">${sorted.map(id => renderProductCard(id)).join("")}</div>`
+      : `<p class="secondary edition-empty">선택한 구성에 맞는 특장판이 없어요. 전체 판본을 확인해 보세요.</p>`}
   </section>`;
 }
 
@@ -835,7 +917,7 @@ function renderDeliveryStatus({ orderNotice = "" } = {}) {
 
 function searchChoices() {
   if (state.listingView) return [];
-  const category = catalog.find(item => item.id === state.category);
+  const category = categoryById.get(state.category);
   const all = { id: "all", label: "전체 상품", ids: state.matches };
   let choices;
   if (state.category === "pouch") {
@@ -846,7 +928,7 @@ function searchChoices() {
     choices = [{ ...all, label: `${category.label} 전체` },
       ...category.types.map((type, index) => ({ ...type, id: String(index) }))];
   } else {
-    choices = [all, ...meanings, ...catalog.flatMap(item => item.types.map((type, index) => ({
+    choices = [all, ...catalog.flatMap(item => item.types.map((type, index) => ({
       ...type, id: `${item.id}-${index}`, label: `${item.label} · ${type.label}`,
     })))];
   }
@@ -1631,7 +1713,7 @@ function renderProduct() {
   const purchased = state.purchased.has(state.productId);
   const inCart = state.cart.has(state.productId);
   const point = state.point ?? { x: 50, y: 50 };
-  const backLabel = { home: "← 발견으로 돌아가기", search: "← 검색 결과로 돌아가기", cart: "← 장바구니로 돌아가기", saved: "← 찜한 상품으로 돌아가기" };
+  const backLabel = { home: "← 발견으로 돌아가기", catalog: "← 전체 카테고리로 돌아가기", search: "← 검색 결과로 돌아가기", cart: "← 장바구니로 돌아가기", saved: "← 찜한 상품으로 돌아가기" };
   const fromHome = state.productSource === "home";
   return `<section class="shell page product-page">
     ${action("back-to-products", backLabel[state.productSource], fromHome ? "back" : "back back-to-results")}
@@ -2525,13 +2607,14 @@ const normalizeQuery = value => value.normalize("NFKC").toLowerCase()
   .replace(/[\s\p{Dash_Punctuation}·・]/gu, "");
 const listingTitles = { all: "전체 매물", new: "신규 매물" };
 
-function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null }) {
+function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null, mangaEdition = "all" }) {
   state.query = query;
   state.submittedQuery = query;
   state.matches = ids;
   state.category = category;
   state.meaning = meaning;
   state.listingView = listingView;
+  state.mangaEdition = mangaEdition;
   state.sort = "recommended";
   show("search");
   const result = screen.querySelector(".meaning-panel, .results, .empty-search");
@@ -2563,6 +2646,11 @@ function searchProducts(value, meaning = null) {
     });
     return;
   }
+  if (/^(특장판|特装版)$/.test(key)) {
+    const manga = categoryById.get("manga");
+    setSearchResults({ query, ids: manga.types.flatMap(type => type.ids), category: manga.id, mangaEdition: "special" });
+    return;
+  }
 
   const exact = aliases => aliases.some(alias => normalizeQuery(alias) === key);
   const category = catalog.find(item => exact([item.label, ...item.aliases]));
@@ -2575,7 +2663,7 @@ function searchProducts(value, meaning = null) {
   const candidates = catalog.map(item => ({
     item,
     scope: [item.label, ...item.aliases].map(normalizeQuery),
-    type: item.types.findIndex(type => exact([type.label, type.japanese, ...type.aliases])),
+    type: item.types.findIndex(type => exact([type.label, type.japanese, ...(type.aliases ?? [])])),
   }));
   const typeMatches = candidates.filter(candidate => candidate.type >= 0);
   if (typeMatches.length === 1) {
@@ -2586,11 +2674,11 @@ function searchProducts(value, meaning = null) {
 
   const ids = candidates.flatMap(({ item, scope }) => item.types.flatMap(type => type.ids.filter(id => {
     const [name, , , japanese, condition] = products[id];
-    const terms = [...scope, ...[name, japanese, condition, type.label, type.japanese, ...type.aliases].map(normalizeQuery)];
+    const terms = [...scope, ...[name, japanese, condition, type.label, type.japanese, ...(type.aliases ?? [])]
+      .filter(Boolean).map(normalizeQuery)];
     return terms.some(term => term.includes(key)) || tokens.every(token => terms.some(term => term.includes(token)));
   })));
-  const legacyMatches = pouchIds.filter(id => normalizeQuery(products[id][0]).includes(key));
-  setSearchResults({ query, ids: [...new Set([...ids, ...legacyMatches])] });
+  setSearchResults({ query, ids });
 }
 
 function beginPurchase(ids, source) {
@@ -2802,9 +2890,8 @@ const handlers = {
     form.querySelector("input").focus();
     hideSuggestions(form);
   },
-  "all-pouches": () => searchProducts("파우치", "all"),
   "browse-category": (_, button) => {
-    const category = catalog.find(item => item.id === button.dataset.value);
+    const category = categoryById.get(button.dataset.value);
     if (category) browseCategory(category);
   },
   "browse-listings": (_, button) => {
@@ -2845,6 +2932,10 @@ const handlers = {
     state.meaning = button.dataset.value;
     render({ restore: `[data-action="meaning"][data-value="${state.meaning}"]` });
     screen.querySelector(".search-step.results")?.classList.add("is-opening");
+  },
+  "manga-edition": (_, button) => {
+    state.mangaEdition = button.dataset.value;
+    render({ restore: `[data-action="manga-edition"][data-value="${state.mangaEdition}"]` });
   },
   sort: (_, button) => {
     state.sort = button.dataset.value;
@@ -3236,7 +3327,7 @@ screen.addEventListener("dragstart", event => {
 const categoryMenu = document.querySelector("#category-menu");
 
 function previewCategory(id) {
-  const category = catalog.find(entry => entry.id === id);
+  const category = categoryById.get(id);
   categoryMenu.querySelectorAll(".menu-tabs button").forEach(button =>
     button.classList.toggle("is-active", button.dataset.value === id));
   categoryMenu.querySelector(".menu-preview").innerHTML = category.types.flatMap(type => type.ids).slice(0, 3).map((item, index) => {
@@ -3260,10 +3351,12 @@ for (const menu of document.querySelectorAll(".dropdown")) {
     const anchor = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
     const width = document.body.clientWidth;
     if (menu === categoryMenu) {
-      menu.querySelector(".menu-tabs").innerHTML = catalog.map((category, index) => `<button type="button"
-        data-action="browse-category" data-value="${category.id}" style="--i:${index}">
-        <span>${photo(category.image, "")}</span><span>${category.label}</span></button>`).join("");
-      previewCategory(catalog[0].id);
+      menu.querySelector(".menu-tabs").innerHTML = popularCategoryIds.map((id, index) => {
+        const { image, label } = categoryById.get(id);
+        return `<button type="button" data-action="browse-category" data-value="${id}" style="--i:${index}">
+          <span>${photo(image, "")}</span><span>${label}</span></button>`;
+      }).join("");
+      previewCategory(popularCategoryIds[0]);
       // Line up with the search box on screen; without one, sit centred at the same size.
       const search = screen.querySelector('form[role="search"]')?.getBoundingClientRect();
       const size = Math.min(width - 24, Math.max(440, search?.width ?? 624));

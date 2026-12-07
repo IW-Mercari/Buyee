@@ -46,6 +46,27 @@ mexico-66-sd.webp | https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc
 casio-a158w.webp | https://jp.mercari.com/item/m91373327041
 casio-dw5600.webp | https://jp.mercari.com/item/m38821184309
 
+카테고리 대표 썸네일 | 아래 시연 매물 사진과 별도로 선정한 이미지입니다.
+category-sanrio.webp | Sanrio 쿠로미 캐릭터 이미지 | https://www.sanrio.co.jp/characters/kuromi/
+category-stationery.webp | MIDORI Journal Sticker 제품 이미지 | https://www.midori-japan.co.jp/english/products/journal-sticker/
+category-camera.webp | Canon Camera Museum EOS 620 제품 사진 | https://global.canon/en/c-museum/product/film123.html
+category-manga.webp | 쇼가쿠칸 장송의 프리렌 1권 공식 표지 | https://www.shogakukan.co.jp/books/09850180
+category-pouch.webp | 무인양품 나일론 파우치 참고 매물 사진 | https://jp.mercari.com/item/m55111350905
+
+신규 카테고리 시연 매물 사진 | 원본 메루카리 매물 사진이며, 가격 및 구매·배송 상태는 데모입니다.
+kuromi-plush.webp | https://jp.mercari.com/item/m77664885062
+kuromi-acrylic.webp | https://jp.mercari.com/item/m60626689136
+kuromi-badge.webp | https://jp.mercari.com/item/m71784931228
+mt-washi.webp | https://jp.mercari.com/item/m94936050872
+midori-stickers.webp | https://jp.mercari.com/item/m21752672678
+rollbahn-memo.webp | https://jp.mercari.com/item/m16956254888
+olympus-film.webp | https://jp.mercari.com/item/m83585425500
+sony-compact.webp | https://jp.mercari.com/item/m75978790972
+canon-mirrorless.webp | https://jp.mercari.com/item/m89680208007
+frieren-single.webp | https://jp.mercari.com/item/m39928941033
+frieren-set.webp | https://jp.mercari.com/item/m59418583815
+frieren-special.webp | https://jp.mercari.com/item/m61703000394
+
 Momentum Slider collection
 Reference and preview photography: https://motionin.design/gallery/momentum-slider
 Image source directory: https://motion.cdn.modulify.website/sections/momentum-slider/

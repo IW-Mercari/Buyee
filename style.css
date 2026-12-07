@@ -676,7 +676,15 @@ main:has(.checkout-page), main:has(.complete-page) { background: var(--soft); }
 
 .footer-wordmark { font-size: 1.35rem; font-weight: 820; letter-spacing: -.045em; }
 
-.catalog-page .category-grid { margin-block: 20px 30px; }
+.popular-categories .category-all { display: inline-flex; align-items: center; gap: 8px; padding-inline: 0; font-size: .875rem; }
+.catalog-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.catalog-group { min-width: 0; padding: clamp(16px, 2.5vw, 28px); border: 1px solid var(--line); border-radius: 18px; }
+.catalog-group h2 { font-size: 1.125rem; letter-spacing: -.02em; }
+.catalog-group .category-grid { grid-template-columns: repeat(4, minmax(0, 108px)); }
+.catalog-group .category-link { font-size: .875rem; }
+.catalog-actions { margin-top: 24px; }
+.edition-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--muted); font-size: .875rem; }
+.edition-empty { padding: 16px 0; }
 .listing-note { margin-block: 10px 6px; }
 .listing-source { display: inline-block; margin-bottom: 8px; color: var(--orange); font-size: .85rem; }
 .purchase-items { display: grid; list-style: none; padding: 0; margin: 12px 0; }
@@ -695,6 +703,7 @@ main:has(.checkout-page), main:has(.complete-page) { background: var(--soft); }
   .discovery { row-gap: 24px; }
   .category-grid, .product-grid.discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .category-image { width: min(100%, 92px); }
+  .catalog-groups { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) {
   .topbar .header-inner { grid-template-columns: 1fr auto; gap: 6px 10px; }
@@ -704,6 +713,9 @@ main:has(.checkout-page), main:has(.complete-page) { background: var(--soft); }
   .discovery-card .save { width: 30px; height: 30px; inset: 5px 5px auto auto; }
   .discovery-card .card-cart { width: 32px; height: 32px; inset: 5px auto auto 5px; }
   .product-grid.discovery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .catalog-group .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Give the search and shopping controls their own row above category navigation. */
