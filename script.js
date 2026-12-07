@@ -1,26 +1,16 @@
 "use strict";
 
-const imageUrls = {
-  "pouch-1.jpg": "https://velog.velcdn.com/images/hyernglee/post/db7383e0-9c99-4e29-8475-67185a7d38e3/image.jpg",
-  "pouch-2.jpg": "https://velog.velcdn.com/images/hyernglee/post/e73c7bf5-bf7a-4b99-9082-7a132c6f16bc/image.jpg",
-  "pouch-3.jpg": "https://velog.velcdn.com/images/hyernglee/post/5845cb97-df29-46b8-b6bf-6387709e5385/image.jpg",
-  "pouch-4.jpg": "https://velog.velcdn.com/images/hyernglee/post/56b03ab0-6456-4749-b43a-4d7955f501ba/image.jpg",
-  "pouch-5.jpg": "https://velog.velcdn.com/images/hyernglee/post/319767bd-a534-4e9b-9912-bd08ec353463/image.jpg",
-  "pouch-6.jpg": "https://velog.velcdn.com/images/hyernglee/post/63743fca-76f2-45cc-bcb7-7c1f9e3e63a6/image.jpg",
-  "pouch-7.jpg": "https://velog.velcdn.com/images/hyernglee/post/c694644c-3828-40e8-9987-a9eb2c770f92/image.jpg",
-  "pouch-8.jpg": "https://velog.velcdn.com/images/hyernglee/post/ab58ce77-e9fb-4012-9f8a-372486a46db2/image.jpg",
-};
 const products = {
-  monogram: ["빈티지 모노그램 파우치", 3200, "pouch-1.jpg"],
-  floral: ["플라워 미니 파우치", 1850, "pouch-2.jpg"],
-  pink: ["핑크 레더 파우치", 2400, "pouch-3.jpg"],
-  cotton: ["오프화이트 코튼 파우치", 1200, "pouch-4.jpg"],
-  mustard: ["머스터드 미니 포치", 4900, "pouch-8.jpg"],
-  character: ["캐릭터 조리개 파우치", 11000, "pouch-5.jpg"],
-  cat: ["고양이 조리개 파우치", 2980, "pouch-6.jpg"],
-  charcoal: ["차콜 코튼 조리개 파우치", 500, "pouch-7.jpg"],
-  canvas: ["내추럴 캔버스 조리개 파우치", 1000, "pouch-4.jpg"],
-  leather: ["미니 레더 조리개 파우치", 7000, "pouch-8.jpg"],
+  monogram: ["페일러 코프레 드 쇼콜라 펜 파우치", 8900, "pouch-feiler-chocolat.webp", "フェイラー コフレドゥショコラ ペンケース チョコレート ポーチ", "판매자 정보 확인 필요", "초콜릿 무늬와 지퍼 주변 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m50091808499"],
+  floral: ["레스포트삭 플라워 파우치", 799, "pouch-lesportsac-floral.webp", "LeSportsac レスポートサック 花柄 ポーチ", "판매자 정보 확인 필요", "꽃무늬 표면과 지퍼 부분의 사용감이 궁금하면 위치를 선택하세요.", "https://jp.mercari.com/item/m30904572882"],
+  pink: ["마리메꼬 카이카 미니 우니코 파우치", 3100, "pouch-marimekko-unikko.webp", "marimekko Kaika Mini Unikko ポーチ", "판매자 정보 확인 필요", "파우치 표면과 모서리를 살펴보고 태그 상태를 확인하세요.", "https://jp.mercari.com/item/m66874563213"],
+  cotton: ["무인양품 재생 나일론 컴팩트 파우치 블랙", 399, "pouch-muji-black.webp", "MUJI 無印良品 再生ナイロンコンパクトポーチ ブラック", "판매자 정보 확인 필요", "지퍼와 검은색 나일론 표면의 사용감을 확인하세요.", "https://jp.mercari.com/item/m52900743793"],
+  mustard: ["시나모롤 파우치 2종 세트", 699, "pouch-cinnamoroll-set.webp", "シナモロール ポーチ 2種セット", "판매자 정보 확인 필요", "두 파우치의 구성과 포장 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m60315615296"],
+  character: ["치이카와 라이트 블루 조리개 주머니", 600, "pouch-chiikawa-drawstring.webp", "ちいかわ 巾着袋 ライトブルー", "판매자 정보 확인 필요", "그림과 조임 끈 주변에 궁금한 부분이 있으면 사진을 선택하세요.", "https://jp.mercari.com/item/m61854513837"],
+  cat: ["미피 핑크 조리개 파우치", 300, "pouch-miffy-pink.webp", "miffy ミッフィー 巾着 ポーチ ピンク", "판매자 정보 확인 필요", "미피 그림과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m31123344235"],
+  charcoal: ["이웃집 토토로 조리개 주머니 2개 세트", 1200, "pouch-totoro-set.webp", "となりのトトロ 巾着 ２枚組 小トトロ どんぐり", "판매자 정보 확인 필요", "두 주머니의 그림과 조임 끈 상태를 각각 살펴보세요.", "https://jp.mercari.com/item/m82209302050"],
+  canvas: ["리버티 플라워 핸드메이드 조리개 주머니", 1200, "pouch-liberty-drawstring.webp", "ハンドメイドリバティ 花柄 巾着袋", "판매자 정보 확인 필요", "꽃무늬 천과 끈, 바닥 부분의 마감을 확인하세요.", "https://jp.mercari.com/item/m77305987270"],
+  leather: ["무인양품 그레이 조리개 주머니", 399, "pouch-muji-gray.webp", "無印良品 巾着袋 グレー", "판매자 정보 확인 필요", "원단과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m24491339246"],
 };
 
 const mascotUrls = {
@@ -31,10 +21,6 @@ const mascotUrls = {
 };
 const mercariLogo = '<img class="mercari-logo" src="https://velog.velcdn.com/images/hyernglee/post/794cb8a9-70db-4ee3-be4b-bcefffb9da4b/image.png" width="316" height="96" alt="Mercari">';
 
-const meanings = [
-  { id: "mini", label: "미니 파우치", japanese: "ポーチ", ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
-  { id: "drawstring", label: "조리개 파우치", japanese: "巾着", ids: ["character", "cat", "charcoal", "canvas", "leather"] },
-];
 const catalog = [
   {
     id: "chiikawa", label: "치이카와 키링", image: "chiikawa.png",
@@ -90,7 +76,60 @@ const catalog = [
       { label: "G-SHOCK", japanese: "Gショック", aliases: ["지샥", "지쇼크", "G-SHOCK", "DW-5600", "DW-5600BB"], ids: ["casioDw5600"] },
     ],
   },
+  {
+    id: "sanrio", label: "산리오 굿즈", image: "category-sanrio.webp",
+    aliases: ["산리오", "쿠로미", "마이멜로디", "サンリオ", "クロミ", "マイメロディ", "Sanrio", "Kuromi"],
+    types: [
+      { label: "인형", japanese: "ぬいぐるみ", aliases: ["봉제인형", "산리오 인형"], ids: ["kuromiPlush"] },
+      { label: "아크릴 스탠드", japanese: "アクリルスタンド", aliases: ["아크릴 스탠드", "아크스타", "アクスタ"], ids: ["kuromiAcrylic"] },
+      { label: "캔 배지", japanese: "缶バッジ", aliases: ["캔뱃지", "배지", "뱃지"], ids: ["kuromiBadge"] },
+    ],
+  },
+  {
+    id: "stationery", label: "일본 문구", image: "category-stationery.webp",
+    aliases: ["문구", "문구류", "文房具", "文具", "stationery"],
+    types: [
+      { label: "마스킹테이프", japanese: "マスキングテープ", aliases: ["마테", "와시테이프", "マステ", "mt"], ids: ["mtWashi"] },
+      { label: "스티커", japanese: "シール", aliases: ["문구 스티커", "ステッカー", "미도리", "MIDORI"], ids: ["midoriStickers"] },
+      { label: "메모지", japanese: "メモ帳", aliases: ["메모장", "롤반", "ロルバーン", "Rollbahn"], ids: ["rollbahnMemo"] },
+    ],
+  },
+  {
+    id: "camera", label: "카메라", image: "category-camera.webp",
+    aliases: ["중고 카메라", "カメラ", "camera"],
+    types: [
+      { label: "필름 카메라", japanese: "フィルムカメラ", aliases: ["필카", "올림푸스", "OLYMPUS"], ids: ["olympusFilm"] },
+      { label: "콤팩트 디지털카메라", japanese: "コンパクトデジタルカメラ", aliases: ["디카", "디지털카메라", "컴팩트 디카", "コンデジ", "DSC-WX350"], ids: ["sonyCompact"] },
+      { label: "미러리스", japanese: "ミラーレス一眼", aliases: ["미러리스 카메라", "ミラーレス", "EOS M100"], ids: ["canonMirrorless"] },
+    ],
+  },
+  {
+    id: "manga", label: "일본 만화책", image: "category-manga.webp",
+    aliases: ["만화", "만화책", "漫画", "マンガ", "manga", "장송의 프리렌", "프리렌", "葬送のフリーレン"],
+    types: [
+      { label: "낱권", japanese: "単行本", aliases: ["만화 낱권", "단행본", "単品"], ids: ["frierenSingle", "frierenSpecial"] },
+      { label: "전권 세트", japanese: "全巻セット", aliases: ["만화 세트", "전권", "전집"], ids: ["frierenSet"] },
+    ],
+  },
+  {
+    id: "pouch", label: "파우치", image: "category-pouch.webp",
+    aliases: ["pouch"],
+    types: [
+      { id: "mini", label: "미니 파우치", japanese: "ポーチ", aliases: ["포치", "minipouch"], ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
+      { id: "drawstring", label: "조리개 파우치", japanese: "巾着", aliases: ["조임 파우치", "조임 주머니", "주머니", "巾着ポーチ", "drawstring pouch"], ids: ["character", "cat", "charcoal", "canvas", "leather"] },
+    ],
+  },
 ];
+
+const popularCategoryIds = ["chiikawa", "sanrio", "pokemon", "game-boy", "stationery", "camera"];
+const categoryGroups = [
+  { id: "hobby", label: "캐릭터 · 취미", ids: ["chiikawa", "sanrio", "pokemon", "gunpla"] },
+  { id: "electronics", label: "게임 · 전자기기", ids: ["game-boy", "camera"] },
+  { id: "fashion", label: "패션 · 잡화", ids: ["onitsuka", "casio", "pouch"] },
+  { id: "books", label: "문구 · 책", ids: ["stationery", "manga"] },
+];
+const categoryById = new Map(catalog.map(category => [category.id, category]));
+const specialEditionIds = new Set(["frierenSpecial"]);
 
 const featured = {
   hachiware: ["카니 하치와레 마스코트", 2500, "featured-hachiware.webp", "カニなハチワレ マスコット", "인형형 키링", "사진에서 포장과 연결 고리 상태를 확인할 수 있어요."],
@@ -114,13 +153,24 @@ const extraListings = {
   mexico66Sd: ["MEXICO 66 SD 오프화이트", 9800, "mexico-66-sd.webp", "メキシコ66 SD オフホワイト", "25.5 cm · 중고", "색상과 표면 사용감은 매물 사진을 확인하세요.", "https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc"],
   casioA158w: ["카시오 A158W 실버", 1800, "casio-a158w.webp", "CASIO A158W シルバー", "실버 메탈 밴드", "밴드와 버클의 사용감을 사진에서 확인하세요.", "https://jp.mercari.com/item/m91373327041"],
   casioDw5600: ["카시오 G-SHOCK DW-5600BB", 4000, "casio-dw5600.webp", "CASIO G-SHOCK DW-5600BB ブラック", "블랙 디지털 모델", "베젤, 액정, 스트랩은 사진에서 확인하세요.", "https://jp.mercari.com/item/m38821184309"],
+  kuromiPlush: ["해피쿠지 BIG 쿠로미 인형", 3800, "kuromi-plush.webp", "Happyくじ サンリオ 特賞 BIG! クロミ ぬいぐるみ", "해피쿠지 특상 · 봉제 인형", "얼굴이나 봉제선의 오염이 궁금하면 사진에서 해당 부분을 선택하세요.", "https://jp.mercari.com/item/m77664885062"],
+  kuromiAcrylic: ["쿠로미·마이멜로디 윈터 아크릴 스탠드", 2200, "kuromi-acrylic.webp", "サンリオ ウィンターアクリルスタンド クロミ マイメロディ 2種", "캐릭터 2종", "아크릴 표면과 받침대의 상태를 확인하세요.", "https://jp.mercari.com/item/m60626689136"],
+  kuromiBadge: ["쿠로미 자수 캔 배지", 680, "kuromi-badge.webp", "クロミ 刺繍缶バッジ", "자수 캔 배지", "앞면 자수의 사용감을 살펴보고, 보이지 않는 뒷면 핀 상태는 문의하세요.", "https://jp.mercari.com/item/m71784931228"],
+  mtWashi: ["mt 옐로 계열 마스킹테이프 4롤", 1250, "mt-washi.webp", "mt マスキングテープ 4巻セット イエロー系", "옐로 계열 4롤 세트", "각 롤의 남은 양과 테이프 가장자리의 상태를 확인하세요.", "https://jp.mercari.com/item/m94936050872"],
+  midoriStickers: ["미도리 스티커 12종 세트", 2400, "midori-stickers.webp", "MIDORI ミドリ デザインフィル シール 12点 まとめ売り", "스티커 12종", "시트별 구성과 떼어 쓴 부분이 있는지 확인하세요.", "https://jp.mercari.com/item/m21752672678"],
+  rollbahnMemo: ["롤반 포켓 메모 L 페이브 · 라이트 퍼플", 1600, "rollbahn-memo.webp", "DELFONICS ロルバーン ポケット付メモL フェイブ ライトパープル", "포켓 메모 L", "표지 모서리와 링 상태를 살펴보세요. 내지 사용 여부는 판매자에게 확인하세요.", "https://jp.mercari.com/item/m16956254888"],
+  olympusFilm: ["올림푸스 뮤 줌 파노라마", 14200, "olympus-film.webp", "OLYMPUS μ[mju:] ZOOM PANORAMA 新品電池付", "필름 카메라 · 배터리 포함 표기", "렌즈와 본체 사용감을 살펴보세요. 셔터와 필름 감기 작동은 별도 확인이 필요해요.", "https://jp.mercari.com/item/m83585425500"],
+  sonyCompact: ["소니 사이버샷 DSC-WX350 화이트", 26500, "sony-compact.webp", "SONY DSC-WX350 ホワイト デジカメ 20倍ズーム", "화이트 · 광학 20배 줌", "렌즈 테두리와 액정의 흠집을 확인하세요. 전원과 줌 작동은 별도 확인이 필요해요.", "https://jp.mercari.com/item/m75978790972"],
+  canonMirrorless: ["캐논 EOS M100 화이트 · 더블 렌즈 키트", 54800, "canon-mirrorless.webp", "Canon EOS M100 ダブルレンズキット ホワイト 付属品あり", "화이트 · 렌즈 2종 구성", "렌즈와 부속품 구성을 사진과 대조하세요. 센서와 촬영 상태는 별도 확인이 필요해요.", "https://jp.mercari.com/item/m89680208007"],
+  frierenSingle: ["장송의 프리렌 1권 초판", 1500, "frieren-single.webp", "【初版】葬送のフリーレン 1巻 チラシ2種付き", "낱권 · 초판 · 전단 2종", "표지 모서리와 책등을 살펴보고 전단 포함 여부를 확인하세요.", "https://jp.mercari.com/item/m39928941033"],
+  frierenSet: ["장송의 프리렌 1–15권 세트", 8800, "frieren-set.webp", "葬送のフリーレン 1〜15巻 全巻セット", "1–15권 세트", "사진에서 빠진 권이 없는지, 책등마다 변색이 다른지 확인하세요.", "https://jp.mercari.com/item/m59418583815"],
+  frierenSpecial: ["장송의 프리렌 14권 특장판", 2600, "frieren-special.webp", "葬送のフリーレン 14巻 特装版 シュリンク未開封", "낱권 · 특장판 · 미개봉 표기", "비닐 포장 상태를 확인하고 부록이 궁금하면 판매자에게 문의하세요.", "https://jp.mercari.com/item/m61703000394"],
 };
 Object.assign(products, featured, extraListings);
 
 const recommendedIds = Object.keys(featured);
 const catalogIds = catalog.flatMap(category => category.types.flatMap(type => type.ids));
-const pouchIds = meanings.flatMap(type => type.ids);
-const broadPouchQuery = /^(파우치|pouch)$/i;
+const pouchIds = categoryById.get("pouch").types.flatMap(type => type.ids);
 
 const recentStorageKey = "buyee-v3-recent-products";
 const recentLimit = 4;
@@ -145,6 +195,7 @@ const state = {
   matches: [],
   meaning: null,
   category: null,
+  mangaEdition: "all",
   listingView: null,
   sort: "recommended",
   saved: new Set(),
@@ -238,9 +289,9 @@ const rateNote = `시연 환율 · 100엔 = ${numberFormat.format(wonPerHundredY
 const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
-const photo = (image, alt) => `<img src="${imageUrls[image] ?? `./assets/${image}`}" alt="${escaped(alt)}">`;
+const photo = (image, alt) => `<img src="./assets/${image}" alt="${escaped(alt)}">`;
 const cartBagIcon = '<img class="home-icon cart-bag-icon" src="./assets/home-bag.svg" width="20" height="20" alt="">';
-const cardPhoto = (image, alt) => `<span class="product-image${image.startsWith("pouch-") ? "" : " listing-image"}">${photo(image, alt)}</span>`;
+const cardPhoto = (image, alt) => `<span class="product-image listing-image">${photo(image, alt)}</span>`;
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
 const action = (name, label, css = "", value = "") => `
   <button type="button" class="${css}" data-action="${name}" data-value="${value}">${label}</button>`;
@@ -281,21 +332,17 @@ function renderSearchArea(results = "") {
       <h1 class="sr-only" tabindex="-1">일본 상품 검색</h1>
       ${mascot("search", "search-mascot")}
       ${renderLargeSearch()}
-      <div class="search-example"><span>추천 검색어</span>${action("quick-search", "파우치", "example-keyword", "파우치")}</div>
     </div>
     ${results}
   </section>`;
 }
 
-function renderCatalogCategories(title) {
-  return `<section aria-labelledby="categories-title">
-    <h2 id="categories-title">${title}</h2>
-    <div class="category-grid">${catalog.map(category => action(
-      "browse-category",
-      `<span class="category-image">${photo(category.image, "")}</span><span>${category.label}</span>`,
-      "category-link", category.id
-    )).join("")}</div>
-  </section>`;
+function renderCategoryCards(ids) {
+  return `<div class="category-grid">${ids.map(id => {
+    const { image, label } = categoryById.get(id);
+    return action("browse-category", `<span class="category-image">${photo(image, "")}</span><span>${label}</span>`,
+      "category-link", id);
+  }).join("")}</div>`;
 }
 
 let slideIndex = recommendedIds.indexOf("gameBoyColor");
@@ -530,7 +577,13 @@ function renderHome() {
         <button type="button" data-close-run aria-label="닫기" autofocus>${icon("close")}</button>
       </div><button data-run-step="-1" aria-label="이전 모델">${icon("prev")}</button><button data-run-step="1" aria-label="다음 모델">${icon("next")}</button></dialog>
     </section>
-    ${renderCatalogCategories("인기 카테고리")}
+    <section class="popular-categories" aria-labelledby="categories-title">
+      <div class="section-title">
+        <h2 id="categories-title">인기 카테고리</h2>
+        ${action("catalog-screen", '전체 카테고리 보기 <img class="home-icon" src="./assets/home-arrow.svg" width="16" height="16" alt="">', "text-button category-all")}
+      </div>
+      ${renderCategoryCards(popularCategoryIds)}
+    </section>
     <section class="discovery-products" aria-labelledby="recommendations-title">
       <div class="section-title">
         <h2 id="recommendations-title">추천 매물</h2>
@@ -547,11 +600,15 @@ function renderHome() {
 
 function renderCatalog() {
   return `<div class="shell page catalog-page">
-    ${heading("", "전체 카테고리")}
-    ${renderCatalogCategories("인기 카테고리")}
+    ${heading("", "전체 카테고리", "관심 있는 카테고리에서 상품 유형을 비교해 보세요.")}
+    <div class="catalog-groups">
+      ${categoryGroups.map(({ id, label, ids }) => `<section class="catalog-group" aria-labelledby="catalog-${id}">
+        <h2 id="catalog-${id}">${label}</h2>
+        ${renderCategoryCards(ids)}
+      </section>`).join("")}
+    </div>
     <div class="actions catalog-actions">
       ${action("browse-listings", "전체 매물 보기", "outline", "all")}
-      ${action("all-pouches", "파우치 둘러보기", "outline")}
     </div>
   </div>`;
 }
@@ -584,7 +641,11 @@ function renderSaved() {
 }
 
 function renderResults(selected) {
-  const ids = selected?.ids ?? state.matches;
+  const isManga = state.category === "manga";
+  const matches = selected?.ids ?? state.matches;
+  const ids = isManga && state.mangaEdition === "special"
+    ? matches.filter(id => specialEditionIds.has(id))
+    : matches;
   const sorted = state.sort === "lowest" ? [...ids].sort((a, b) => products[a][1] - products[b][1]) : ids;
   const title = selected ? `${selected.label} 검색 결과` : listingTitles[state.listingView] ?? "검색 결과";
   return `<section class="panel search-step results" aria-labelledby="results-title">
@@ -598,7 +659,16 @@ function renderResults(selected) {
         <button type="button" data-action="sort" data-value="lowest" aria-pressed="${state.sort === "lowest"}">낮은 가격순</button>
       </div>
     </div>
-    <div class="product-grid">${sorted.map(id => renderProductCard(id)).join("")}</div>
+    ${isManga ? `<div class="edition-filter">
+      <span id="edition-label">판본</span>
+      <div class="segmented" role="group" aria-labelledby="edition-label">
+        <button type="button" data-action="manga-edition" data-value="all" aria-pressed="${state.mangaEdition === "all"}">전체 판본</button>
+        <button type="button" data-action="manga-edition" data-value="special" aria-pressed="${state.mangaEdition === "special"}">특장판</button>
+      </div>
+    </div>` : ""}
+    ${sorted.length
+      ? `<div class="product-grid">${sorted.map(id => renderProductCard(id)).join("")}</div>`
+      : `<p class="secondary edition-empty">선택한 구성에 맞는 특장판이 없어요. 전체 판본을 확인해 보세요.</p>`}
   </section>`;
 }
 
@@ -838,18 +908,14 @@ function renderDeliveryStatus({ orderNotice = "" } = {}) {
 
 function searchChoices() {
   if (state.listingView) return [];
-  const category = catalog.find(item => item.id === state.category);
+  const category = categoryById.get(state.category);
   const all = { id: "all", label: "전체 상품", ids: state.matches };
   let choices;
-  if (state.category === "pouch") {
-    choices = broadPouchQuery.test(normalizeQuery(state.submittedQuery))
-      ? [{ ...all, label: "파우치 전체" }, ...meanings]
-      : meanings;
-  } else if (category) {
+  if (category) {
     choices = [{ ...all, label: `${category.label} 전체` },
       ...category.types.map((type, index) => ({ ...type, id: String(index) }))];
   } else {
-    choices = [all, ...meanings, ...catalog.flatMap(item => item.types.map((type, index) => ({
+    choices = [all, ...catalog.flatMap(item => item.types.map((type, index) => ({
       ...type, id: `${item.id}-${index}`, label: `${item.label} · ${type.label}`,
     })))];
   }
@@ -866,7 +932,7 @@ function renderMeanings(choices) {
       return `<button type="button" class="meaning-choice" data-action="meaning" data-value="${id}"
               aria-pressed="${selected}">
         <span><strong>${label}</strong>${japanese ? `<small lang="ja">${japanese}</small>` : ""}</span>
-        <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => `<span class="meaning-shot${products[id][2].startsWith("pouch-") ? " is-framed" : ""}">${photo(products[id][2], "")}</span>`).join("")}</span>
+        <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => `<span class="meaning-shot">${photo(products[id][2], "")}</span>`).join("")}</span>
         <span class="meaning-mark" aria-hidden="true">${icon(selected ? "check" : "forward")}</span>
       </button>`;
     }).join("")}
@@ -884,10 +950,9 @@ function renderSave(id, css = "") {
 
 function renderProductCard(id, { featured = false } = {}) {
   const [name, price, image] = products[id];
-  const saved = state.saved.has(id);
   const inCart = state.cart.has(id);
   const purchased = state.purchased.has(id);
-  const caption = purchased ? "메루카리" : "메루카리 · 즉시구매";
+  const caption = purchased ? "메루카리" : `메루카리 · ${pouchIds.includes(id) ? "시연 매물" : "즉시구매"}`;
   return `<article class="product-card${featured ? " discovery-card" : ""}${purchased ? " is-sold" : ""}">
     <button type="button" class="product-link" data-action="product" data-value="${id}" ${purchased ? "disabled" : ""}>
       ${cardPhoto(image, "")}${purchased ? `<span class="sold-badge"><b>구매 완료</b></span>` : ""}
@@ -915,8 +980,8 @@ let compareAngle = { ...compareHome };
 let disposeCompare;
 
 const categoryOf = id => catalog.find(item => item.types.some(type => type.ids.includes(id)));
-const categoryLabel = id => categoryOf(id)?.label ?? "파우치";
-const typeLabel = id => (categoryOf(id)?.types ?? meanings).find(type => type.ids.includes(id))?.label ?? "-";
+const categoryLabel = id => categoryOf(id)?.label ?? "기타";
+const typeLabel = id => categoryOf(id)?.types.find(type => type.ids.includes(id))?.label ?? "-";
 const sameCategory = (a, b) => categoryLabel(a) === categoryLabel(b);
 
 // Demo purchase history, so the comparison works before anything is bought in this browser.
@@ -1187,9 +1252,10 @@ function hachiwareMesh() {
 }
 
 const pouchLooks = {
-  monogram: [[92, 62, 42], [196, 156, 96]], floral: [[236, 228, 214], [222, 120, 140]], pink: [[232, 150, 172]],
-  cotton: [[238, 233, 220]], mustard: [[208, 160, 42]], character: [[166, 204, 238], [255, 250, 240]],
-  cat: [[232, 224, 206], [70, 62, 58]], charcoal: [[70, 72, 78]], canvas: [[214, 198, 166]], leather: [[126, 78, 46]],
+  monogram: [[87, 55, 49], [227, 190, 173]], floral: [[239, 231, 216], [64, 103, 80]], pink: [[187, 203, 185], [228, 230, 214]],
+  cotton: [[42, 43, 45]], mustard: [[208, 226, 233], [247, 250, 249]], character: [[217, 228, 230], [201, 171, 160]],
+  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]], canvas: [[218, 203, 188], [185, 150, 165]],
+  leather: [[145, 155, 165]],
 };
 
 function pouchMesh(id) {
@@ -1197,7 +1263,7 @@ function pouchMesh(id) {
   const [base, accent] = pouchLooks[id] ?? [[190, 175, 155]];
   const paint = (u, v) => accent && (Math.floor(u * 40) % 6 < 2) && (Math.floor(v * 24) % 5 < 2) ? accent : base;
   const cord = base.map(c => c * .55);
-  if (meanings.find(type => type.id === "drawstring").ids.includes(id)) {
+  if (categoryById.get("pouch").types.find(type => type.id === "drawstring").ids.includes(id)) {
     const radius = t => curve([[0, .05], [.05, .46], [.3, .62], [.62, .5], [.78, .23], [.84, .2], [1, .38]], t);
     const point = (u, t, grow = 1) => {
       const angle = u * Math.PI * 2, ruffle = t > .84 ? 1 + .14 * Math.sin(angle * 12) : 1;
@@ -1333,9 +1399,6 @@ const demoSizes = {
   hachiware: [140, 190, 100], hachiwareAcrylic: [50, 60, 3], hachiwareRubber: [55, 65, 6],
   pikachu: [63, 88, 1], pikachuPsa: [80, 135, 7], pokemon151Pack: [65, 118, 5],
   hguc: [300, 190, 70], gunplaRg: [310, 200, 80], gunplaMg: [390, 310, 90],
-  monogram: [220, 150, 60], floral: [180, 120, 50], pink: [160, 110, 45], cotton: [240, 170, 40],
-  mustard: [190, 130, 70], character: [120, 100, 40], cat: [150, 120, 50], charcoal: [250, 160, 80],
-  canvas: [270, 190, 90], leather: [200, 125, 35],
 };
 const sizeOf = id => productModel(id).real.match(/\d+/g)?.map(Number) ?? demoSizes[id] ?? null;
 
@@ -1392,6 +1455,7 @@ function renderCompare() {
   </div>`;
   return `<section class="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" tabindex="-1">비교하기</h2>
+    ${pouchIds.includes(currentId) ? `<p class="secondary">3D 모형은 시연용이며 실제 상품의 크기와 모습은 다를 수 있어요.</p>` : ""}
     <div class="ds-legend">
       <p class="legend-current">${legend(currentId, "지금 보는 상품")}</p>
       <p class="legend-previous">${legend(previousId, "전에 산 상품")}</p>
@@ -1641,7 +1705,7 @@ function renderProduct() {
   const purchased = state.purchased.has(state.productId);
   const inCart = state.cart.has(state.productId);
   const point = state.point ?? { x: 50, y: 50 };
-  const backLabel = { home: "발견으로 돌아가기", search: "검색 결과로 돌아가기", cart: "장바구니로 돌아가기", saved: "찜한 상품으로 돌아가기" };
+  const backLabel = { home: "발견으로 돌아가기", catalog: "전체 카테고리로 돌아가기", search: "검색 결과로 돌아가기", cart: "장바구니로 돌아가기", saved: "찜한 상품으로 돌아가기" };
   return `<section class="shell page product-page">
     <div class="title-row">
       ${backButton("back-to-products", backLabel[state.productSource])}
@@ -1653,7 +1717,7 @@ function renderProduct() {
     </div>
     <div class="detail-layout">
       <section>
-        <div class="product-photo${image.startsWith("pouch-") ? " is-framed" : ""}" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
+        <div class="product-photo" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
              style="--point-x:${point.x}%;--point-y:${point.y}%">
           <div class="photo-frame">
             <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
@@ -1676,7 +1740,8 @@ function renderProduct() {
         <p class="eyebrow">상품 가격</p>
         <strong class="large-price">약 ${money(price)}</strong>
         ${renderSave(state.productId, " save-inline")}
-        <p class="secondary exchange-note"><span>원본 가격 ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        <p class="secondary exchange-note"><span>${pouchIds.includes(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        ${pouchIds.includes(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
         ${comparedId() ? `<button type="button" class="compare-teaser" data-action="show-compare">
 3D로 비교하기 ↓</button>` : ""}
         <dl class="data-list">
@@ -2552,13 +2617,14 @@ const normalizeQuery = value => value.normalize("NFKC").toLowerCase()
   .replace(/[\s\p{Dash_Punctuation}·・]/gu, "");
 const listingTitles = { all: "전체 매물", new: "신규 매물" };
 
-function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null }) {
+function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null, mangaEdition = "all" }) {
   state.query = query;
   state.submittedQuery = query;
   state.matches = ids;
   state.category = category;
   state.meaning = meaning;
   state.listingView = listingView;
+  state.mangaEdition = mangaEdition;
   state.sort = "recommended";
   show("search");
   const result = screen.querySelector(".meaning-panel, .results, .empty-search");
@@ -2570,7 +2636,7 @@ function browseCategory(category, query = category.label, meaning = "all") {
   setSearchResults({ query, ids: category.types.flatMap(type => type.ids), category: category.id, meaning });
 }
 
-function searchProducts(value, meaning = null) {
+function searchProducts(value) {
   const term = String(value).trim();
   if (term) saveSearches([term, ...recentSearches().filter(old => old !== term)]);
   const query = value.trim();
@@ -2580,14 +2646,9 @@ function searchProducts(value, meaning = null) {
     setSearchResults({ query, ids: [] });
     return;
   }
-  const mini = /^(미니파우치|포치|ポーチ|minipouch)$/.test(key);
-  const drawstring = /^(조리개파우치|조임파우치|조임주머니|주머니|巾着|巾着ポーチ|drawstringpouch)$/.test(key);
-  if (broadPouchQuery.test(key) || mini || drawstring) {
-    const kind = meanings.find(type => type.id === (mini ? "mini" : drawstring ? "drawstring" : meaning));
-    setSearchResults({
-      query, ids: kind?.ids ?? pouchIds, category: "pouch",
-      meaning: kind?.id ?? meaning,
-    });
+  if (/^(특장판|特装版)$/.test(key)) {
+    const manga = categoryById.get("manga");
+    setSearchResults({ query, ids: manga.types.flatMap(type => type.ids), category: manga.id, mangaEdition: "special" });
     return;
   }
 
@@ -2602,7 +2663,7 @@ function searchProducts(value, meaning = null) {
   const candidates = catalog.map(item => ({
     item,
     scope: [item.label, ...item.aliases].map(normalizeQuery),
-    type: item.types.findIndex(type => exact([type.label, type.japanese, ...type.aliases])),
+    type: item.types.findIndex(type => exact([type.label, type.japanese, ...(type.aliases ?? [])])),
   }));
   const typeMatches = candidates.filter(candidate => candidate.type >= 0);
   if (typeMatches.length === 1) {
@@ -2613,11 +2674,11 @@ function searchProducts(value, meaning = null) {
 
   const ids = candidates.flatMap(({ item, scope }) => item.types.flatMap(type => type.ids.filter(id => {
     const [name, , , japanese, condition] = products[id];
-    const terms = [...scope, ...[name, japanese, condition, type.label, type.japanese, ...type.aliases].map(normalizeQuery)];
+    const terms = [...scope, ...[name, japanese, condition, type.label, type.japanese, ...(type.aliases ?? [])]
+      .filter(Boolean).map(normalizeQuery)];
     return terms.some(term => term.includes(key)) || tokens.every(token => terms.some(term => term.includes(token)));
   })));
-  const legacyMatches = pouchIds.filter(id => normalizeQuery(products[id][0]).includes(key));
-  setSearchResults({ query, ids: [...new Set([...ids, ...legacyMatches])] });
+  setSearchResults({ query, ids });
 }
 
 function beginPurchase(ids, source) {
@@ -2815,7 +2876,6 @@ const handlers = {
   "pay-cart": () => {
     if (state.screen === "cart") beginPurchase(selectedCartIds(), "cart");
   },
-  "quick-search": (_, button) => searchProducts(button.dataset.value),
   "recent-search": (_, button) => searchProducts(button.dataset.value),
   "remove-search": (_, button) => {
     const form = button.closest("form");
@@ -2829,9 +2889,8 @@ const handlers = {
     form.querySelector("input").focus();
     hideSuggestions(form);
   },
-  "all-pouches": () => searchProducts("파우치", "all"),
   "browse-category": (_, button) => {
-    const category = catalog.find(item => item.id === button.dataset.value);
+    const category = categoryById.get(button.dataset.value);
     if (category) browseCategory(category);
   },
   "browse-listings": (_, button) => {
@@ -2872,6 +2931,10 @@ const handlers = {
     state.meaning = button.dataset.value;
     render({ restore: `[data-action="meaning"][data-value="${state.meaning}"]` });
     screen.querySelector(".search-step.results")?.classList.add("is-opening");
+  },
+  "manga-edition": (_, button) => {
+    state.mangaEdition = button.dataset.value;
+    render({ restore: `[data-action="manga-edition"][data-value="${state.mangaEdition}"]` });
   },
   sort: (_, button) => {
     state.sort = button.dataset.value;
@@ -3214,10 +3277,10 @@ screen.addEventListener("pointerover", event => {
   const size = Math.min(360, innerHeight - 100, innerWidth - 32);
   const image = shot.querySelector("img");
   // The preview takes the photo's own shape, so there are no empty bands.
-  const ratio = shot.classList.contains("is-framed") ? 356 / 404 : image.naturalWidth / image.naturalHeight || 1;
+  const ratio = image.naturalWidth / image.naturalHeight || 1;
   const width = ratio < 1 ? size * ratio : size, height = ratio < 1 ? size : size / ratio;
   const peek = document.createElement("div");
-  peek.className = shot.classList.contains("is-framed") ? "photo-peek is-framed" : "photo-peek";
+  peek.className = "photo-peek";
   peek.setAttribute("aria-hidden", "true");
   peek.shot = shot;
   peek.append(image.cloneNode());
@@ -3301,7 +3364,7 @@ screen.addEventListener("dragstart", event => {
 const categoryMenu = document.querySelector("#category-menu");
 
 function previewCategory(id) {
-  const category = catalog.find(entry => entry.id === id);
+  const category = categoryById.get(id);
   categoryMenu.querySelectorAll(".menu-tabs button").forEach(button =>
     button.classList.toggle("is-active", button.dataset.value === id));
   categoryMenu.querySelector(".menu-preview").innerHTML = category.types.flatMap(type => type.ids).slice(0, 3).map((item, index) => {
@@ -3327,10 +3390,12 @@ for (const menu of document.querySelectorAll(".dropdown")) {
     const anchor = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
     const width = document.body.clientWidth;
     if (menu === categoryMenu) {
-      menu.querySelector(".menu-tabs").innerHTML = catalog.map((category, index) => `<button type="button"
-        data-action="browse-category" data-value="${category.id}" style="--i:${index}">
-        <span>${photo(category.image, "")}</span><span>${category.label}</span></button>`).join("");
-      previewCategory(catalog[0].id);
+      menu.querySelector(".menu-tabs").innerHTML = popularCategoryIds.map((id, index) => {
+        const { image, label } = categoryById.get(id);
+        return `<button type="button" data-action="browse-category" data-value="${id}" style="--i:${index}">
+          <span>${photo(image, "")}</span><span>${label}</span></button>`;
+      }).join("");
+      previewCategory(popularCategoryIds[0]);
       // Drop straight down from the button that opened it, staying inside the window.
       const size = Math.min(width - 24, 624);
       menu.style.width = `${size}px`;
