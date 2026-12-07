@@ -1,0 +1,47 @@
+Buyee 배너 사진 후보
+Pexels 라이선스  https://www.pexels.com/license/
+
+hero-01-nintendo-ds-color-block.jpg | Stas Knop | 2600 × 1733
+https://www.pexels.com/photo/pink-and-black-nintendo-ds-1462725/
+
+hero-02-famicom-flat-lay.jpg | Stas Knop | 2600 × 3900
+https://www.pexels.com/photo/vintage-nintendo-gaming-set-9100862/
+
+hero-03-game-boy-sp-hot-pink.jpg | Gupta Sahil | 2600 × 3467
+https://www.pexels.com/photo/retro-game-boy-advance-sp-on-pink-background-32075199/
+
+delivery-01-parcel-in-hands.jpg | Ron Lach | 2600 × 1734
+https://www.pexels.com/photo/fashion-closed-clothing-box-9594416/
+
+delivery-02-unboxing-close-up.jpg | Kampus Production | 2600 × 1736
+https://www.pexels.com/photo/close-up-of-person-packing-an-order-into-a-cardboard-box-7857523/
+
+delivery-03-open-box.jpg | kaboompics | 2600 × 1733
+https://www.pexels.com/photo/cardboard-box-on-dark-wooden-table-near-tape-and-scissors-4498152/
+
+hero-01-banner-crop.jpg | 1708 × 588 | Figma 854 × 294 배너에 맞춘 크롭
+delivery-01-card-crop.jpg | 740 × 588 | Figma 370 × 294 카드에 맞춘 크롭
+
+Buyee 발견 홈 추천 매물 사진
+Figma 28:7285 | https://www.figma.com/design/IuHAG7O8qWECBJ5pTgiLsS/Buyee-%EA%B8%B0%EB%A7%90?node-id=28-7285
+featured-hachiware.webp
+featured-pikachu.webp
+featured-hguc.webp
+featured-game-boy-color.webp
+featured-mexico-66.webp
+featured-f91w.webp
+홈 아이콘 | home-search.svg, home-heart.svg, home-bag.svg, home-grid.svg, home-arrow.svg, home-save.svg
+
+추가 시연 매물 사진 | 사진 출처만 표시합니다. 시연 가격과 판매 상태는 원본의 현재 정보와 다를 수 있습니다.
+hachiware-acrylic.webp | https://jp.mercari.com/item/m12611860900
+hachiware-rubber.webp | https://jp.mercari.com/shops/product/2JWXhvCZaBbeFsXZqcE2Qu
+pikachu-psa10.webp | https://jp.mercari.com/item/m45977766051
+pokemon-151-pack.webp | https://jp.mercari.com/item/m44402498810
+gunpla-rg.webp | https://jp.mercari.com/item/m52109278735
+gunpla-mg.webp | https://jp.mercari.com/item/m11719829169
+game-boy-pocket.webp | https://jp.mercari.com/item/m97564837313
+game-boy-advance-sp.webp | https://jp.mercari.com/item/m51720502153
+mexico-66-slip-on.webp | https://jp.mercari.com/item/m66352581525
+mexico-66-sd.webp | https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc
+casio-a158w.webp | https://jp.mercari.com/item/m91373327041
+casio-dw5600.webp | https://jp.mercari.com/item/m38821184309

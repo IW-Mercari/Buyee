@@ -31,17 +31,101 @@ const mascotUrls = {
 };
 const mercariLogo = '<img class="mercari-logo" src="https://velog.velcdn.com/images/hyernglee/post/794cb8a9-70db-4ee3-be4b-bcefffb9da4b/image.png" width="316" height="96" alt="Mercari">';
 
-const recommendedIds = ["monogram", "floral", "character", "cat"];
-
 const meanings = [
   { id: "mini", label: "미니 파우치", japanese: "ポーチ", ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
   { id: "drawstring", label: "조리개 파우치", japanese: "巾着", ids: ["character", "cat", "charcoal", "canvas", "leather"] },
 ];
-const allPouches = { id: "all", label: "파우치 전체", ids: meanings.map(item => item.ids[0]) };
+const catalog = [
+  {
+    id: "chiikawa", label: "치이카와 키링", image: "chiikawa.png",
+    aliases: ["치이카와", "키링", "하치와레", "치이카와 키홀더", "ちいかわ", "ハチワレ", "chiikawa"],
+    types: [
+      { label: "인형형", japanese: "ぬいぐるみマスコット", aliases: ["인형 키링", "인형형 키링", "ぬいぐるみ", "マスコット"], ids: ["hachiware"] },
+      { label: "아크릴형", japanese: "アクリルキーホルダー", aliases: ["아크릴 키링", "아크릴"], ids: ["hachiwareAcrylic"] },
+      { label: "고무형", japanese: "ラバーキーホルダー", aliases: ["고무 키링", "러버 키링", "ラバーチャーム"], ids: ["hachiwareRubber"] },
+    ],
+  },
+  {
+    id: "pokemon", label: "포켓몬 카드", image: "pokemon.png",
+    aliases: ["포켓몬", "포켓몬카드", "포켓카", "ポケカ", "ポケモンカード", "pokemon"],
+    types: [
+      { label: "미감정 낱장", japanese: "未鑑定", aliases: ["낱장", "미감정", "シングルカード"], ids: ["pikachu"] },
+      { label: "감정 카드", japanese: "PSA鑑定品", aliases: ["감정 카드", "PSA", "PSA10"], ids: ["pikachuPsa"] },
+      { label: "미개봉 팩", japanese: "未開封パック", aliases: ["미개봉 팩", "카드 팩", "강화 확장팩", "ポケモンカード151"], ids: ["pokemon151Pack"] },
+    ],
+  },
+  {
+    id: "gunpla", label: "건프라", image: "gunpla-2.png",
+    aliases: ["건담 프라모델", "건담", "ガンプラ", "ガンダム", "プラモデル", "gunpla"],
+    types: [
+      { label: "HG·HGUC", japanese: "HGUC 1/144", aliases: ["HG", "HGUC"], ids: ["hguc"] },
+      { label: "RG", japanese: "RG 1/144", aliases: ["RG", "리얼 그레이드", "未組立", "미조립"], ids: ["gunplaRg"] },
+      { label: "MG", japanese: "MG 1/100", aliases: ["MG", "마스터 그레이드"], ids: ["gunplaMg"] },
+    ],
+  },
+  {
+    id: "game-boy", label: "게임보이", image: "game-boy.png",
+    aliases: ["게임 보이", "ゲームボーイ", "game boy", "gameboy", "닌텐도", "任天堂", "nintendo"],
+    types: [
+      { label: "컬러", japanese: "ゲームボーイカラー", aliases: ["게임보이 컬러", "GBC", "CGB-001"], ids: ["gameBoyColor"] },
+      { label: "포켓", japanese: "ゲームボーイポケット", aliases: ["게임보이 포켓", "게임 보이 포켓", "MGB-001"], ids: ["gameBoyPocket"] },
+      { label: "어드밴스 SP", japanese: "ゲームボーイアドバンスSP", aliases: ["게임보이 어드밴스 SP", "게임보이 SP", "어드밴스 SP", "GBA", "AGS-001"], ids: ["gameBoySp"] },
+    ],
+  },
+  {
+    id: "onitsuka", label: "오니츠카 스니커즈", image: "onitsuka.png",
+    aliases: ["오니츠카", "오니츠카 타이거", "스니커즈", "オニツカタイガー", "onitsuka tiger", "onitsuka"],
+    types: [
+      { label: "MEXICO 66 기본형", japanese: "メキシコ66", aliases: ["MEXICO 66", "멕시코 66", "메키시코 66"], ids: ["mexico66"] },
+      { label: "슬립온", japanese: "スリッポン", aliases: ["MEXICO 66 SLIP-ON", "슬립온", "SLIP ON"], ids: ["mexicoSlipOn"] },
+      { label: "MEXICO 66 SD", japanese: "メキシコ66 SD", aliases: ["멕시코 66 SD", "MEXICO 66 SD", "1183C015"], ids: ["mexico66Sd"] },
+    ],
+  },
+  {
+    id: "casio", label: "카시오 시계", image: "casio.png",
+    aliases: ["카시오", "시계", "카시오 손목시계", "カシオ", "腕時計", "CASIO"],
+    types: [
+      { label: "기본 디지털", japanese: "チープカシオ", aliases: ["F-91W", "F91W", "디지털 시계", "チプカシ"], ids: ["f91w"] },
+      { label: "메탈 밴드", japanese: "メタルバンド", aliases: ["A158", "A158W", "A-158W", "메탈 밴드"], ids: ["casioA158w"] },
+      { label: "G-SHOCK", japanese: "Gショック", aliases: ["지샥", "지쇼크", "G-SHOCK", "DW-5600", "DW-5600BB"], ids: ["casioDw5600"] },
+    ],
+  },
+];
+
+const featured = {
+  hachiware: ["카니 하치와레 마스코트", 2500, "featured-hachiware.webp", "カニなハチワレ マスコット", "인형형 키링", "사진에서 포장과 연결 고리 상태를 확인할 수 있어요."],
+  pikachu: ["피카츄 AR 173/165", 3800, "featured-pikachu.webp", "ピカチュウ AR 173/165", "미감정 낱장", "카드 모서리와 표면이 궁금하면 사진에서 위치를 선택하세요."],
+  hguc: ["HGUC 1/144 RX-78-2", 3111, "featured-hguc.webp", "HGUC 1/144 RX-78-2 ガンダム", "1/144 조립 키트", "박스와 구성품은 사진을 확인하세요. 조립 여부는 별도 확인이 필요해요."],
+  gameBoyColor: ["게임보이 컬러 클리어 퍼플", 9500, "featured-game-boy-color.webp", "ゲームボーイカラー クリアパープル", "클리어 퍼플 본체", "액정과 본체 외관을 사진에서 확인하세요. 작동 여부는 별도 확인이 필요해요."],
+  mexico66: ["MEXICO 66 옐로우", 12800, "featured-mexico-66.webp", "メキシコ66 イエロー", "옐로우·레이스업", "사이즈와 밑창 상태가 궁금하면 사진에서 위치를 선택하세요."],
+  f91w: ["카시오 F-91W", 2100, "featured-f91w.webp", "カシオ F-91W", "디지털 손목시계", "액정과 스트랩 외관을 확인하세요. 작동 여부는 별도 확인이 필요해요."],
+};
+
+const extraListings = {
+  hachiwareAcrylic: ["하치와레 아크릴 키링", 1000, "hachiware-acrylic.webp", "ちいかわ アクリルキーホルダー ハチワレ", "아크릴형 키링", "고리와 아크릴 표면을 사진에서 확인하세요.", "https://jp.mercari.com/item/m12611860900"],
+  hachiwareRubber: ["하치와레 고무 키링", 980, "hachiware-rubber.webp", "ハチワレ ラバーキーホルダー", "중고 · 고무형 키링", "고무 면과 연결 고리 상태를 사진에서 확인하세요.", "https://jp.mercari.com/shops/product/2JWXhvCZaBbeFsXZqcE2Qu"],
+  pikachuPsa: ["피카츄 AR 173/165 · PSA 10", 12444, "pikachu-psa10.webp", "PSA10 ピカチュウ AR 173/165", "PSA 10 감정 카드", "감정 라벨과 케이스 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m45977766051"],
+  pokemon151Pack: ["포켓몬 카드 151 미개봉 팩", 1800, "pokemon-151-pack.webp", "ポケモンカード151 未開封パック", "미개봉 팩", "밀봉 상태와 포장면을 사진에서 확인하세요.", "https://jp.mercari.com/item/m44402498810"],
+  gunplaRg: ["RG 1/144 RX-78-2 Ver.2.0", 4700, "gunpla-rg.webp", "RG 1/144 RX-78-2 ガンダム Ver.2.0 未組立", "미조립 · 1/144", "조립 전 키트예요. 박스와 부품 보관 상태를 확인하세요.", "https://jp.mercari.com/item/m52109278735"],
+  gunplaMg: ["MG 1/100 RX-78-2", 5200, "gunpla-mg.webp", "MG RX-78-2 ガンダム 1/100", "1/100 조립 키트", "1/100 스케일이에요. 조립 및 구성품 상태는 매물 사진을 확인하세요.", "https://jp.mercari.com/item/m11719829169"],
+  gameBoyPocket: ["게임보이 포켓 실버", 6200, "game-boy-pocket.webp", "ゲームボーイポケット 本体 シルバー", "실버 본체", "액정과 배터리 덮개가 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m97564837313"],
+  gameBoySp: ["게임보이 어드밴스 SP 본체", 11800, "game-boy-advance-sp.webp", "ゲームボーイアドバンスSP 本体", "접이식 본체", "액정과 힌지 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m51720502153"],
+  mexicoSlipOn: ["MEXICO 66 SLIP-ON 화이트·네이비", 6000, "mexico-66-slip-on.webp", "メキシコ66 スリッポン", "24 cm · 사용 흔적 있음", "끈 없이 신는 모델이에요. 판매자가 일부 흠집과 오염을 표시했어요.", "https://jp.mercari.com/item/m66352581525"],
+  mexico66Sd: ["MEXICO 66 SD 오프화이트", 9800, "mexico-66-sd.webp", "メキシコ66 SD オフホワイト", "25.5 cm · 중고", "색상과 표면 사용감은 매물 사진을 확인하세요.", "https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc"],
+  casioA158w: ["카시오 A158W 실버", 1800, "casio-a158w.webp", "CASIO A158W シルバー", "실버 메탈 밴드", "밴드와 버클의 사용감을 사진에서 확인하세요.", "https://jp.mercari.com/item/m91373327041"],
+  casioDw5600: ["카시오 G-SHOCK DW-5600BB", 4000, "casio-dw5600.webp", "CASIO G-SHOCK DW-5600BB ブラック", "블랙 디지털 모델", "베젤, 액정, 스트랩은 사진에서 확인하세요.", "https://jp.mercari.com/item/m38821184309"],
+};
+Object.assign(products, featured, extraListings);
+
+const recommendedIds = Object.keys(featured);
+const catalogIds = catalog.flatMap(category => category.types.flatMap(type => type.ids));
+const pouchIds = meanings.flatMap(type => type.ids);
 const broadPouchQuery = /^(파우치|pouch)$/i;
 
 const recentStorageKey = "buyee-v3-recent-products";
 const recentLimit = 4;
+const shippingDemo = new URLSearchParams(location.search).get("demo") === "shipping";
+const orderStorageKey = shippingDemo ? null : "buyee-orders-v1";
 
 function readRecentProducts() {
   try {
@@ -60,18 +144,25 @@ const state = {
   submittedQuery: "",
   matches: [],
   meaning: null,
+  category: null,
+  listingView: null,
   sort: "recommended",
   saved: new Set(),
   cart: new Set(),
+  cartExcluded: new Set(),
   signedIn: false,
   recent: readRecentProducts(),
   productId: null,
   productSource: "home",
   productFromRecent: false,
+  productScroll: 0,
+  firstPaymentIds: [],
+  firstPaymentSource: null,
+  purchased: new Set(),
+  warehouse: new Set(),
   paymentIds: [],
   included: new Set(),
   previousConfig: null,
-  method: null,
   deliveries: [],
   point: null,
   hoverPoint: null,
@@ -79,15 +170,80 @@ const state = {
   separate: new Set(),
 };
 
+function storedProductIds(value) {
+  return Array.isArray(value)
+    ? [...new Set(value.filter(id => typeof id === "string" && Object.hasOwn(products, id)))]
+    : [];
+}
+
+function restoreOrders() {
+  let stored;
+  try {
+    stored = JSON.parse(localStorage.getItem(orderStorageKey));
+  } catch {
+    return;
+  }
+  if (!stored) return;
+
+  if (Array.isArray(stored.deliveries)) {
+    for (const entry of stored.deliveries) {
+      const ids = storedProductIds(entry?.ids);
+      const requestedAt = new Date(entry?.requestedAt);
+      if (!ids.length || !Number.isFinite(+requestedAt)) continue;
+      const plan = currentPlan(new Set(storedProductIds(entry.separate)), ids.map(shippingItem));
+      if (Number.isSafeInteger(entry.shippingFee) && entry.shippingFee >= 0) plan.shippingFee = entry.shippingFee;
+      state.deliveries.push({ ...plan, requestedAt });
+      ids.forEach(id => state.purchased.add(id));
+    }
+  }
+  state.warehouse = new Set(storedProductIds(stored.warehouse).filter(id => !state.purchased.has(id)));
+  state.warehouse.forEach(id => state.purchased.add(id));
+  state.cart = new Set(storedProductIds(stored.cart).filter(id => !state.purchased.has(id)));
+  state.cartExcluded = new Set(storedProductIds(stored.cartExcluded).filter(id => state.cart.has(id)));
+
+  if (stored.shipping && state.warehouse.size) {
+    state.paymentIds = [...state.warehouse];
+    state.included = new Set(storedProductIds(stored.shipping.included).filter(id => state.warehouse.has(id)));
+    if (state.included.size > 1) {
+      state.separate = new Set(storedProductIds(stored.shipping.separate).filter(id => state.included.has(id)));
+    }
+  }
+}
+
+function saveOrders() {
+  if (!orderStorageKey) return;
+  try {
+    localStorage.setItem(orderStorageKey, JSON.stringify({
+      cart: [...state.cart],
+      cartExcluded: [...state.cartExcluded],
+      warehouse: [...state.warehouse],
+      deliveries: state.deliveries.map(plan => ({
+        ids: plan.items.map(item => item.id),
+        separate: plan.separate.map(item => item.id),
+        requestedAt: +plan.requestedAt,
+        shippingFee: plan.shippingFee,
+      })),
+      shipping: state.paymentIds.length ? { included: [...state.included], separate: [...state.separate] } : null,
+    }));
+  } catch {
+    // Continue with in-memory orders when browser storage is unavailable.
+  }
+}
+
 const screen = document.querySelector("#screen");
 const searchForm = document.querySelector("#search");
 const queryInput = searchForm.elements.query;
-const money = amount => `${amount.toLocaleString("ko-KR")}엔`;
+// Fixed rate for the prototype. Price and shipping calculations use JPY.
+const wonPerHundredYen = 950;
+const numberFormat = new Intl.NumberFormat("ko-KR");
+const money = yen => `${numberFormat.format(Math.round(yen * wonPerHundredYen / 100))}원`;
+const originalPrice = yen => `${numberFormat.format(yen)}엔`;
+const rateNote = `시연 환율 · 100엔 = ${numberFormat.format(wonPerHundredYen)}원`;
 const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
-const photo = (image, alt) => `<img src="${imageUrls[image]}" alt="${escaped(alt)}">`;
-const cardPhoto = (image, alt) => `<span class="product-image">${photo(image, alt)}</span>`;
+const photo = (image, alt) => `<img src="${imageUrls[image] ?? `./assets/${image}`}" alt="${escaped(alt)}">`;
+const cardPhoto = (image, alt) => `<span class="product-image${image.startsWith("pouch-") ? "" : " listing-image"}">${photo(image, alt)}</span>`;
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
 const action = (name, label, css = "", value = "") => `
   <button type="button" class="${css}" data-action="${name}" data-value="${value}">${label}</button>`;
@@ -130,68 +286,105 @@ function renderSearchArea(results = "") {
   </section>`;
 }
 
+function renderCatalogCategories(title) {
+  return `<section aria-labelledby="categories-title">
+    <h2 id="categories-title">${title}</h2>
+    <div class="category-grid">${catalog.map(category => action(
+      "browse-category",
+      `<span class="category-image">${photo(category.image, "")}</span><span>${category.label}</span>`,
+      "category-link", category.id
+    )).join("")}</div>
+  </section>`;
+}
+
 function renderHome() {
-  return `
-    ${renderSearchArea()}
-    <section class="shell home-products" aria-labelledby="recommendations-title">
-      <div class="section-title">
-        <h2 id="recommendations-title">회원님을 위한 상품</h2>
-        ${action("all-pouches", "파우치 전체 보기", "text-button")}
-      </div>
-      <div class="product-grid home-grid">${recommendedIds.map(renderProductCard).join("")}</div>
+  return `<div class="shell discovery">
+    <h1 class="sr-only" tabindex="-1">Buyee 발견</h1>
+    <section class="discovery-heroes" aria-label="기획전과 구매 가이드">
+      ${action("browse-category", `<span class="hero-copy"><strong>Retro Reboot</strong>
+        <span>2000년대 손안의 게임, 지금 다시 플레이 <span aria-hidden="true">→</span></span></span>`,
+        "discovery-hero retro-hero", "game-boy")}
+      ${action("guide-screen", `<span class="hero-copy"><span>내 집까지 빠르게,</span>
+        <span class="guide-hero-title"><strong>Buyee</strong><span>구매 가이드</span></span></span>`,
+        "discovery-hero guide-hero")}
     </section>
-    ${state.recent.length ? `<section class="shell home-products recent-products" aria-labelledby="recent-title">
+    ${renderCatalogCategories("인기 카테고리")}
+    <section class="discovery-products" aria-labelledby="recommendations-title">
+      <div class="section-title">
+        <h2 id="recommendations-title">추천 매물</h2>
+        ${action("browse-listings", '전체 매물 보기 <img class="home-icon" src="./assets/home-arrow.svg" width="16" height="16" alt="">', "text-button", "all")}
+      </div>
+      <div class="product-grid discovery-grid">${recommendedIds.map(id => renderProductCard(id, { featured: true })).join("")}</div>
+    </section>
+    ${state.recent.length ? `<section class="discovery-products recent-products" aria-labelledby="recent-title">
       <div class="section-title"><h2 id="recent-title">최근 본 상품</h2></div>
-      <div class="product-grid home-grid">${state.recent.map(renderProductCard).join("")}</div>
-    </section>` : ""}`;
+      <div class="product-grid discovery-grid">${state.recent.map(id => renderProductCard(id, { featured: true })).join("")}</div>
+    </section>` : ""}
+  </div>`;
+}
+
+function renderCatalog() {
+  return `<div class="shell page catalog-page">
+    ${heading("", "전체 카테고리")}
+    ${renderCatalogCategories("인기 카테고리")}
+    <div class="actions catalog-actions">
+      ${action("browse-listings", "전체 매물 보기", "outline", "all")}
+      ${action("all-pouches", "파우치 둘러보기", "outline")}
+    </div>
+  </div>`;
 }
 
 function renderSearch() {
   if (!state.matches.length) {
     return renderSearchArea(`<section class="panel search-step empty-search" aria-labelledby="results-title">
       ${mascot("search")}
-      <h2 id="results-title">검색 결과가 없어요</h2>
-      <p class="secondary">다른 검색어를 입력하거나 파우치 상품을 둘러보세요.</p>
-      ${action("quick-search", "파우치 검색", "outline", "파우치")}
+      <h2 id="results-title" tabindex="-1">검색 결과가 없어요</h2>
+      <p class="secondary">다른 검색어를 입력하거나 카테고리를 둘러보세요.</p>
+      ${action("catalog-screen", "전체 카테고리", "outline")}
     </section>`);
   }
-  return renderSearchArea(`${renderMeanings()}${state.meaning ? renderResults() : ""}`);
+  const choices = searchChoices();
+  const selected = choices.find(item => item.id === state.meaning);
+  return renderSearchArea(`${choices.length ? renderMeanings(choices) : ""}
+    ${state.meaning ? renderResults(selected) : ""}`);
 }
 
 function renderSaved() {
-  return `<section class="shell page">
+  return `<section class="shell page shopping-page saved-page">
     ${heading("", "찜한 상품")}
     ${state.saved.size ? `<div class="product-grid home-grid">${[...state.saved].map(renderProductCard).join("")}</div>`
-      : `<div class="panel account-panel">
-        <p class="secondary">상품의 하트를 눌러 찜 목록에 담아보세요.</p>
-        ${action("all-pouches", "상품 둘러보기", "outline")}
-      </div>`}
+      : renderShoppingEmpty({
+        icon: '<img class="home-icon" src="./assets/home-heart.svg" width="17" height="17" alt="">',
+        title: "아직 찜한 상품이 없어요",
+        description: "상품의 하트를 눌러 나중에 다시 볼 수 있어요.",
+      })}
   </section>`;
 }
 
-function renderResults() {
-  const ids = visibleProducts();
-  const meaning = meanings.find(item => item.id === state.meaning);
+function renderResults(selected) {
+  const ids = selected?.ids ?? state.matches;
+  const sorted = state.sort === "lowest" ? [...ids].sort((a, b) => products[a][1] - products[b][1]) : ids;
+  const title = selected ? `${selected.label} 검색 결과` : listingTitles[state.listingView] ?? "검색 결과";
   return `<section class="panel search-step results" aria-labelledby="results-title">
     <div class="section-title">
       <div>
-        <h2 id="results-title" tabindex="-1">${(meaning ?? allPouches).label} 검색 결과</h2>
+        <h2 id="results-title" tabindex="-1">${title}</h2>
         <p class="secondary" role="status">${ids.length}개 상품</p>
       </div>
       <div class="segmented" aria-label="결과 정렬">
-        <button type="button" data-action="sort" data-value="recommended" aria-pressed="${state.sort === "recommended"}">추천순</button>
+        <button type="button" data-action="sort" data-value="recommended" aria-pressed="${state.sort === "recommended"}">${state.listingView === "new" ? "등록순" : "추천순"}</button>
         <button type="button" data-action="sort" data-value="lowest" aria-pressed="${state.sort === "lowest"}">낮은 가격순</button>
       </div>
     </div>
-    <div class="product-grid">${ids.map(renderProductCard).join("")}</div>
+    <div class="product-grid">${sorted.map(id => renderProductCard(id)).join("")}</div>
   </section>`;
 }
 
 function renderGuide() {
   const steps = [
     ["search", "상품 찾기", "상품명으로 검색하고 사진과 상태를 확인하세요. 궁금한 부분은 사진에서 위치를 표시해 문의할 수 있어요."],
-    ["parcel", "대리구매 요청하기", "원하는 상품을 상자바구니에 담고 결제를 요청하세요. Buyee가 상품을 대신 구매해 일본 창고에서 받아요."],
-    ["shipping", "배송 상자 구성하기", "결제 진행 화면에서 상품을 함께 받을지, 나눠 받을지 정하세요. 배송료와 도착 예정일을 비교한 뒤 신청할 수 있어요."],
+    ["parcel", "상품 구매하기", "바로 구매하거나 장바구니에서 상품을 골라 결제하세요. Buyee가 상품을 대신 구매해 일본 창고에서 받아요."],
+    ["shipping", "배송 상자 구성하기", "배송 구성 화면에서 상품을 함께 받을지, 나눠 받을지 정하세요. 배송료와 도착 예정일을 비교한 뒤 신청할 수 있어요."],
   ];
   return `<section class="shell page guide-page">
     ${heading("", "구매가이드")}
@@ -214,86 +407,164 @@ function renderLogin() {
   </section>`;
 }
 
+function selectedCartIds() {
+  return [...state.cart].filter(id => !state.cartExcluded.has(id));
+}
+
+function renderShoppingEmpty({ icon, title, description }) {
+  return `<div class="panel shopping-empty">
+    <span class="shopping-empty-icon" aria-hidden="true">${icon}</span>
+    <h2>${title}</h2>
+    <p class="secondary">${description}</p>
+    ${action("home-screen", "상품 둘러보기", "primary")}
+  </div>`;
+}
+
 function renderCart() {
-  const ids = [...state.cart];
-  const total = ids.reduce((sum, id) => sum + products[id][1], 0);
-  return `<section class="shell page cart-page">
-    ${heading("", "상자바구니")}
-    ${ids.length ? `
-      <ul class="cart-items">
-        ${ids.map(id => {
-          const [name, price, image] = products[id];
-          return `<li class="panel cart-item">
-            ${action("product", photo(image, "") + `<span>${name}</span>`, "cart-product", id)}
-            <strong>${money(price)}</strong>
-            ${action("remove-cart", "삭제", "outline small", id)}
-          </li>`;
-        }).join("")}
-      </ul>
-      <div class="cart-payment">
-        <dl class="data-list">
-          <div><dt>상품 금액</dt><dd>${money(total)}</dd></div>
-          <div><dt>구매 수수료</dt><dd>${money(purchaseFee * ids.length)}</dd></div>
-          <div class="total-row"><dt>1차 결제 합계</dt><dd>${money(total + purchaseFee * ids.length)}</dd></div>
-        </dl>
-        ${action("pay-cart", "결제 요청", "primary full")}
+  const selected = selectedCartIds();
+  const total = selected.reduce((sum, id) => sum + products[id][1], 0);
+  const fees = purchaseFee * selected.length;
+  return `<section class="shell page shopping-page cart-page">
+    ${heading("", "장바구니")}
+    ${state.cart.size ? `
+      <div class="cart-layout">
+        <section class="panel shopping-panel cart-list" aria-labelledby="cart-heading">
+          <div class="section-title">
+            <h2 id="cart-heading">담은 상품</h2><span class="secondary">${state.cart.size}개</span>
+          </div>
+          <ul class="cart-items">
+            ${[...state.cart].map(id => {
+              const [name, price, image] = products[id];
+              const checked = !state.cartExcluded.has(id);
+              return `<li class="cart-item">
+                <button type="button" class="choice-toggle" data-action="select-cart" data-value="${id}"
+                  aria-pressed="${checked}" aria-label="${escaped(name)} 구매 대상"><span aria-hidden="true">✓</span></button>
+                ${action("product", `${photo(image, "")}<span class="cart-product-name">${name}</span>
+                  <strong class="cart-product-price">${money(price)}</strong>`, "cart-product", id)}
+                <button type="button" class="outline small cart-remove" data-action="remove-cart" data-value="${id}"
+                  aria-label="${escaped(name)} 삭제">삭제</button>
+              </li>`;
+            }).join("")}
+          </ul>
+        </section>
+        <aside class="panel shopping-panel cart-payment" aria-labelledby="cart-payment-heading">
+          <div class="section-title">
+            <h2 id="cart-payment-heading">결제 요약</h2>
+            <p class="secondary" role="status">${selected.length}개 선택</p>
+          </div>
+          <dl class="data-list">
+            <div><dt>상품 금액</dt><dd>${money(total)}</dd></div>
+            <div><dt>구매 수수료</dt><dd>${money(fees)}</dd></div>
+            <div class="total-row"><dt>예상 결제 금액</dt><dd>${money(total + fees)}</dd></div>
+          </dl>
+          <p class="secondary exchange-note">${rateNote} · 국제 배송비 별도</p>
+          <button type="button" data-action="pay-cart" class="primary full" ${selected.length ? "" : "disabled"}>선택 상품 구매</button>
+        </aside>
       </div>
-    ` : `<div class="panel account-panel">
-      <p class="secondary">상자바구니에 담긴 상품이 없어요.</p>
-      ${action("search-screen", "상품 검색하기", "primary")}
-    </div>`}
+    ` : renderShoppingEmpty({
+      icon: '<img class="home-icon" src="./assets/home-bag.svg" width="20" height="20" alt="">',
+      title: "장바구니가 비어 있어요",
+      description: "마음에 드는 상품을 담아 한 번에 구매할 수 있어요.",
+    })}
   </section>`;
 }
 
 function renderDeliveryStatus() {
-  return `<section class="shell page delivery-page">
-    ${heading("", "배송현황")}
-    ${state.deliveries.length ? `<div class="delivery-list">
-      ${state.deliveries.map(plan => `<article class="panel">
-        <div class="section-title"><h2>배송 신청 완료</h2><strong>${plan.boxes}상자</strong></div>
-        ${renderBoxes(plan)}
-      </article>`).join("")}
-    </div>` : '<div class="panel account-panel"><p class="secondary">배송 신청 내역이 없어요.</p></div>'}
+  const waiting = [...state.warehouse];
+  return `<section class="shell page shopping-page delivery-page">
+    ${heading("", "내 주문")}
+    ${waiting.length || state.deliveries.length ? `
+      <div class="order-sections">
+        ${waiting.length ? `<section class="panel shopping-panel warehouse-panel" aria-labelledby="warehouse-heading">
+          <div class="section-title warehouse-heading">
+            <div><h2 id="warehouse-heading">배송 신청 가능한 상품</h2>
+              <p class="secondary">일본 창고에 보관 중인 상품 ${waiting.length}개</p></div>
+            ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : "배송 구성하기", "primary")}
+          </div>
+          ${renderPurchaseItems(waiting, { showPrice: false })}
+        </section>` : ""}
+        ${state.deliveries.length ? `<section class="delivery-list" aria-labelledby="deliveries-heading">
+          <div class="section-title"><h2 id="deliveries-heading">배송 신청 내역</h2>
+            <span class="secondary">${state.deliveries.length}건</span></div>
+          ${state.deliveries.map((plan, index) => `<article class="panel shopping-panel order-shipment">
+            <div class="order-overview">
+              <div class="section-title order-shipment-heading">
+                <div><h3>${plan.items.length}개 상품 · ${plan.boxes}상자</h3>
+                  <span class="secondary">${orderDateFormat.format(plan.requestedAt)} 신청</span></div>
+                <span class="order-status">배송 신청 완료</span>
+              </div>
+              <p class="order-names">${plan.items.map(item => escaped(item.name)).join(" · ")}</p>
+              <p class="secondary">예상 국제 배송료 <strong>${money(plan.shippingFee)}</strong></p>
+            </div>
+            <details class="order-calendar" ${index === 0 ? "open" : ""}>
+              <summary>상자별 도착일 보기</summary>
+              ${renderBoxes(plan)}
+            </details>
+          </article>`).join("")}
+        </section>` : ""}
+      </div>
+    ` : renderShoppingEmpty({
+      icon: '<span class="nav-icon nav-package"></span>',
+      title: "아직 주문이 없어요",
+      description: "상품을 구매하면 창고 입고와 배송 신청 내역을 여기서 확인할 수 있어요.",
+    })}
   </section>`;
 }
 
-function renderMeanings() {
-  const choices = broadPouchQuery.test(state.submittedQuery.replace(/\s+/g, "")) ? [allPouches, ...meanings] : meanings;
+function searchChoices() {
+  if (state.listingView) return [];
+  const category = catalog.find(item => item.id === state.category);
+  const all = { id: "all", label: "전체 상품", ids: state.matches };
+  let choices;
+  if (state.category === "pouch") {
+    choices = broadPouchQuery.test(normalizeQuery(state.submittedQuery))
+      ? [{ ...all, label: "파우치 전체" }, ...meanings]
+      : meanings;
+  } else if (category) {
+    choices = [{ ...all, label: `${category.label} 전체` },
+      ...category.types.map((type, index) => ({ ...type, id: String(index) }))];
+  } else {
+    choices = [all, ...meanings, ...catalog.flatMap(item => item.types.map((type, index) => ({
+      ...type, id: `${item.id}-${index}`, label: `${item.label} · ${type.label}`,
+    })))];
+  }
+  const matched = new Set(state.matches);
+  return choices.map(choice => ({ ...choice, ids: choice.ids.filter(id => matched.has(id)) }))
+    .filter(choice => choice.ids.length);
+}
+
+function renderMeanings(choices) {
   return `<section class="panel search-step meaning-panel" aria-labelledby="meaning-title">
     <h2 id="meaning-title">찾는 상품 유형을 선택하세요</h2>
-    ${choices.map(item => {
-      const ids = item.ids.filter(id => state.matches.includes(id));
-      if (!ids.length) return "";
-      const selected = state.meaning === item.id;
-      return `<button type="button" class="meaning-choice" data-action="meaning" data-value="${item.id}"
+    ${choices.map(({ id, label, japanese, ids }) => {
+      const selected = state.meaning === id;
+      return `<button type="button" class="meaning-choice" data-action="meaning" data-value="${id}"
               aria-pressed="${selected}">
-        <span><strong>${item.label}</strong>${item.japanese ? `<small lang="ja">${item.japanese}</small>` : ""}</span>
-        <span class="meaning-samples">${ids.slice(0, 3).map(id => photo(products[id][2], "")).join("")}</span>
+        <span><strong>${label}</strong>${japanese ? `<small lang="ja">${japanese}</small>` : ""}</span>
+        <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => photo(products[id][2], "")).join("")}</span>
         <span class="meaning-mark" aria-hidden="true">${selected ? "✓" : "→"}</span>
       </button>`;
     }).join("")}
   </section>`;
 }
 
-function visibleProducts() {
-  const meaning = meanings.find(item => item.id === state.meaning);
-  const ids = meaning ? state.matches.filter(id => meaning.ids.includes(id)) : state.matches;
-  return state.sort === "lowest" ? [...ids].sort((a, b) => products[a][1] - products[b][1]) : ids;
-}
-
-function renderProductCard(id) {
+function renderProductCard(id, { featured = false } = {}) {
   const [name, price, image] = products[id];
   const saved = state.saved.has(id);
   const inCart = state.cart.has(id);
-  return `<article class="product-card">
+  const purchased = state.purchased.has(id);
+  const caption = `메루카리 · ${purchased ? "구매 완료" : "즉시구매"}`;
+  return `<article class="product-card${featured ? " discovery-card" : ""}">
     <button type="button" class="product-link" data-action="product" data-value="${id}">
       ${cardPhoto(image, "")}
-      <span class="product-copy">${mercariLogo}<strong>${name}</strong><span class="price">${money(price)}</span></span>
+      <span class="product-copy"><strong>${name}</strong><span class="price">약 ${money(price)}</span><small>${caption}</small></span>
     </button>
-    <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜"><svg class="heart-icon" aria-hidden="true"><use href="#heart-icon"/></svg></button>
-    <button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
+    <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜"><span class="save-glyph" aria-hidden="true">
+      <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
+      <svg class="heart-icon"><use href="#heart-icon"/></svg></span></button>
+    ${featured || purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
       <span class="cart-glyph" aria-hidden="true"><i class="nav-icon nav-cart"></i><i class="cart-check">×</i></span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
-    </button>
+    </button>`}
   </article>`;
 }
 
@@ -306,16 +577,18 @@ function marker() {
 const purchaseFee = 500;
 
 function renderProduct() {
-  const [name, price, image] = products[state.productId];
+  const [name, price, image, japanese, condition, notes, source] = products[state.productId];
+  const purchased = state.purchased.has(state.productId);
   const inCart = state.cart.has(state.productId);
   const point = state.point ?? { x: 50, y: 50 };
-  const backLabel = { home: "HOME", search: "← 검색 결과로 돌아가기", cart: "← 상자바구니로 돌아가기", saved: "← 찜한 상품으로 돌아가기" };
+  const backLabel = { home: "← 발견으로 돌아가기", search: "← 검색 결과로 돌아가기", cart: "← 장바구니로 돌아가기", saved: "← 찜한 상품으로 돌아가기" };
   const fromHome = state.productSource === "home";
   return `<section class="shell page product-page">
     ${action("back-to-products", backLabel[state.productSource], fromHome ? "back" : "back back-to-results")}
     <header class="page-heading">
       ${mercariLogo}
       <h1 tabindex="-1">${name}</h1>
+      ${japanese ? `<p class="secondary" lang="ja">${japanese}</p>` : ""}
     </header>
     <div class="detail-layout">
       <section>
@@ -334,44 +607,74 @@ function renderProduct() {
       </section>
       <aside class="panel purchase-panel">
         <p class="eyebrow">상품 가격</p>
-        <strong class="large-price">${money(price)}</strong>
+        <strong class="large-price">약 ${money(price)}</strong>
+        <p class="secondary exchange-note">원본 가격 ${originalPrice(price)} · ${rateNote}</p>
         <dl class="data-list">
           <div><dt>판매처</dt><dd>${mercariLogo}</dd></div>
-          <div><dt>상품 상태</dt><dd>상태 양호</dd></div>
+          <div><dt>상품 상태</dt><dd>${condition ?? "상태 양호"}</dd></div>
         </dl>
+        ${notes ? `<p class="secondary listing-note">${notes}</p>` : ""}
+        ${source ? `<a class="listing-source" href="${source}" target="_blank" rel="noopener noreferrer">메루카리 사진 출처 ↗</a>` : ""}
         <div class="payment-breakdown">
-          <div><strong>1차 · 구매 요청 시</strong><span>${money(price + purchaseFee)}</span></div>
+          <div><strong>상품 결제</strong><span>${money(price + purchaseFee)}</span></div>
           <p class="secondary">상품가 ${money(price)} + 구매 수수료 ${money(purchaseFee)}</p>
-          <div><strong>2차 · 창고 입고 후</strong></div>
+          <div><strong>창고 입고 후 · 국제 배송비 결제</strong></div>
           <p class="secondary">일본 국내 배송료(발생 시)와 국제 배송료를 확인해요.</p>
         </div>
         <div class="purchase-actions">
-          ${action("purchase-screen", "대리구매 요청", "outline purchase-secondary")}
-          ${action(inCart ? "cart-screen" : "add-cart",
-            `<span class="nav-icon nav-cart" aria-hidden="true"></span>${inCart ? "상자바구니 보기" : "상자바구니 담기"}`, "primary")}
+          ${purchased ? action("delivery-screen", "내 주문 보기", "primary") : `
+            ${action("purchase-screen", "바로 구매", "primary")}
+            ${action(inCart ? "cart-screen" : "add-cart",
+              `<span class="nav-icon nav-cart" aria-hidden="true"></span>${inCart ? "장바구니 보기" : "장바구니 담기"}`, "outline purchase-secondary")}
+          `}
         </div>
       </aside>
     </div>
   </section>`;
 }
 
+function renderPurchaseItems(ids, { showPrice = true } = {}) {
+  return `<ul class="purchase-items">${ids.map(id => {
+    const [name, price, image] = products[id];
+    return `<li>${photo(image, "")}<span>${name}</span>${showPrice ? `<strong>${money(price)}</strong>` : ""}</li>`;
+  }).join("")}</ul>`;
+}
+
 function renderPurchase() {
-  const [name, price, image] = products[state.productId];
+  const ids = state.firstPaymentIds;
+  const itemTotal = ids.reduce((total, id) => total + products[id][1], 0);
+  const fee = purchaseFee * ids.length;
+  const fromCart = state.firstPaymentSource === "cart";
   return `<section class="shell page order-page">
-    ${action("product-screen", "← 상품 상세로 돌아가기", "back")}
-    ${heading("", "1차 대리구매 요청을 확인해 주세요")}
+    ${action(fromCart ? "cart-screen" : "product-screen", fromCart ? "← 장바구니로 돌아가기" : "← 상품 상세로 돌아가기", "back")}
+    ${heading("", "구매 확인", "Buyee가 상품을 대신 구매해 일본 창고에서 받아요. 국제 배송비는 창고 입고 후 결제해요.")}
     <div class="detail-layout">
-      <section class="panel order-item">${photo(image, name)}<div>${mercariLogo}<h2>${name}</h2></div></section>
+      <section class="panel"><h2>구매 상품</h2>${renderPurchaseItems(ids)}</section>
       <aside class="panel summary">
-        <h2>예상 결제 금액</h2>
+        <h2>상품 결제</h2>
         <dl class="data-list costs">
-          <div><dt>상품 금액</dt><dd>${money(price)}</dd></div>
-          <div><dt>구매 수수료</dt><dd>${money(purchaseFee)}</dd></div>
-          <div class="total-row"><dt>1차 결제 합계</dt><dd>${money(price + purchaseFee)}</dd></div>
+          <div><dt>상품 금액</dt><dd>${money(itemTotal)}</dd></div>
+          <div><dt>구매 수수료</dt><dd>${money(fee)}</dd></div>
+          <div class="total-row"><dt>상품 결제 예상 합계</dt><dd>${money(itemTotal + fee)}
+            <small class="original-amount">${originalPrice(itemTotal + fee)}</small></dd></div>
         </dl>
-        <p class="secondary">구매를 요청하면 상자바구니에서 결제를 진행할 수 있어요.</p>
-        ${action("request-purchase", "구매 요청하기", "primary full")}
+        ${action("request-purchase", "상품 결제하기", "primary full")}
+        <p class="secondary exchange-note">${rateNote}</p>
       </aside>
+    </div>
+  </section>`;
+}
+
+function renderPurchaseConfirmed() {
+  return `<section class="complete-page">
+    <div class="panel complete-card">
+      ${mascot("parcel", "complete-mascot")}
+      <h1 tabindex="-1">구매 완료</h1>
+      <p class="secondary">실제 이용 시 일본 창고에 상품이 도착하면 배송을 신청할 수 있어요. 시연에서는 바로 이어서 체험할 수 있어요.</p>
+      <div class="actions">
+        ${action("delivery-screen", "내 주문 보기", "outline")}
+        ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : "배송 구성하기", "primary")}
+      </div>
     </div>
   </section>`;
 }
@@ -409,14 +712,21 @@ function renderInquiry() {
 }
 
 // Demo inventory: these products need three additional preparation days.
-const preparationDays = { floral: 3, cotton: 3, character: 3, leather: 3 };
+const preparationDays = { floral: 3, cotton: 3, character: 3, leather: 3, gameBoySp: 3, gunplaMg: 3 };
 function arrivalWindow(type, items) {
   const preparation = Math.max(0, ...items.map(item => preparationDays[item.id] ?? 0));
   const first = preparation + (type === "together" ? 10 : 4);
   return [first, first + 2];
 }
-const deliveryLabels = { together: "같이 받는 상자", separate: "먼저 받는 상자" };
+function firstReadyItem(items) {
+  return items.reduce((first, item) =>
+    (preparationDays[item.id] ?? 0) < (preparationDays[first.id] ?? 0) ? item : first
+  );
+}
+
+const deliveryLabels = { together: "묶음 상자", separate: "개별 상자" };
 const deliveryDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
+const orderDateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
 const calendarMonthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
 
 function deliveryDate(base, days) {
@@ -470,11 +780,13 @@ function renderCalendarMonth(base, shipments, monthOffset) {
   </table><div class="calendar-ranges">${ranges.join("")}</div>`;
 }
 
+function shippingItem(id) {
+  const [name, price, image] = products[id];
+  return { id, name, price, image };
+}
+
 function shippingItems() {
-  return state.paymentIds.map(id => {
-    const [name, price, image] = products[id];
-    return { id, name, price, image };
-  });
+  return state.paymentIds.map(shippingItem);
 }
 
 function currentPlan(separateIds = state.separate, items = shippingItems().filter(item => state.included.has(item.id))) {
@@ -487,34 +799,33 @@ function currentPlan(separateIds = state.separate, items = shippingItems().filte
   return { items, together, separate, shippingFee, boxes: separate.length + Number(together.length > 0) };
 }
 
-function renderMovePreview(item, separate, plan, base) {
-  const nextSeparate = new Set(state.separate);
-  if (separate) nextSeparate.delete(item.id);
-  else nextSeparate.add(item.id);
-  const included = state.included.has(item.id);
-  const next = currentPlan(nextSeparate, included ? plan.items : [...plan.items, item]);
-  const days = separate ? arrivalWindow("together", next.together) : arrivalWindow("separate", [item]);
-  const delta = next.shippingFee - plan.shippingFee;
-  return `<details class="move-preview"><summary>이동 미리보기</summary>
-    <div><strong>${separate ? "같이 받는 경우" : "먼저 받는 경우"}</strong>
-    <p>${deliveryRange(base, days)} 도착 예정</p>
-    <p>총 ${next.boxes}상자 · ${money(next.shippingFee)}</p>
-    <small>${delta ? `현재보다 ${money(Math.abs(delta))} ${delta > 0 ? "증가" : "절약"}` : "배송료 동일"}</small>
-    </div></details>`;
+function renderShippingChoice(item) {
+  const selected = state.included.has(item.id);
+  return `<li>
+    <button type="button" class="shipping-choice" data-item="${item.id}" data-action="select-item" data-value="${item.id}"
+      aria-pressed="${selected}">
+      <span class="choice-mark" aria-hidden="true">✓</span>
+      ${photo(item.image, "")}
+      <span class="shipping-choice-copy"><strong>${item.name}</strong>
+        <small>${selected ? "이번에 배송" : "창고에 보관"}</small></span>
+    </button>
+  </li>`;
 }
 
-function renderShippingItem(item, separate, canSplit, base, plan) {
-  const selected = state.included.has(item.id);
-  return `<article class="shipping-item selectable" data-selected="${selected}" draggable="${canSplit}" data-item="${item.id}">
-    <button type="button" class="select-item" data-action="select-item" data-value="${item.id}" aria-pressed="${selected}" aria-label="${escaped(item.name)} 발송 선택"><span aria-hidden="true">${selected ? "✓" : "+"}</span></button>
-    ${cardPhoto(item.image, item.name)}
-    <div>
-      <h3>${item.name}</h3>
-      <p class="secondary">${deliveryRange(base, separate ? arrivalWindow("separate", [item]) : arrivalWindow("together", [...plan.together, item]))}</p>
-      ${canSplit ? renderMovePreview(item, separate, plan, base) : ""}
-      ${canSplit ? action("move-item", separate ? "함께 받기" : "먼저 받기", "outline small", item.id) : ""}
-    </div>
-  </article>`;
+function renderBoxGroup(items, separate) {
+  const zone = separate ? "separate" : "together";
+  return `<section class="panel drop-zone" data-zone="${zone}">
+    <div class="section-title"><h3>${deliveryLabels[zone]}</h3><span class="secondary">${items.length}개 상품</span></div>
+    ${items.length ? `<ul class="box-editor-items">${items.map(item => `
+      <li data-item="${item.id}" draggable="true">
+        <span class="box-drag-grip" aria-hidden="true"></span>
+        ${photo(item.image, "")}<strong class="box-item-name">${item.name}</strong>
+        <button type="button" class="outline small" data-action="move-item" data-value="${item.id}"
+          aria-label="${escaped(item.name)}을 ${separate ? "묶음" : "개별"} 상자로 이동">
+          ${separate ? "묶음 상자로 이동" : "개별 상자로 이동"}
+        </button>
+      </li>`).join("")}</ul>` : '<p class="drop-empty secondary">이 상자에 담긴 상품이 없어요.</p>'}
+  </section>`;
 }
 
 function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
@@ -560,87 +871,74 @@ function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
 function renderCost(plan) {
   const extra = plan.shippingFee - currentPlan(new Set()).shippingFee;
   return `<dl class="data-list costs">
-    <div class="total-row"><dt>예상 국제 배송료</dt><dd>${money(plan.shippingFee)}</dd></div>
+    <div class="total-row"><dt>예상 국제 배송료</dt><dd>
+      <span data-shipping-fee-yen="${plan.shippingFee}">${money(plan.shippingFee)}</span>
+      <small class="original-amount">${originalPrice(plan.shippingFee)}</small>
+    </dd></div>
   </dl>
+  <p class="secondary exchange-note">${rateNote}</p>
   ${extra > 0 ? `<p class="difference">모두 함께 받을 때보다 +${money(extra)}</p>` : ""}`;
 }
 
-const parcelMascot = mascot("parcel");
-
-function renderShippingOption(value, label, itemLabel, timing, plan, selected) {
-  const isSplit = value === "first";
-  return `<button type="button" data-action="priority" data-value="${value}" aria-pressed="${selected}">
-    <span class="option-art ${isSplit ? "option-art-split" : ""}" aria-hidden="true">
-      ${parcelMascot.repeat(plan.boxes)}
-    </span>
-    <span class="option-copy">
-      <strong>${label}</strong>
-      <span class="option-item">${itemLabel}</span>
-      <span class="option-timing">${plan.boxes}상자 · ${timing}</span>
-      <span class="option-price">${money(plan.shippingFee)}</span>
-    </span>
-    <span class="option-check" aria-hidden="true"></span>
+function renderShippingOption(value, label, plan, selected) {
+  return `<button type="button" class="shipping-option" data-action="priority" data-value="${value}" aria-pressed="${selected}">
+    <strong>${label}</strong><span>${plan.boxes}상자 · ${money(plan.shippingFee)}</span>
   </button>`;
-}
-
-function renderProgress(plan, review = false) {
-  const stage = review ? 4 : !state.method ? 1 : plan.items.length ? 3 : 2;
-  const labels = ["배송 방식", "상자 구성", "예상 결과", "신청 확인"];
-  return `<div class="shipping-progress">
-    <ol aria-label="배송 신청 단계">${labels.map((label, index) => {
-      const step = index + 1;
-      return `<li class="${step < stage ? "done" : ""}" ${step === stage ? 'aria-current="step"' : ""}>
-        <b aria-hidden="true">${step < stage ? "✓" : step}</b>${label}</li>`;
-    }).join("")}</ol>
-  </div>`;
 }
 
 function renderShipping({ monthOffset } = {}) {
   const plan = currentPlan();
   const base = new Date();
   const available = shippingItems();
-  const canSplit = available.length > 1;
-  const first = available.find(item => state.included.has(item.id)) ?? available[0];
-  const previewItems = plan.items.length ? plan.items : available;
-  const togetherPlan = currentPlan(new Set(), previewItems);
+  const hasItems = plan.items.length > 0;
+  const canSplit = plan.items.length > 1;
+  const isSplit = plan.separate.length > 0;
+  const togetherPlan = currentPlan(new Set(), plan.items);
+  const splitPlan = canSplit && (isSplit ? plan : currentPlan(new Set([firstReadyItem(plan.items).id]), plan.items));
   return `<section class="shell page shipping-page">
-    ${heading("", "결제 진행", "배송 상자를 구성하고 도착 예정일과 배송료를 확인하세요.")}
-    ${renderProgress(plan)}
-    <section class="priority" aria-label="배송 구성 선택">
-      <h2 class="planner-step"><span aria-hidden="true">1</span>배송 구성 선택</h2>
-      <div class="priority-options">
-        ${renderShippingOption("together", canSplit ? "모두 함께 받기" : "한 상자로 받기", `상품 ${previewItems.length}개 기준`, deliveryRange(base, arrivalWindow("together", previewItems)), togetherPlan, state.method === "together")}
-        ${canSplit ? renderShippingOption("first", "준비된 상품 먼저 받기", first.name, `첫 상자 ${deliveryRange(base, arrivalWindow("separate", [first]))}`, currentPlan(new Set([first.id]), previewItems),
-          state.method === "first" && state.separate.has(first.id)) : ""}
-      </div>
-    </section>
-    <div class="shipping-edit-heading"><h2 class="planner-step split-step"><span aria-hidden="true">2</span>발송 상품 선택 <small>${plan.items.length} / ${available.length}개</small></h2>
-      <button class="outline small" type="button" data-action="undo-shipping" ${state.previousConfig ? "" : "disabled"}>변경 취소</button>
-    </div>
+    ${action("delivery-screen", "← 내 주문으로 돌아가기", "back back-to-results")}
+    ${heading("", "배송 구성", "이번에 받을 상품을 고르고 상자별 도착 예정일과 배송비를 확인하세요.")}
     <div class="shipping-layout">
-      <section aria-label="배송 상품">
-        ${(canSplit ? [["같이 받을 상품", "together", available.filter(item => !state.separate.has(item.id))], ["먼저 받을 상품", "separate", available.filter(item => state.separate.has(item.id))]] : [["받을 상품", "together", available]]).map(([label, type, items]) => `
-          <section class="panel drop-zone" data-zone="${type}">
-            <div class="section-title"><h2>${label}</h2><span class="secondary">${items.length}개</span></div>
-            ${items.length ? `<div class="shipping-items">${items.map(item => renderShippingItem(item, type === "separate", canSplit, base, plan)).join("")}</div>`
-              : '<p class="drop-empty secondary">상품을 여기로 끌어오거나 ‘먼저 받기’를 누르세요.</p>'}
-          </section>`).join("")}
-      </section>
-      <aside class="panel summary">
-        <div class="summary-heading">
-          <h2 class="planner-step"><span aria-hidden="true">3</span>예상 결과</h2>
-          <div class="summary-count">
-            <span class="summary-parcels" aria-hidden="true">${parcelMascot.repeat(Math.min(plan.boxes, 3))}</span>
-            <strong>${plan.boxes}상자</strong>
+      <div class="shipping-editor">
+        <section class="panel shipping-selection" aria-labelledby="shipping-selection-title">
+          <div class="section-title">
+            <h2 id="shipping-selection-title" tabindex="-1">이번에 보낼 상품</h2>
+            <span class="secondary">${plan.items.length} / ${available.length}개 선택</span>
           </div>
+          <ul class="shipping-choice-list">${available.map(renderShippingChoice).join("")}</ul>
+          <p class="secondary">선택하지 않은 상품은 창고에 보관돼요.</p>
+        </section>
+        <section class="panel shipping-method" aria-labelledby="shipping-method-title">
+          <div class="section-title">
+            <h2 id="shipping-method-title">받는 방법</h2>
+            <button type="button" class="outline small" data-action="undo-shipping" ${state.previousConfig ? "" : "disabled"}>변경 취소</button>
+          </div>
+          ${canSplit ? `<div class="shipping-options" role="group" aria-label="받는 방법">
+            ${renderShippingOption("together", "한 상자로 받기", togetherPlan, !isSplit)}
+            ${renderShippingOption("split", "나눠 받기", splitPlan, isSplit)}
+          </div>` : `<p class="secondary">${hasItems ? "선택한 상품을 한 상자로 보내요." : "상품을 선택하면 받는 방법이 표시돼요."}</p>`}
+          ${isSplit ? `<div class="box-editor">
+            <p class="secondary box-editor-hint"><span class="box-drag-grip" aria-hidden="true"></span>
+              <span class="box-drag-hint">상품을 끌어 옮길 상자에 놓으세요.</span>
+              <span class="box-touch-hint">이동 버튼을 눌러 상품을 다른 상자로 옮길 수 있어요.</span>
+            </p>
+            ${renderBoxGroup(plan.together, false)}
+            ${renderBoxGroup(plan.separate, true)}
+          </div>` : ""}
+        </section>
+      </div>
+      <aside class="panel summary">
+        <div class="summary-heading"><h2>도착 예정일과 배송비</h2><strong>${plan.boxes}상자</strong></div>
+        ${hasItems ? `${renderBoxes(plan, base, monthOffset)}${renderCost(plan)}
+          <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>`
+          : '<p class="estimate-empty">이번에 보낼 상품을 선택하면 예상 도착일과 배송비가 표시돼요.</p>'}
+        <div class="shipping-submit">
+          <div class="mobile-shipping-total">
+            <span>상품 ${plan.items.length}개 · ${plan.boxes}상자</span>
+            <strong>${hasItems ? `예상 ${money(plan.shippingFee)}` : "상품을 선택하세요"}</strong>
+          </div>
+          <button type="button" data-action="checkout" class="primary full" ${hasItems ? "" : "disabled"}>배송 확인</button>
         </div>
-        ${plan.items.length ? renderBoxes(plan, base, monthOffset) : '<p class="estimate-empty">발송할 상품을 선택하면 예상 도착일이 표시돼요.</p>'}
-        ${renderCost(plan)}
-        <div class="shipping-estimate-note">
-          <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
-          ${mascot("shipping", "shipping-mascot")}
-        </div>
-        <button type="button" data-action="checkout" class="primary full" ${plan.items.length && state.method ? "" : "disabled"}>신청 내용 확인</button>
       </aside>
     </div>
     <p id="shipping-status" class="sr-only" role="status"></p>
@@ -649,11 +947,9 @@ function renderShipping({ monthOffset } = {}) {
 
 function renderCheckout() {
   const plan = currentPlan();
-  const itemTotal = plan.items.reduce((sum, item) => sum + item.price, 0);
   return `<section class="shell page checkout-page">
     ${action("shipping-screen", "배송 구성 수정", "back")}
-    ${heading("배송 신청 확인", "발송 구성을 확인하세요.")}
-    ${renderProgress(plan, true)}
+    ${heading("", "배송 확인")}
     <div class="shipping-layout">
       <section class="checkout-main">
         <section class="panel"><h2>발송 상품</h2><div class="shipping-items">
@@ -662,11 +958,10 @@ function renderCheckout() {
         <section class="panel"><div class="section-title"><h2>국제 배송</h2><strong>${plan.boxes}상자</strong></div>${renderBoxes(plan)}</section>
       </section>
       <aside class="panel summary">
-        <h2>2차 결제 · 배송료</h2>
-        <p class="secondary">상품 금액 ${money(itemTotal)}은 상품 결제 단계의 참고 금액입니다.</p>
+        <h2>국제 배송비 결제</h2>
         ${renderCost(plan)}
         <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
-        ${action("complete", "배송 신청 확정", "primary full")}
+        ${action("complete", "배송비 결제하고 신청", "primary full")}
       </aside>
     </div>
   </section>`;
@@ -679,7 +974,7 @@ function renderComplete(isInquiry) {
       <h1 tabindex="-1">${isInquiry ? "문의 완료" : "배송 신청 완료"}</h1>
       <div class="actions">
         ${isInquiry ? action("product-screen", "상품으로 돌아가기", "outline") : ""}
-        ${action(isInquiry ? "back-to-products" : "delivery-screen", isInquiry ? "상품 목록으로 돌아가기" : "배송현황 보기", "primary")}
+        ${action(isInquiry ? "back-to-products" : "delivery-screen", isInquiry ? "상품 목록으로 돌아가기" : "내 주문 보기", "primary")}
       </div>
     </div>
   </section>`;
@@ -687,6 +982,7 @@ function renderComplete(isInquiry) {
 
 const views = {
   home: renderHome,
+  catalog: renderCatalog,
   search: renderSearch,
   guide: renderGuide,
   login: renderLogin,
@@ -694,6 +990,7 @@ const views = {
   cart: renderCart,
   product: renderProduct,
   purchase: renderPurchase,
+  purchased: renderPurchaseConfirmed,
   delivery: renderDeliveryStatus,
   inquiry: renderInquiry,
   review: renderInquiry,
@@ -705,17 +1002,24 @@ const views = {
 
 function render(update = {}) {
   const { focusTitle = false, restore } = update;
-  const payment = ["shipping", "checkout"].includes(state.screen);
+  const navActions = {
+    home: "home-screen", catalog: "catalog-screen", guide: "guide-screen",
+    login: "login-screen", saved: "saved-screen", cart: "cart-screen",
+    delivery: "delivery-screen", shipping: "delivery-screen", checkout: "delivery-screen",
+    complete: "delivery-screen", purchased: "delivery-screen",
+  };
   const productViews = ["product", "purchase", "inquiry", "review", "sent"];
-  const navView = productViews.includes(state.screen) ? state.productSource : state.screen;
-  const navActions = { home: "home-screen", guide: "guide-screen", login: "login-screen", saved: "saved-screen",
-    cart: "cart-screen", delivery: "delivery-screen", search: state.meaning === allPouches.id ? "all-pouches" : "browse-category" };
-  const activeNav = payment ? "cart-screen" : navActions[navView];
+  const navView = state.screen === "purchase" ? state.firstPaymentSource
+    : productViews.includes(state.screen) ? state.productSource : state.screen;
   document.querySelector("#account-label").textContent = state.signedIn ? "내 계정" : "로그인";
+  document.body.dataset.view = state.screen;
   updateCartCount();
-  document.querySelectorAll("nav [data-action]").forEach(button => {
-    const active = button.dataset.action === activeNav &&
-      (activeNav !== "browse-category" || button.dataset.value === state.meaning);
+  document.querySelectorAll(".topbar nav [data-action]").forEach(button => {
+    const { action: name, value } = button.dataset;
+    const active = name === navActions[navView] ||
+      (navView === "search" && (state.listingView === "new"
+        ? name === "browse-listings" && value === "new"
+        : name === "catalog-screen"));
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
@@ -723,7 +1027,7 @@ function render(update = {}) {
   screen.innerHTML = views[state.screen](update);
   if (focusTitle) {
     window.scrollTo(0, 0);
-    screen.querySelector("h1").focus({ preventScroll: true });
+    (screen.querySelector("h1") ?? screen).focus({ preventScroll: true });
   } else if (restore) {
     screen.querySelector(restore)?.focus({ preventScroll: true });
   }
@@ -816,77 +1120,142 @@ function countFee(node, from, to) {
   frame(start);
 }
 
-function refreshShipping(restore) {
-  const cards = layoutPositions("[data-item]", "item");
+function refreshShipping(restore, { showEarliest = false } = {}) {
+  const cards = layoutPositions(".box-editor-items [data-item]", "item");
   const ranges = layoutPositions("[data-range]", "range");
-  const oldFee = Number(screen.querySelector(".costs dd").textContent.replace(/\D/g, ""));
-  const oldStage = screen.querySelector('[aria-current="step"]').textContent;
+  const oldFee = Number(screen.querySelector("[data-shipping-fee-yen]")?.dataset.shippingFeeYen ?? 0);
   const calendar = screen.querySelector(".delivery-calendar");
   const plan = currentPlan();
-  let monthOffset = calendar ? Number(calendar.dataset.month) : undefined;
-  if (calendar && plan.items.length) {
+  let monthOffset = calendar && !showEarliest ? Number(calendar.dataset.month) : undefined;
+  if (monthOffset !== undefined && plan.items.length) {
     const base = new Date();
-    const focusedId = screen.querySelector(restore)?.dataset.value;
-    const first = plan.separate.find(item => item.id === focusedId) ??
-      (plan.together.some(item => item.id === focusedId) ? null : plan.separate[0]);
-    const days = first ? arrivalWindow("separate", [first]) : arrivalWindow("together", plan.together);
     const monthOf = day => {
       const date = deliveryDate(base, day);
       return (date.getFullYear() - base.getFullYear()) * 12 + date.getMonth() - base.getMonth();
     };
-    if (monthOffset < monthOf(days[0]) || monthOffset > monthOf(days[1])) monthOffset = monthOf(days[0]);
+    const windows = plan.separate.map(item => arrivalWindow("separate", [item]));
+    if (plan.together.length) windows.push(arrivalWindow("together", plan.together));
+    if (!windows.some(([first, last]) => monthOffset >= monthOf(first) && monthOffset <= monthOf(last))) {
+      monthOffset = undefined;
+    }
   }
-  render({ restore, monthOffset });
+  saveOrders();
+  render({ monthOffset });
+  (screen.querySelector(restore) ?? screen.querySelector("#shipping-selection-title"))?.focus({ preventScroll: true });
   if (!reducedMotion.matches) {
-    screen.querySelectorAll("[data-item]").forEach(node => glide(node, cards.get(node.dataset.item)));
+    screen.querySelectorAll(".box-editor-items [data-item]").forEach(node => glide(node, cards.get(node.dataset.item)));
     screen.querySelectorAll("[data-range]").forEach(node => {
       glide(node, ranges.get(node.dataset.range) ?? ranges.values().next().value);
     });
     const reveal = [{ opacity: .45, translate: "0 7px" }, { opacity: 1, translate: "0 0" }];
-    screen.querySelectorAll(".summary-count, .calendar-days, .box-list li, .estimate-empty, .costs").forEach((node, i) =>
+    screen.querySelectorAll(".calendar-days, .box-list li, .estimate-empty, .costs").forEach((node, i) =>
       node.animate(reveal, { duration: 280, delay: Math.min(i, 6) * 30, fill: "backwards", easing: "ease-out" }));
-    if (oldStage !== screen.querySelector('[aria-current="step"]').textContent) {
-      screen.querySelector(".split-step").animate(reveal, 320);
-    }
-    countFee(screen.querySelector(".costs dd"), oldFee, plan.shippingFee);
+    const feeNode = screen.querySelector("[data-shipping-fee-yen]");
+    if (feeNode) countFee(feeNode, oldFee, plan.shippingFee);
   }
   document.querySelector("#shipping-status").textContent = `상품 ${plan.items.length}개, ${plan.boxes}상자, 예상 국제 배송료 ${money(plan.shippingFee)}`;
 }
 
 function rememberShipping() {
-  state.previousConfig = { included: new Set(state.included), separate: new Set(state.separate), method: state.method };
+  state.previousConfig = { included: new Set(state.included), separate: new Set(state.separate) };
 }
 
 function moveItem(id, intoSeparate) {
-  if (!shippingItems().some(item => item.id === id)) return;
+  if (!state.included.has(id) || state.included.size < 2 || !state.separate.size) return;
   if (state.separate.has(id) === intoSeparate) return;
   rememberShipping();
-  state.included.add(id);
-  state.method = "custom";
   if (intoSeparate) state.separate.add(id);
   else state.separate.delete(id);
-  refreshShipping(`[data-action="move-item"][data-value="${id}"]`);
+  const focus = state.separate.size
+    ? `[data-action="move-item"][data-value="${id}"]`
+    : '[data-action="priority"][data-value="together"]';
+  refreshShipping(focus);
+}
+
+const normalizeQuery = value => value.normalize("NFKC").toLowerCase()
+  .replace(/[\s\p{Dash_Punctuation}·・]/gu, "");
+const listingTitles = { all: "전체 매물", new: "신규 매물" };
+
+function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null }) {
+  state.query = query;
+  state.submittedQuery = query;
+  state.matches = ids;
+  state.category = category;
+  state.meaning = meaning;
+  state.listingView = listingView;
+  state.sort = "recommended";
+  show("search");
+  const result = screen.querySelector(".meaning-panel, .results, .empty-search");
+  result?.classList.add("is-opening");
+  if (result) (result.querySelector("#results-title, .meaning-choice") ?? screen).focus({ preventScroll: true });
+}
+
+function browseCategory(category, query = category.label, meaning = "all") {
+  setSearchResults({ query, ids: category.types.flatMap(type => type.ids), category: category.id, meaning });
 }
 
 function searchProducts(value, meaning = null) {
   const query = value.trim();
   if (!query) return;
-  const keyword = query.toLowerCase().replace(/\s+/g, "");
-  const mini = /^(미니파우치|포치|ポーチ|minipouch)$/.test(keyword);
-  const drawstring = /^(조리개파우치|조임파우치|조임주머니|주머니|巾着|巾着ポーチ|drawstringpouch)$/.test(keyword);
-  const broad = broadPouchQuery.test(keyword);
-  const exactMeaning = meanings.find(item => item.id === (mini ? "mini" : drawstring ? "drawstring" : ""));
-  state.query = query;
-  state.submittedQuery = query;
-  state.matches = exactMeaning?.ids ?? (broad
-    ? Object.keys(products)
-    : Object.keys(products).filter(id => products[id][0].replace(/\s+/g, "").includes(keyword)));
-  state.meaning = meaning;
-  state.sort = "recommended";
-  show("search");
-  screen.querySelector(meaning ? ".results" : ".search-step").classList.add("is-opening");
-  if (meaning) screen.querySelector("#results-title").focus();
-  else screen.querySelector(".meaning-choice")?.focus({ preventScroll: true });
+  const key = normalizeQuery(query);
+  if (!key) {
+    setSearchResults({ query, ids: [] });
+    return;
+  }
+  const mini = /^(미니파우치|포치|ポーチ|minipouch)$/.test(key);
+  const drawstring = /^(조리개파우치|조임파우치|조임주머니|주머니|巾着|巾着ポーチ|drawstringpouch)$/.test(key);
+  if (broadPouchQuery.test(key) || mini || drawstring) {
+    const kind = meanings.find(type => type.id === (mini ? "mini" : drawstring ? "drawstring" : meaning));
+    setSearchResults({
+      query, ids: kind?.ids ?? pouchIds, category: "pouch",
+      meaning: kind?.id ?? meaning,
+    });
+    return;
+  }
+
+  const exact = aliases => aliases.some(alias => normalizeQuery(alias) === key);
+  const category = catalog.find(item => exact([item.label, ...item.aliases]));
+  if (category) {
+    browseCategory(category, query, null);
+    return;
+  }
+
+  const tokens = query.split(/\s+/).map(normalizeQuery).filter(Boolean);
+  const candidates = catalog.map(item => ({
+    item,
+    scope: [item.label, ...item.aliases].map(normalizeQuery),
+    type: item.types.findIndex(type => exact([type.label, type.japanese, ...type.aliases])),
+  }));
+  const typeMatches = candidates.filter(candidate => candidate.type >= 0);
+  if (typeMatches.length === 1) {
+    const [{ item, type }] = typeMatches;
+    browseCategory(item, query, String(type));
+    return;
+  }
+
+  const ids = candidates.flatMap(({ item, scope }) => item.types.flatMap(type => type.ids.filter(id => {
+    const [name, , , japanese, condition] = products[id];
+    const terms = [...scope, ...[name, japanese, condition, type.label, type.japanese, ...type.aliases].map(normalizeQuery)];
+    return terms.some(term => term.includes(key)) || tokens.every(token => terms.some(term => term.includes(token)));
+  })));
+  const legacyMatches = pouchIds.filter(id => normalizeQuery(products[id][0]).includes(key));
+  setSearchResults({ query, ids: [...new Set([...ids, ...legacyMatches])] });
+}
+
+function beginPurchase(ids, source) {
+  state.firstPaymentIds = ids.filter(id => !state.purchased.has(id));
+  if (!state.firstPaymentIds.length) return;
+  state.firstPaymentSource = source;
+  show("purchase");
+}
+
+function beginShipping() {
+  if (!state.warehouse.size) return;
+  const resume = state.paymentIds.length > 0;
+  state.paymentIds = [...state.warehouse];
+  if (!resume) state.included = new Set(state.paymentIds);
+  saveOrders();
+  show("shipping");
 }
 
 const footerContactTopics = {
@@ -898,14 +1267,14 @@ const footerContactTopics = {
 const footerDocuments = {
   faq: ["자주 묻는 질문", `
     <details open><summary>상품의 특정 부분을 어떻게 문의하나요?</summary><p>상품 상세 사진에서 궁금한 위치를 선택한 뒤 ‘이 부분에 대해 문의하기’를 누르세요.</p></details>
-    <details><summary>상품을 나눠서 받을 수 있나요?</summary><p>상자바구니에서 결제를 진행한 뒤 ‘준비된 상품 먼저 받기’를 선택하세요. 상자별 예상 도착일과 배송료를 확인할 수 있어요.</p></details>
-    <details><summary>신청한 배송은 어디에서 볼 수 있나요?</summary><p>상단의 ‘배송현황’에서 신청한 배송을 확인할 수 있어요.</p></details>`],
+    <details><summary>상품을 나눠서 받을 수 있나요?</summary><p>내 주문에서 배송 구성을 열고 ‘나눠 받기’를 선택하세요. 상자별 예상 도착일과 배송료를 확인할 수 있어요.</p></details>
+    <details><summary>신청한 배송은 어디에서 볼 수 있나요?</summary><p>상단의 ‘내 주문’에서 신청한 배송을 확인할 수 있어요.</p></details>`],
   notices: ["공지사항", `
     <article><h3>예상 도착일 표시 변경</h3><p>배송 예상 결과에서 상자별 도착 날짜 범위를 타임라인으로 확인할 수 있습니다.</p></article>
     <article><h3>고객센터 메뉴 추가</h3><p>자주 묻는 질문, 공지사항, 1:1 문의를 고객센터에서 확인할 수 있습니다.</p></article>`],
-  privacy: ["개인정보처리방침", `<p>최근 본 상품 목록은 이 브라우저에 저장됩니다. 고객센터 입력 내용은 서버에 전송되지 않습니다. 최근 본 상품 목록은 브라우저의 사이트 데이터를 삭제하면 지울 수 있습니다.</p>`],
+  privacy: ["개인정보처리방침", `<p>최근 본 상품, 장바구니와 시연 주문은 이 브라우저에 저장됩니다. 고객센터 입력 내용은 서버에 전송되지 않습니다. 최근 본 상품 목록은 브라우저의 사이트 데이터를 삭제하면 지울 수 있습니다.</p>`],
   terms: ["이용약관", `<p>상품 금액과 국제 배송료는 결제 단계에서 각각 확인할 수 있습니다. 배송 신청 전에 상자 구성과 예상 도착일을 확인해 주세요.</p>`],
-  disputes: ["분쟁 처리 절차", `<p>상품 또는 배송에 문제가 있다면 고객센터의 ‘1:1 문의’에 상황을 적어 주세요. 배송 구성과 도착 예정일은 배송현황에서 확인할 수 있습니다.</p>`],
+  disputes: ["분쟁 처리 절차", `<p>상품 또는 배송에 문제가 있다면 고객센터의 ‘1:1 문의’에 상황을 적어 주세요. 배송 구성과 도착 예정일은 내 주문에서 확인할 수 있습니다.</p>`],
   youth: ["청소년 보호 안내", `<p>문의 내용에 이름, 연락처, 주소 등 개인정보를 입력하지 마세요.</p>`],
 };
 
@@ -939,19 +1308,23 @@ const handlers = {
   },
   "search-screen": () => {
     state.query = state.submittedQuery;
-    show(state.submittedQuery ? "search" : "home");
+    show(state.submittedQuery || state.listingView ? "search" : "home");
     (screen.querySelector(".large-search input") ?? queryInput).focus();
   },
   "guide-screen": () => show("guide"),
+  "catalog-screen": () => { state.query = ""; show("catalog"); },
   "footer-dialog": (_, button) => openFooterDialog(button.dataset.value),
   "login-screen": () => show("login"),
   "saved-screen": () => show("saved"),
   "cart-screen": () => show("cart"),
   "card-cart": (_, button) => {
     const id = button.dataset.value;
+    if (state.purchased.has(id)) return;
     const adding = !state.cart.has(id);
     if (adding) state.cart.add(id);
     else state.cart.delete(id);
+    state.cartExcluded.delete(id);
+    saveOrders();
     cartFlights.get(id)?.cancel();
     screen.querySelectorAll(`[data-action="card-cart"][data-value="${id}"]`).forEach(control => {
       control.dataset.added = String(adding);
@@ -966,39 +1339,53 @@ const handlers = {
     render({ restore: '[data-action="toggle-login"]' });
   },
   "add-cart": () => {
+    if (state.purchased.has(state.productId)) return;
     state.cart.add(state.productId);
+    saveOrders();
     render({ restore: '.purchase-panel [data-action="cart-screen"]' });
     screen.querySelector('.purchase-panel [data-action="cart-screen"]').classList.add("cart-added");
   },
   "remove-cart": (_, button) => {
     state.cart.delete(button.dataset.value);
-    render({ restore: state.cart.size ? '[data-action="remove-cart"]' : '[data-action="search-screen"]' });
+    state.cartExcluded.delete(button.dataset.value);
+    saveOrders();
+    render({ restore: state.cart.size ? '[data-action="remove-cart"]' : '[data-action="home-screen"]' });
+  },
+  "select-cart": (_, button) => {
+    const id = button.dataset.value;
+    if (state.cartExcluded.has(id)) state.cartExcluded.delete(id);
+    else state.cartExcluded.add(id);
+    saveOrders();
+    render({ restore: `[data-action="select-cart"][data-value="${id}"]` });
   },
   "pay-cart": () => {
-    if (state.screen !== "cart" || !state.cart.size) return;
-    state.paymentIds = [...state.cart];
-    state.previousConfig = null;
-    state.included.clear();
-    state.method = null;
-    state.separate.clear();
-    show("shipping");
+    if (state.screen === "cart") beginPurchase(selectedCartIds(), "cart");
   },
   "quick-search": (_, button) => searchProducts(button.dataset.value),
-  "all-pouches": () => searchProducts("파우치", allPouches.id),
-  "browse-category": (_, button) => searchProducts("파우치", button.dataset.value),
+  "all-pouches": () => searchProducts("파우치", "all"),
+  "browse-category": (_, button) => {
+    const category = catalog.find(item => item.id === button.dataset.value);
+    if (category) browseCategory(category);
+  },
+  "browse-listings": (_, button) => {
+    const listingView = button.dataset.value;
+    const ids = listingView === "new" ? Object.keys(extraListings).reverse() : catalogIds;
+    setSearchResults({ ids, listingView });
+  },
   "delivery-screen": () => show("delivery"),
   "back-to-products": () => {
     state.screen = state.productSource;
     if (state.screen === "search") state.query = state.submittedQuery;
     render();
     const list = state.productFromRecent ? screen.querySelector(".recent-products") : screen;
-    list?.querySelector(`[data-action="product"][data-value="${state.productId}"]`)?.focus();
+    list?.querySelector(`[data-action="product"][data-value="${state.productId}"]`)?.focus({ preventScroll: true });
+    window.scrollTo(0, state.productScroll);
   },
   "product-screen": () => show("product"),
   meaning: (_, button) => {
     state.meaning = button.dataset.value;
     render({ restore: `[data-action="meaning"][data-value="${state.meaning}"]` });
-    screen.querySelector(".results").classList.add("is-opening");
+    screen.querySelector(".search-step.results")?.classList.add("is-opening");
   },
   sort: (_, button) => {
     state.sort = button.dataset.value;
@@ -1009,16 +1396,17 @@ const handlers = {
     if (state.saved.has(id)) state.saved.delete(id);
     else state.saved.add(id);
     if (state.screen === "saved") {
-      render({ restore: state.saved.size ? '[data-action="save"]' : '[data-action="all-pouches"]' });
+      render({ restore: state.saved.size ? '[data-action="save"]' : '[data-action="home-screen"]' });
     } else {
       screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control =>
         control.setAttribute("aria-pressed", String(state.saved.has(id))));
-      if (!reducedMotion.matches) button.querySelector("svg").animate(
+      if (!reducedMotion.matches) button.querySelector(".save-glyph").animate(
         [{scale: ".85"}, {scale: "1.22"}, {scale: "1"}], {duration: 320, easing: "ease-out"});
     }
   },
   product: (_, button) => {
     state.productSource = state.screen;
+    state.productScroll = window.scrollY;
     state.productFromRecent = Boolean(button.closest(".recent-products"));
     state.productId = button.dataset.value;
     rememberProduct(state.productId);
@@ -1033,11 +1421,20 @@ const handlers = {
     show("inquiry");
   },
   send: () => show("sent"),
-  "purchase-screen": () => show("purchase"),
+  "purchase-screen": () => beginPurchase([state.productId], "product"),
   "request-purchase": () => {
-    state.cart.add(state.productId);
-    show("cart");
+    if (state.screen !== "purchase" || !state.firstPaymentIds.length) return;
+    for (const id of state.firstPaymentIds) {
+      state.cart.delete(id);
+      state.cartExcluded.delete(id);
+      state.purchased.add(id);
+      state.warehouse.add(id);
+    }
+    state.firstPaymentIds = [];
+    saveOrders();
+    show("purchased");
   },
+  "start-shipping": () => beginShipping(),
   "shipping-screen": () => { if (state.screen === "checkout") show("shipping"); },
   "locate-arrival": (_, button) => {
     const calendar = button.closest(".delivery-calendar");
@@ -1062,23 +1459,21 @@ const handlers = {
   },
   priority: (_, button) => {
     if (button.getAttribute("aria-pressed") === "true") return;
+    const items = currentPlan().items;
+    if (items.length < 2) return;
     rememberShipping();
-    const previous = currentPlan();
     const { value } = button.dataset;
-    state.separate.clear();
-    state.method = value;
-    if (value === "first") state.separate.add((previous.items[0] ?? shippingItems()[0]).id);
-    refreshShipping(`[data-action="priority"][data-value="${value}"]`);
+    state.separate = new Set(value === "split" ? [firstReadyItem(items).id] : []);
+    refreshShipping(`[data-action="priority"][data-value="${value}"]`, { showEarliest: true });
   },
   "select-item": (_, button) => {
-    rememberShipping();
     const id = button.dataset.value;
-    if (state.included.has(id)) state.included.delete(id);
-    else state.included.add(id);
-    if (state.method === "first") {
-      const available = shippingItems();
-      state.separate = new Set([(available.find(item => state.included.has(item.id)) ?? available[0]).id]);
-    }
+    rememberShipping();
+    if (state.included.has(id)) {
+      state.included.delete(id);
+      state.separate.delete(id);
+    } else state.included.add(id);
+    if (state.included.size < 2) state.separate.clear();
     refreshShipping(`[data-action="select-item"][data-value="${id}"]`);
   },
   "move-item": (_, button) => moveItem(button.dataset.value, !state.separate.has(button.dataset.value)),
@@ -1086,15 +1481,18 @@ const handlers = {
     if (!state.previousConfig) return;
     Object.assign(state, state.previousConfig);
     state.previousConfig = null;
-    refreshShipping('[data-action="priority"]');
+    refreshShipping('#shipping-selection-title');
   },
-  checkout: () => { if (state.screen === "shipping" && state.method && state.included.size) show("checkout"); },
+  checkout: () => { if (state.screen === "shipping" && state.included.size) show("checkout"); },
   complete: () => {
-    if (state.screen !== "checkout" || !state.paymentIds.length) return;
+    if (state.screen !== "checkout" || !state.included.size) return;
     state.deliveries.unshift({ ...currentPlan(), requestedAt: new Date() });
-    state.included.forEach(id => state.cart.delete(id));
+    state.included.forEach(id => state.warehouse.delete(id));
     state.paymentIds = [];
+    state.included.clear();
     state.separate.clear();
+    state.previousConfig = null;
+    saveOrders();
     show("complete");
   },
 };
@@ -1192,41 +1590,52 @@ screen.addEventListener("submit", event => {
   if (event.target.id === "inquiry" && state.question.trim()) show("review");
 });
 
+function clearBoxDrag() {
+  screen.querySelector(".is-dragging")?.classList.remove("is-dragging");
+  screen.querySelector(".drop-target")?.classList.remove("drop-target", "drag-over");
+}
+
 screen.addEventListener("dragstart", event => {
-  const item = event.target.closest("[data-item]");
+  const item = event.target.closest('.box-editor-items li[draggable="true"]');
   if (!item) return;
+  const source = item.closest("[data-zone]");
+  const destination = screen.querySelector(source.dataset.zone === "separate" ? '[data-zone="together"]' : '[data-zone="separate"]');
+  clearBoxDrag();
+  item.classList.add("is-dragging");
+  destination.classList.add("drop-target");
   event.dataTransfer.setData("text/plain", item.dataset.item);
   event.dataTransfer.effectAllowed = "move";
 });
 
 screen.addEventListener("dragover", event => {
-  const zone = event.target.closest("[data-zone]");
+  const zone = event.target.closest(".drop-target");
   if (!zone) return;
   event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
   zone.classList.add("drag-over");
 });
 
 screen.addEventListener("dragleave", event => {
-  const zone = event.target.closest("[data-zone]");
+  const zone = event.target.closest(".drop-target");
   if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove("drag-over");
 });
 
-screen.addEventListener("dragend", () => {
-  screen.querySelectorAll(".drag-over").forEach(zone => zone.classList.remove("drag-over"));
-});
+screen.addEventListener("dragend", clearBoxDrag);
 
 screen.addEventListener("drop", event => {
-  const zone = event.target.closest("[data-zone]");
+  const zone = event.target.closest(".drop-target");
   if (!zone) return;
   event.preventDefault();
-  zone.classList.remove("drag-over");
-  moveItem(event.dataTransfer.getData("text/plain"), zone.dataset.zone === "separate");
+  const id = event.dataTransfer.getData("text/plain");
+  clearBoxDrag();
+  moveItem(id, zone.dataset.zone === "separate");
 });
 
-if (new URLSearchParams(location.search).get("demo") === "shipping") {
-  state.cart = new Set(["monogram", "floral"]);
-  state.screen = "cart";
-  handlers["pay-cart"]();
+if (shippingDemo) {
+  state.warehouse = new Set(["monogram", "floral"]);
+  state.purchased = new Set(state.warehouse);
+  beginShipping();
 } else {
+  restoreOrders();
   render();
 }
