@@ -295,6 +295,9 @@ const cardPhoto = (image, alt) => `<span class="product-image listing-image">${p
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
 const action = (name, label, css = "", value = "") => `
   <button type="button" class="${css}" data-action="${name}" data-value="${value}">${label}</button>`;
+// Every screen goes back with the same round button on its title line.
+const backButton = (name, label) =>
+  action(name, `<span aria-hidden="true">${icon("back")}</span><span class="sr-only">${label}</span>`, "title-back");
 const heading = (eyebrow, title, note = "") => `
   <header class="page-heading">
     ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ""}
@@ -929,27 +932,33 @@ function renderMeanings(choices) {
       return `<button type="button" class="meaning-choice" data-action="meaning" data-value="${id}"
               aria-pressed="${selected}">
         <span><strong>${label}</strong>${japanese ? `<small lang="ja">${japanese}</small>` : ""}</span>
-        <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => photo(products[id][2], "")).join("")}</span>
+        <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => `<span class="meaning-shot">${photo(products[id][2], "")}</span>`).join("")}</span>
         <span class="meaning-mark" aria-hidden="true">${icon(selected ? "check" : "forward")}</span>
       </button>`;
     }).join("")}
   </section>`;
 }
 
+// Demo numbers: a fixed count per product, plus one when this visitor saves it.
+const savedCount = id => 3 + [...id].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 181, 7) + Number(state.saved.has(id));
+
+function renderSave(id, css = "") {
+  return `<button type="button" class="save${css}" data-action="save" data-value="${id}" aria-pressed="${state.saved.has(id)}" aria-label="${products[id][0]} 찜, ${savedCount(id)}명" ${!css && state.purchased.has(id) && !state.saved.has(id) ? "disabled" : ""}><span class="save-glyph" aria-hidden="true">
+      <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
+      <svg class="heart-icon"><use href="#heart-icon"/></svg></span><span class="save-count" aria-hidden="true">${savedCount(id)}</span>${css ? '<span aria-hidden="true">명이 찜</span>' : ""}</button>`;
+}
+
 function renderProductCard(id, { featured = false } = {}) {
   const [name, price, image] = products[id];
-  const saved = state.saved.has(id);
   const inCart = state.cart.has(id);
   const purchased = state.purchased.has(id);
-  const caption = `메루카리 · ${purchased ? "구매 완료" : pouchIds.includes(id) ? "시연 매물" : "즉시구매"}`;
-  return `<article class="product-card${featured ? " discovery-card" : ""}">
-    <button type="button" class="product-link" data-action="product" data-value="${id}">
-      ${cardPhoto(image, "")}
+  const caption = purchased ? "메루카리" : `메루카리 · ${pouchIds.includes(id) ? "시연 매물" : "즉시구매"}`;
+  return `<article class="product-card${featured ? " discovery-card" : ""}${purchased ? " is-sold" : ""}">
+    <button type="button" class="product-link" data-action="product" data-value="${id}" ${purchased ? "disabled" : ""}>
+      ${cardPhoto(image, "")}${purchased ? `<span class="sold-badge"><b>구매 완료</b></span>` : ""}
       <span class="product-copy"><strong>${name}</strong><span class="price">약 ${money(price)}</span><small>${caption}</small></span>
     </button>
-    <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜"><span class="save-glyph" aria-hidden="true">
-      <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
-      <svg class="heart-icon"><use href="#heart-icon"/></svg></span></button>
+    ${renderSave(id)}
     ${purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
       <span class="cart-glyph" aria-hidden="true">${cartBagIcon}</span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
     </button>`}
@@ -1696,15 +1705,16 @@ function renderProduct() {
   const purchased = state.purchased.has(state.productId);
   const inCart = state.cart.has(state.productId);
   const point = state.point ?? { x: 50, y: 50 };
-  const backLabel = { home: "← 발견으로 돌아가기", catalog: "← 전체 카테고리로 돌아가기", search: "← 검색 결과로 돌아가기", cart: "← 장바구니로 돌아가기", saved: "← 찜한 상품으로 돌아가기" };
-  const fromHome = state.productSource === "home";
+  const backLabel = { home: "발견으로 돌아가기", catalog: "전체 카테고리로 돌아가기", search: "검색 결과로 돌아가기", cart: "장바구니로 돌아가기", saved: "찜한 상품으로 돌아가기" };
   return `<section class="shell page product-page">
-    ${action("back-to-products", backLabel[state.productSource], fromHome ? "back" : "back back-to-results")}
-    <header class="page-heading">
-      ${mercariLogo}
-      <h1 tabindex="-1">${name}</h1>
-      ${japanese ? `<p class="secondary" lang="ja">${japanese}</p>` : ""}
-    </header>
+    <div class="title-row">
+      ${backButton("back-to-products", backLabel[state.productSource])}
+      <header class="page-heading">
+        ${mercariLogo}
+        <h1 tabindex="-1">${name}</h1>
+        ${japanese ? `<p class="secondary" lang="ja">${japanese}</p>` : ""}
+      </header>
+    </div>
     <div class="detail-layout">
       <section>
         <div class="product-photo" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
@@ -1729,6 +1739,7 @@ function renderProduct() {
       <aside class="panel purchase-panel">
         <p class="eyebrow">상품 가격</p>
         <strong class="large-price">약 ${money(price)}</strong>
+        ${renderSave(state.productId, " save-inline")}
         <p class="secondary exchange-note"><span>${pouchIds.includes(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
         ${pouchIds.includes(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
         ${comparedId() ? `<button type="button" class="compare-teaser" data-action="show-compare">
@@ -1774,8 +1785,10 @@ function renderPurchase() {
   const fee = purchaseFee * ids.length;
   const fromCart = state.firstPaymentSource === "cart";
   return `<section class="shell page order-page">
-    ${action(fromCart ? "cart-screen" : "product-screen", fromCart ? "← 장바구니로 돌아가기" : "← 상품 상세로 돌아가기", "back")}
-    ${heading("", "구매 확인", "Buyee가 상품을 대신 구매해 일본 창고에서 받아요. 국제 배송비는 창고 입고 후 결제해요.")}
+    <div class="title-row">
+      ${backButton(fromCart ? "cart-screen" : "product-screen", fromCart ? "장바구니로 돌아가기" : "상품 상세로 돌아가기")}
+      ${heading("", "구매 확인", "Buyee가 상품을 대신 구매해 일본 창고에서 받아요. 국제 배송비는 창고 입고 후 결제해요.")}
+    </div>
     <div class="detail-layout">
       <section class="panel"><h2>구매 상품</h2>${renderPurchaseItems(ids)}</section>
       <aside class="panel summary">
@@ -1811,7 +1824,10 @@ function renderInquiry() {
   const [name, , image] = products[state.productId];
   const reviewing = state.screen === "review";
   return `<section class="shell page inquiry-page ${reviewing ? "is-review" : ""}">
-    ${heading(reviewing ? "전송 전 확인" : "상품 문의", reviewing ? "문의 내용을 확인해 주세요." : "문의 작성", name)}
+    <div class="title-row">
+      ${backButton(reviewing ? "inquiry" : "product-screen", reviewing ? "문의 작성으로 돌아가기" : "상품 상세로 돌아가기")}
+      ${heading(reviewing ? "전송 전 확인" : "상품 문의", reviewing ? "문의 내용을 확인해 주세요." : "문의 작성", name)}
+    </div>
     <div class="detail-layout">
       <section class="panel attachment">
         <div class="section-title"><h2>첨부 사진</h2>${action("product-screen", "위치 다시 고르기", "text-button")}</div>
@@ -2064,7 +2080,7 @@ function renderShipping({ monthOffset } = {}) {
     `<button type="button" data-action="priority" data-value="${value}" aria-pressed="${selected}">${label}</button>`;
   return `<section class="shell page shipping-page">
     <div class="title-row">
-      ${action("delivery-screen", `<span aria-hidden="true">${icon("back")}</span><span class="sr-only">내 주문으로 돌아가기</span>`, "title-back")}
+      ${backButton("delivery-screen", "내 주문으로 돌아가기")}
       ${heading("", "배송 구성", canSplit ? "먼저 받고 싶은 상품을 옆 상자로 끌어다 놓으세요." : "")}
     </div>
     <section class="pack" aria-labelledby="shipping-selection-title">
@@ -2132,7 +2148,7 @@ function renderCheckout() {
   const plan = currentPlan();
   return `<section class="shell page checkout-page">
     <div class="title-row">
-      ${action("shipping-screen", `<span aria-hidden="true">${icon("back")}</span><span class="sr-only">배송 구성 수정</span>`, "title-back")}
+      ${backButton("shipping-screen", "배송 구성 수정")}
       ${heading("", "배송 확인")}
     </div>
     <div class="shipping-layout">
@@ -2189,8 +2205,9 @@ const topbar = document.querySelector(".topbar");
 const navTabs = document.querySelector(".nav-tabs");
 const navPill = navTabs.querySelector(".nav-pill");
 
-// The pill follows the pointer or keyboard focus, then returns to the current page.
-function movePill(target = navTabs.querySelector("[aria-current]")) {
+// The pill follows the pointer or keyboard focus, then returns to the open menu or the current page.
+function movePill(target = navTabs.querySelector(document.querySelector("#category-menu:popover-open")
+  ? "[popovertarget=category-menu]" : "[aria-current]")) {
   navTabs.querySelectorAll("button").forEach(button => button.classList.toggle("is-pilled", button === target));
   navPill.style.opacity = target ? "1" : "0";
   if (!target) return;
@@ -2244,7 +2261,7 @@ const flowImages = () => [...screen.querySelectorAll("img")].filter(image =>
 function snapshotPhotos() {
   const photos = new Map();
   for (const image of flowImages()) {
-    const rect = image.getBoundingClientRect();
+    const rect = (image.closest(".product-image") ?? image).getBoundingClientRect();
     const visible = rect.width > 24 && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
     const src = image.getAttribute("src");
     if (visible && !photos.has(src)) {
@@ -2269,12 +2286,21 @@ function flyPhotos(photos) {
       flight.className = "flow-flight";
       flight.alt = "";
       flight.style.visibility = "";
+      // Crop the copy exactly like the photo it lands on, so nothing changes on arrival.
+      const look = getComputedStyle(image);
+      flight.style.objectViewBox = look.objectViewBox;
       document.body.append(flight);
       const frame = (rect, borderRadius) => ({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius });
       const radius = getComputedStyle(image.closest(".photo-frame, .product-image") ?? image).borderRadius;
-      flight.animate([frame(source.rect, source.radius), frame(target, radius)],
-        { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" })
-        .finished.catch(() => {}).then(() => { flight.remove(); image.style.visibility = ""; });
+      // The shadow settles with the movement instead of switching off at the end.
+      flight.animate([
+        { ...frame(source.rect, source.radius), boxShadow: "0 18px 40px #0000002b" },
+        { ...frame(target, radius), boxShadow: "0 0 0 #00000000" },
+      ], { duration: 460, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" })
+        .finished.catch(() => {}).then(() => {
+          image.style.visibility = "";
+          requestAnimationFrame(() => requestAnimationFrame(() => flight.remove()));
+        });
     });
   }
   return flights;
@@ -2929,8 +2955,14 @@ const handlers = {
     if (state.screen === "saved") {
       render({ restore: state.saved.size ? '[data-action="save"]' : '[data-action="home-screen"]' });
     } else {
-      screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control =>
-        control.setAttribute("aria-pressed", String(state.saved.has(id))));
+      screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control => {
+        control.setAttribute("aria-pressed", String(state.saved.has(id)));
+        control.setAttribute("aria-label", `${products[id][0]} 찜, ${savedCount(id)}명`);
+        const count = control.querySelector(".save-count");
+        count.textContent = savedCount(id);
+        // The number rolls the way it changed.
+        if (!reducedMotion.matches) count.animate([{ translate: state.saved.has(id) ? "0 8px" : "0 -8px", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 260, easing: "ease-out" });
+      });
       if (reducedMotion.matches) return;
       const glyph = button.querySelector(".save-glyph");
       if (!state.saved.has(id)) {
@@ -3232,6 +3264,38 @@ screen.addEventListener("input", event => {
   if (input.getAttribute("aria-invalid") === "true" && !authProblem(input, form)) showAuthProblem(input, "");
 });
 
+// Pointing at a sample photo shows it large, beside the pointer's row.
+function hidePeek() {
+  document.querySelector(".photo-peek")?.remove();
+}
+
+screen.addEventListener("pointerover", event => {
+  const shot = event.target.closest(".meaning-shot");
+  if (!shot || event.pointerType !== "mouse" || document.querySelector(".photo-peek")?.shot === shot) return;
+  hidePeek();
+  const from = shot.getBoundingClientRect();
+  const size = Math.min(360, innerHeight - 100, innerWidth - 32);
+  const image = shot.querySelector("img");
+  // The preview takes the photo's own shape, so there are no empty bands.
+  const ratio = image.naturalWidth / image.naturalHeight || 1;
+  const width = ratio < 1 ? size * ratio : size, height = ratio < 1 ? size : size / ratio;
+  const peek = document.createElement("div");
+  peek.className = "photo-peek";
+  peek.setAttribute("aria-hidden", "true");
+  peek.shot = shot;
+  peek.append(image.cloneNode());
+  const left = from.left - width - 14 >= 8 ? from.left - width - 14 : Math.min(from.right + 14, innerWidth - width - 8);
+  const top = Math.max(84, Math.min(innerHeight - height - 8, from.top + from.height / 2 - height / 2));
+  peek.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;box-sizing:content-box`;
+  document.body.append(peek);
+});
+screen.addEventListener("pointerout", event => {
+  const shot = event.target.closest(".meaning-shot");
+  if (shot && !shot.contains(event.relatedTarget)) hidePeek();
+});
+addEventListener("scroll", hidePeek, { passive: true });
+addEventListener("click", hidePeek);
+
 // Puts an item in the shared box or its own box.
 function placeItem(id, zone) {
   moveItem(id, zone === "separate");
@@ -3310,6 +3374,8 @@ function previewCategory(id) {
   }).join("");
 }
 
+categoryMenu.addEventListener("toggle", () => movePill());
+
 for (const type of ["pointerover", "focusin"]) {
   categoryMenu.addEventListener(type, event => {
     const tab = event.target.closest(".menu-tabs button");
@@ -3330,12 +3396,10 @@ for (const menu of document.querySelectorAll(".dropdown")) {
           <span>${photo(image, "")}</span><span>${label}</span></button>`;
       }).join("");
       previewCategory(popularCategoryIds[0]);
-      // Line up with the search box on screen; without one, sit centred at the same size.
-      const search = screen.querySelector('form[role="search"]')?.getBoundingClientRect();
-      const size = Math.min(width - 24, Math.max(440, search?.width ?? 624));
-      const middle = search ? search.left + search.width / 2 : width / 2;
+      // Drop straight down from the button that opened it, staying inside the window.
+      const size = Math.min(width - 24, 624);
       menu.style.width = `${size}px`;
-      menu.style.left = `${Math.max(12, Math.min(middle - size / 2, width - size - 12))}px`;
+      menu.style.left = `${Math.max(12, Math.min(anchor.left, width - size - 12))}px`;
       menu.style.top = `${document.querySelector(".topbar").getBoundingClientRect().bottom + 8}px`;
     } else {
       menu.style.top = `${anchor.bottom + 10}px`;
