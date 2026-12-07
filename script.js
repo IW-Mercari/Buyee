@@ -151,6 +151,8 @@ const state = {
   cart: new Set(),
   cartExcluded: new Set(),
   signedIn: false,
+  account: null,
+  authMode: "login",
   recent: readRecentProducts(),
   productId: null,
   productSource: "home",
@@ -619,12 +621,79 @@ function renderGuide() {
   </section>`;
 }
 
-function renderLogin() {
-  return `<section class="shell page account-page">
-    ${heading("", state.signedIn ? "내 계정" : "로그인")}
-    <div class="panel account-panel">
-      ${action("toggle-login", state.signedIn ? "로그아웃" : "로그인", "primary")}
+// Demo accounts live only in memory. Passwords are checked on screen and never stored or sent.
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const passwordRules = [
+  ["length", "8자 이상", value => value.length >= 8],
+  ["letter", "영문", value => /[a-z]/i.test(value)],
+  ["number", "숫자", value => /\d/.test(value)],
+];
+
+// Returns what is wrong with a field, or an empty string.
+function authProblem(input, form) {
+  const signup = form.dataset.mode === "signup";
+  const value = input.value.trim();
+  if (input.name === "name") return value ? "" : "이름을 입력해 주세요.";
+  if (input.name === "email") return emailPattern.test(value) ? "" : "이메일 형식을 확인해 주세요.";
+  if (input.name === "password") {
+    if (!signup) return input.value ? "" : "비밀번호를 입력해 주세요.";
+    return passwordRules.every(([, , test]) => test(input.value)) ? "" : "아래 조건을 모두 채워 주세요.";
+  }
+  if (input.name === "confirm") return input.value && input.value === form.elements.password.value ? "" : "비밀번호가 서로 달라요.";
+  return input.checked ? "" : "약관에 동의해 주세요.";
+}
+
+function showAuthProblem(input, message) {
+  input.setAttribute("aria-invalid", String(Boolean(message)));
+  input.closest(".field").querySelector(".field-error").textContent = message;
+}
+
+function authField(name, label, type, autocomplete) {
+  const secret = type === "password";
+  return `<div class="field">
+    <label for="auth-${name}">${label}</label>
+    <div class="field-box">
+      <input id="auth-${name}" name="${name}" type="${type}" autocomplete="${autocomplete}" aria-describedby="auth-${name}-error">
+      ${secret ? `<button type="button" class="field-peek" data-action="auth-peek" aria-pressed="false" aria-label="${label} 보기">보기</button>` : ""}
     </div>
+    <p id="auth-${name}-error" class="field-error" role="alert"></p>
+  </div>`;
+}
+
+function renderAccount() {
+  const { name, email } = state.account;
+  const row = (target, label, count) => `<li>${action(target, `<span>${label}</span><b>${count}</b>${icon("next")}`, "account-row")}</li>`;
+  return `<section class="shell page account-page">
+    ${heading("", `${escaped(name)}님`, escaped(email))}
+    <ul class="account-menu">
+      ${row("delivery-screen", "내 주문", state.warehouse.size + state.deliveries.length)}
+      ${row("saved-screen", "찜한 상품", state.saved.size)}
+      ${row("cart-screen", "장바구니", state.cart.size)}
+    </ul>
+    ${action("toggle-login", "로그아웃", "outline full")}
+  </section>`;
+}
+
+function renderLogin() {
+  if (state.signedIn) return renderAccount();
+  const signup = state.authMode === "signup";
+  const tab = (value, label) => `<button type="button" data-action="auth-mode" data-value="${value}" aria-pressed="${(value === "signup") === signup}">${label}</button>`;
+  // Fields used only for signing up fold open, so what was already typed stays.
+  const extra = content => `<div class="auth-extra" ${signup ? "" : "inert"}><div>${content}</div></div>`;
+  return `<section class="shell page account-page">
+    ${heading("", signup ? "회원가입" : "로그인")}
+    <div class="auth-tabs" role="group" aria-label="계정" data-mode="${state.authMode}">${tab("login", "로그인")}${tab("signup", "회원가입")}</div>
+    <form id="auth" data-mode="${state.authMode}" novalidate>
+      ${extra(authField("name", "이름", "text", "name"))}
+      ${authField("email", "이메일", "email", "email")}
+      ${authField("password", "비밀번호", "password", signup ? "new-password" : "current-password")}
+      ${extra(`<ul class="auth-rules">${passwordRules.map(([id, label]) => `<li data-rule="${id}">${icon("check")}${label}</li>`).join("")}</ul>
+        ${authField("confirm", "비밀번호 확인", "password", "new-password")}
+        <div class="field"><label class="auth-agree"><input type="checkbox" name="agree" aria-describedby="auth-agree-error"> 이용약관과 개인정보 처리에 동의해요</label>
+          <p id="auth-agree-error" class="field-error" role="alert"></p></div>`)}
+      <button type="submit" class="primary full">${signup ? "가입하기" : "로그인"}</button>
+      <p class="auth-note">시연용 화면이에요. 비밀번호는 저장하거나 보내지 않아요.</p>
+    </form>
   </section>`;
 }
 
@@ -1576,8 +1645,7 @@ function renderProduct() {
     </header>
     <div class="detail-layout">
       <section>
-        <p class="photo-hint">궁금한 부분을 눌러 문의하세요.</p>
-        <div class="product-photo" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
+        <div class="product-photo${image.startsWith("pouch-") ? " is-framed" : ""}" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
              style="--point-x:${point.x}%;--point-y:${point.y}%">
           <div class="photo-frame">
             <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
@@ -1593,6 +1661,7 @@ function renderProduct() {
             <button type="button" class="ask-write" data-action="inquiry" style="--i:3">직접 쓰기</button>
           </div>
         </div>
+        <p class="photo-hint">궁금한 부분을 눌러 문의하세요.</p>
         <p id="photo-keys" class="sr-only">Enter로 가운데 지점을 선택하고 방향키로 표시점을 옮길 수 있습니다.</p>
       </section>
       <aside class="panel purchase-panel">
@@ -2658,8 +2727,17 @@ const handlers = {
     if (adding) flyToCart(button, id, button.closest(".product-card").querySelector(".product-image img"));
   },
   "toggle-login": () => {
-    state.signedIn = !state.signedIn;
-    render({ restore: '[data-action="toggle-login"]' });
+    state.signedIn = false;
+    state.authMode = "login";
+    render({ focusTitle: true });
+  },
+  "auth-mode": (_, button) => setAuthMode(button.dataset.value),
+  "auth-peek": (_, button) => {
+    const input = button.previousElementSibling;
+    const reveal = input.type === "password";
+    input.type = reveal ? "text" : "password";
+    button.setAttribute("aria-pressed", String(reveal));
+    button.textContent = reveal ? "숨기기" : "보기";
   },
   "add-cart": (_, button) => {
     const id = state.productId;
@@ -3027,6 +3105,57 @@ screen.addEventListener("submit", event => {
   event.preventDefault();
   if (event.target.matches(".large-search")) searchProducts(event.target.elements.query.value);
   if (event.target.id === "inquiry" && state.question.trim()) show("review");
+  if (event.target.id === "auth") submitAuth(event.target);
+});
+
+// Switching tabs updates the form in place; nothing typed is lost.
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const signup = mode === "signup";
+  const form = screen.querySelector("#auth");
+  form.dataset.mode = mode;
+  screen.querySelector(".auth-tabs").dataset.mode = mode;
+  screen.querySelectorAll('[data-action="auth-mode"]').forEach(button =>
+    button.setAttribute("aria-pressed", String(button.dataset.value === mode)));
+  screen.querySelectorAll(".auth-extra").forEach(node => node.toggleAttribute("inert", !signup));
+  screen.querySelector(".account-page h1").textContent = signup ? "회원가입" : "로그인";
+  form.querySelector('[type="submit"]').textContent = signup ? "가입하기" : "로그인";
+  form.elements.password.autocomplete = signup ? "new-password" : "current-password";
+  [...form.elements].filter(element => element.name).forEach(input => showAuthProblem(input, ""));
+}
+
+function submitAuth(form) {
+  const signup = form.dataset.mode === "signup";
+  const names = signup ? ["name", "email", "password", "confirm", "agree"] : ["email", "password"];
+  let first = null;
+  for (const name of names) {
+    const input = form.elements[name];
+    const message = authProblem(input, form);
+    showAuthProblem(input, message);
+    if (message) first ??= input;
+  }
+  if (first) {
+    first.focus();
+    if (!reducedMotion.matches) first.closest(".field").animate(
+      [{ translate: "0" }, { translate: "-7px" }, { translate: "5px" }, { translate: "-3px" }, { translate: "0" }], { duration: 320 });
+    return;
+  }
+  const email = form.elements.email.value.trim();
+  const name = signup ? form.elements.name.value.trim() : state.account?.email === email ? state.account.name : email.split("@")[0];
+  state.account = { name, email };
+  state.signedIn = true;
+  render({ focusTitle: true });
+}
+
+screen.addEventListener("input", event => {
+  const form = event.target.closest("#auth");
+  if (!form) return;
+  const input = event.target;
+  if (input.name === "password") {
+    for (const [id, , test] of passwordRules) form.querySelector(`[data-rule="${id}"]`).classList.toggle("is-met", test(input.value));
+  }
+  // An error clears as soon as it is fixed.
+  if (input.getAttribute("aria-invalid") === "true" && !authProblem(input, form)) showAuthProblem(input, "");
 });
 
 // Puts an item in the shared box or its own box.

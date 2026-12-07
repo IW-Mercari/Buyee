@@ -617,7 +617,7 @@ main:has(.checkout-page), main:has(.complete-page) { background: var(--soft); }
 }
 
 /* Discovery layout from the desktop home frame. */
-.topbar, .discovery, body[data-view="home"] .site-footer { --shell: 1248px; }
+.topbar, .discovery { --shell: 1248px; }
 .topbar .header-inner { grid-template-columns: auto minmax(0, 518px) 1fr; gap: clamp(18px, 3.05vw, 44px); }
 .topbar .utility-nav { justify-self: end; gap: 10px; }
 .topbar .utility-nav button { color: #161616; font-size: .875rem; }
@@ -674,15 +674,6 @@ main:has(.checkout-page), main:has(.complete-page) { background: var(--soft); }
 }
 .discovery-card .cart-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.discovery-footer { display: none; }
-body[data-view="home"] .site-footer { background: #f5f2ee; border-top: 0; }
-body[data-view="home"] :is(.footer-main, .footer-bottom) { display: none; }
-body[data-view="home"] .discovery-footer { display: flex; align-items: center; gap: 36px; min-height: 88px; flex-wrap: wrap; padding-block: 12px; }
-.discovery-footer nav { display: flex; flex-wrap: wrap; gap: 13px; }
-.discovery-footer button { padding: 0; border: 0; background: transparent; min-height: 36px; }
-.discovery-footer button:hover { color: var(--orange); }
-.discovery-footer nav button, .discovery-footer small { font-size: .83rem; color: var(--muted); }
-.discovery-footer small { margin-inline-start: auto; }
 .footer-wordmark { font-size: 1.35rem; font-weight: 820; letter-spacing: -.045em; }
 
 .catalog-page .category-grid { margin-block: 20px 30px; }
@@ -704,7 +695,6 @@ body[data-view="home"] .discovery-footer { display: flex; align-items: center; g
   .discovery { row-gap: 24px; }
   .category-grid, .product-grid.discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .category-image { width: min(100%, 92px); }
-  body[data-view="home"] .discovery-footer { column-gap: 14px; }
 }
 @media (max-width: 480px) {
   .topbar .header-inner { grid-template-columns: 1fr auto; gap: 6px 10px; }
@@ -1479,3 +1469,88 @@ main:has(.shipping-page) { background: #f7f6f3; }
   .order-dday { width: 46px; height: 46px; }
   .stock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* The photo starts level with the price box: the hint sits under it, and the white frame in the pouch files is cut off. */
+.product-page .photo-hint { margin: 10px 0 0; text-align: center; }
+.product-photo.is-framed img { object-view-box: inset(14px); }
+
+/* No tinted blocks: information sits on white and is separated by thin lines. */
+main:has(.shipping-page), main:has(.checkout-page), main:has(.complete-page) { background: #fff; }
+.inquiry-page .page-heading, .inquiry-page.is-review .page-heading { padding: 0 0 18px; border-bottom: 1px solid #e6e6e6; border-radius: 0; background: none; }
+.payment-breakdown { padding: 15px 0; border-block: 1px solid var(--line); border-radius: 0; background: none; }
+.question-copy { padding: 16px 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.order-note { padding: 10px 0 0; border-radius: 0; background: none; }
+.order-notice { padding: 0 0 12px; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.summary-heading { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.delivery-calendar { border-color: var(--line); background: #fff; }
+.compare { border-top: 1px solid #e6e6e6; border-radius: 0; background: #fff; }
+.site-footer { background: #fff; }
+.footer-cta { border: 1px solid var(--line); background: #fff; color: #161616; }
+.footer-cta:hover { border-color: #161616; background: #fff; }
+.shipping-page .parcel, .shipping-page .pack-bar { border: 1px solid #e6e3de; }
+.shopping-empty-icon { background: none; }
+
+/* Log in and sign up share one narrow column. */
+.account-page { max-width: 430px; }
+.account-page .page-heading { text-align: center; }
+.auth-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 26px; border-bottom: 1px solid #e6e6e6; }
+.auth-tabs::after { content: ""; position: absolute; bottom: -1px; left: 0; width: 50%; height: 2px; background: #161616; }
+.auth-tabs[data-mode="signup"]::after { translate: 100% 0; }
+.auth-tabs button { min-height: 46px; border: 0; background: none; color: #8a867f; font-weight: 700; }
+.auth-tabs button[aria-pressed="true"] { color: #161616; }
+.field { padding-bottom: 6px; }
+.field > label:not(.auth-agree) { display: block; margin-bottom: 6px; font-size: .82rem; font-weight: 700; }
+.field-box { display: flex; align-items: center; border: 1px solid #dcd9d3; border-radius: 12px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.field-box:focus-within { border-color: #161616; box-shadow: 0 0 0 1px #161616; }
+.field-box:has([aria-invalid="true"]) { border-color: #c4361f; box-shadow: none; }
+.field-box input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 0; border-radius: inherit; background: none; font: inherit; outline: none; }
+.field-peek { min-height: 44px; padding: 0 14px; border: 0; background: none; color: #6d6a64; font-size: .78rem; }
+.field-error { min-height: 20px; margin: 2px 0 0; color: #c4361f; font-size: .76rem; }
+.auth-extra { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.auth-extra > div { min-height: 0; overflow: hidden; padding-inline: 2px; margin-inline: -2px; }
+#auth[data-mode="signup"] .auth-extra { grid-template-rows: 1fr; opacity: 1; }
+.auth-rules { display: flex; gap: 14px; margin: 0 0 14px; padding: 0; list-style: none; color: #8a867f; font-size: .76rem; }
+.auth-rules li { display: flex; align-items: center; gap: 3px; transition: color .2s; }
+.auth-rules .glyph { width: 14px; height: 14px; opacity: .35; }
+.auth-rules li.is-met { color: #137a52; }
+.auth-rules li.is-met .glyph { opacity: 1; }
+.auth-agree { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: .84rem; cursor: pointer; }
+.auth-agree input { width: 18px; height: 18px; accent-color: #161616; }
+#auth > .primary { min-height: 52px; margin-top: 8px; }
+.auth-note { margin-top: 12px; color: #8a867f; font-size: .74rem; text-align: center; }
+.account-menu { margin: 0 0 24px; padding: 0; border-top: 1px solid #e6e6e6; list-style: none; }
+.account-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 0 4px; border: 0; border-bottom: 1px solid #e6e6e6; border-radius: 0; background: none; text-align: left; }
+.account-row span { flex: 1; }
+@media (hover: hover) { .account-row:hover .glyph { translate: 3px 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .auth-tabs::after { transition: translate .35s cubic-bezier(.16,1,.3,1); }
+  .auth-extra { transition: grid-template-rows .4s cubic-bezier(.16,1,.3,1), opacity .25s; }
+  .auth-rules li.is-met .glyph { animation: auth-tick .3s cubic-bezier(.34,1.56,.64,1); }
+  .account-row .glyph { transition: translate .2s; }
+}
+@keyframes auth-tick { from { scale: .3; } }
+#auth { text-align: left; }
+
+/* Home breathes: wide gaps between sections, clear space under each title. */
+.discovery { row-gap: 96px; padding-bottom: 112px; }
+.discovery .category-grid { margin-top: 36px; }
+.discovery .category-link { gap: 16px; }
+.discovery .discovery-products .section-title { margin-bottom: 32px; }
+.discovery .product-grid.discovery-grid { row-gap: 40px; }
+.discovery .discovery-card .product-copy { padding-top: 14px; gap: 5px; }
+@media (max-width: 620px) {
+  .discovery { row-gap: 64px; padding-bottom: 72px; }
+  .discovery .category-grid { margin-top: 24px; row-gap: 24px; }
+  .discovery .discovery-products .section-title { margin-bottom: 22px; }
+  .discovery .product-grid.discovery-grid { row-gap: 30px; }
+}
+
+/* Home cards are framed, so each name and price clearly belongs to its photo. */
+.discovery .discovery-card { overflow: hidden; border: 1px solid #e3e0da; border-radius: 14px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.discovery .discovery-card .product-image { border-radius: 0; border-bottom: 1px solid #e3e0da; }
+.discovery .discovery-card .product-copy { padding: 12px 12px 14px; }
+@media (hover: hover) { .discovery .discovery-card:hover { border-color: #161616; box-shadow: 0 10px 24px #00000012; } }
+@media (max-width: 620px) { .discovery .discovery-card .product-copy { padding: 10px 10px 12px; } }
+
+/* A little more width for home product cards; the header keeps the same edges. */
+.topbar, .discovery, .site-footer { --shell: 1420px; }
+.discovery .product-grid.discovery-grid { column-gap: 12px; }
