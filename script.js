@@ -69,6 +69,9 @@ const state = {
   productSource: "home",
   productFromRecent: false,
   paymentIds: [],
+  included: new Set(),
+  previousConfig: null,
+  method: null,
   deliveries: [],
   point: null,
   hoverPoint: null,
@@ -84,6 +87,7 @@ const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
 const photo = (image, alt) => `<img src="${imageUrls[image]}" alt="${escaped(alt)}">`;
+const cardPhoto = (image, alt) => `<span class="product-image">${photo(image, alt)}</span>`;
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
 const action = (name, label, css = "", value = "") => `
   <button type="button" class="${css}" data-action="${name}" data-value="${value}">${label}</button>`;
@@ -118,6 +122,7 @@ function renderSearchArea(results = "") {
   return `<section class="shell search-stack">
     <div class="home-search">
       <h1 class="sr-only" tabindex="-1">일본 상품 검색</h1>
+      ${mascot("search", "search-mascot")}
       ${renderLargeSearch()}
       <div class="search-example"><span>추천 검색어</span>${action("quick-search", "파우치", "example-keyword", "파우치")}</div>
     </div>
@@ -129,7 +134,6 @@ function renderHome() {
   return `
     ${renderSearchArea()}
     <section class="shell home-products" aria-labelledby="recommendations-title">
-      ${mascot("search", "home-products-mascot")}
       <div class="section-title">
         <h2 id="recommendations-title">회원님을 위한 상품</h2>
         ${action("all-pouches", "파우치 전체 보기", "text-button")}
@@ -280,12 +284,16 @@ function visibleProducts() {
 function renderProductCard(id) {
   const [name, price, image] = products[id];
   const saved = state.saved.has(id);
+  const inCart = state.cart.has(id);
   return `<article class="product-card">
     <button type="button" class="product-link" data-action="product" data-value="${id}">
-      <span class="product-image">${photo(image, "")}</span>
+      ${cardPhoto(image, "")}
       <span class="product-copy">${mercariLogo}<strong>${name}</strong><span class="price">${money(price)}</span></span>
     </button>
-    <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜">${saved ? "♥" : "♡"}</button>
+    <button type="button" class="save" data-action="save" data-value="${id}" aria-pressed="${saved}" aria-label="${name} 찜"><svg class="heart-icon" aria-hidden="true"><use href="#heart-icon"/></svg></button>
+    <button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
+      <span class="cart-glyph" aria-hidden="true"><i class="nav-icon nav-cart"></i><i class="cart-check">×</i></span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
+    </button>
   </article>`;
 }
 
@@ -400,7 +408,13 @@ function renderInquiry() {
   </section>`;
 }
 
-const deliveryWindows = { together: [9, 11], separate: [4, 6] };
+// Demo inventory: these products need three additional preparation days.
+const preparationDays = { floral: 3, cotton: 3, character: 3, leather: 3 };
+function arrivalWindow(type, items) {
+  const preparation = Math.max(0, ...items.map(item => preparationDays[item.id] ?? 0));
+  const first = preparation + (type === "together" ? 10 : 4);
+  return [first, first + 2];
+}
 const deliveryLabels = { together: "같이 받는 상자", separate: "먼저 받는 상자" };
 const deliveryDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
 const calendarMonthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
@@ -422,19 +436,19 @@ function renderCalendarMonth(base, shipments, monthOffset) {
   const first = firstOfCalendarMonth(monthOffset, today);
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0, 12);
   const firstWeekday = first.getDay();
-  const windows = shipments.map(({ type, names }) => {
-    const [start, end] = deliveryWindows[type];
-    return { type, names, start: deliveryDate(base, start), end: deliveryDate(base, end) };
+  const windows = shipments.map(({ type, names, ids, days, key }) => {
+    const [start, end] = days;
+    return { type, names, ids, days, key, start: deliveryDate(base, start), end: deliveryDate(base, end) };
   });
   const weekCount = Math.ceil((firstWeekday + last.getDate()) / 7);
   const ranges = [];
   const rows = Array.from({ length: weekCount }, (_, week) => {
     const weekDates = Array.from({ length: 7 }, (_, column) => deliveryDate(first, week * 7 + column - firstWeekday));
-    for (const { type, names, start, end } of windows) {
+    for (const { type, names, ids, days, key, start, end } of windows) {
       const visible = weekDates.filter(date => date >= first && date <= last && date >= start && date <= end);
       if (!visible.length) continue;
-      const rangeInfo = `${deliveryLabels[type]} · ${deliveryRange(base, deliveryWindows[type])}`;
-      ranges.push(`<div class="calendar-shipment ${type}" style="--week:${week + 1};--column:${visible[0].getDay() + 1};--span:${visible.length}">
+      const rangeInfo = `${deliveryLabels[type]} · ${deliveryRange(base, days)}`;
+      ranges.push(`<div class="calendar-shipment ${type}" data-members="${ids.join(" ")}" data-range="${key}-${week}" style="--fill-delay:${Math.round((visible[0] - start) / 86400000) * 170}ms;--fill-time:${visible.length * 170}ms;--week:${week + 1};--column:${visible[0].getDay() + 1};--span:${visible.length}">
         <button type="button" class="calendar-range" data-action="calendar-range" aria-expanded="false" aria-label="${escaped(`${rangeInfo} · ${names.join(", ")}`)}"></button>
         <div class="calendar-popover" aria-hidden="true"><strong>${rangeInfo}</strong>
           <ul>${names.map(name => `<li>${escaped(name)}</li>`).join("")}</ul>
@@ -463,8 +477,7 @@ function shippingItems() {
   });
 }
 
-function currentPlan(separateIds = state.separate) {
-  const items = shippingItems();
+function currentPlan(separateIds = state.separate, items = shippingItems().filter(item => state.included.has(item.id))) {
   const together = items.filter(item => !separateIds.has(item.id));
   const separate = items.filter(item => separateIds.has(item.id));
   // Sample rates based on the contents of each box.
@@ -474,26 +487,58 @@ function currentPlan(separateIds = state.separate) {
   return { items, together, separate, shippingFee, boxes: separate.length + Number(together.length > 0) };
 }
 
-function renderShippingItem(item, separate, canSplit, base) {
-  return `<article class="shipping-item" draggable="${canSplit}" data-item="${item.id}">
-    ${photo(item.image, item.name)}
+function renderMovePreview(item, separate, plan, base) {
+  const nextSeparate = new Set(state.separate);
+  if (separate) nextSeparate.delete(item.id);
+  else nextSeparate.add(item.id);
+  const included = state.included.has(item.id);
+  const next = currentPlan(nextSeparate, included ? plan.items : [...plan.items, item]);
+  const days = separate ? arrivalWindow("together", next.together) : arrivalWindow("separate", [item]);
+  const delta = next.shippingFee - plan.shippingFee;
+  return `<details class="move-preview"><summary>이동 미리보기</summary>
+    <div><strong>${separate ? "같이 받는 경우" : "먼저 받는 경우"}</strong>
+    <p>${deliveryRange(base, days)} 도착 예정</p>
+    <p>총 ${next.boxes}상자 · ${money(next.shippingFee)}</p>
+    <small>${delta ? `현재보다 ${money(Math.abs(delta))} ${delta > 0 ? "증가" : "절약"}` : "배송료 동일"}</small>
+    </div></details>`;
+}
+
+function renderShippingItem(item, separate, canSplit, base, plan) {
+  const selected = state.included.has(item.id);
+  return `<article class="shipping-item selectable" data-selected="${selected}" draggable="${canSplit}" data-item="${item.id}">
+    <button type="button" class="select-item" data-action="select-item" data-value="${item.id}" aria-pressed="${selected}" aria-label="${escaped(item.name)} 발송 선택"><span aria-hidden="true">${selected ? "✓" : "+"}</span></button>
+    ${cardPhoto(item.image, item.name)}
     <div>
       <h3>${item.name}</h3>
-      <p class="secondary">${deliveryRange(base, separate ? deliveryWindows.separate : deliveryWindows.together)}</p>
+      <p class="secondary">${deliveryRange(base, separate ? arrivalWindow("separate", [item]) : arrivalWindow("together", [...plan.together, item]))}</p>
+      ${canSplit ? renderMovePreview(item, separate, plan, base) : ""}
       ${canSplit ? action("move-item", separate ? "함께 받기" : "먼저 받기", "outline small", item.id) : ""}
     </div>
   </article>`;
 }
 
-function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset = 0) {
+function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
   const boxes = plan.separate.map(item => ({ items: [item], type: "separate" }));
   if (plan.together.length) boxes.push({ items: plan.together, type: "together" });
   if (!boxes.length) return "";
+  if (monthOffset == null) {
+    const arrival = deliveryDate(base, Math.min(...boxes.map(box => arrivalWindow(box.type, box.items)[0])));
+    const today = new Date();
+    monthOffset = (arrival.getFullYear() - today.getFullYear()) * 12 + arrival.getMonth() - today.getMonth();
+  }
 
-  const shipments = [...new Set(boxes.map(({ type }) => type))].map(type => ({
-    type,
-    names: boxes.filter(box => box.type === type).flatMap(box => box.items.map(item => item.name)),
-  }));
+  const shipments = [];
+  for (const box of boxes) {
+    const days = arrivalWindow(box.type, box.items);
+    const key = box.type === "together" ? "together" : "separate-" + days[0];
+    const names = box.items.map(item => item.name);
+    const existing = shipments.find(group => group.key === key);
+    const ids = box.items.map(item => item.id);
+    if (existing) {
+      existing.names.push(...names);
+      existing.ids.push(...ids);
+    } else shipments.push({ key, days, names, ids, type: box.type });
+  }
   return `<div class="delivery-calendar" role="group" aria-label="예상 도착일" data-base="${base.getTime()}" data-shipments="${escaped(JSON.stringify(shipments))}" data-month="${monthOffset}">
     <strong class="calendar-heading">예상 도착일</strong>
     <div class="calendar-navigation">
@@ -503,9 +548,10 @@ function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset = 
     </div>
     <div class="calendar-days">${renderCalendarMonth(base, shipments, monthOffset)}</div>
     <ul class="box-list">
-      ${boxes.map(({ items, type }) => `<li>
-        <div class="calendar-box ${type}"><strong>${deliveryLabels[type]}</strong><span>${deliveryRange(base, deliveryWindows[type])}</span></div>
+      ${boxes.map(({ items, type }) => `<li data-box-items="${items.map(item => item.id).join(" ")}">
+        <div class="calendar-box ${type}"><strong>${deliveryLabels[type]}</strong><span>${deliveryRange(base, arrivalWindow(type, items))}</span></div>
         <small>${items.map(item => item.name).join(" · ")}</small>
+        ${action("locate-arrival", "달력에서 보기", "locate-arrival", items[0].id)}
       </li>`).join("")}
     </ul>
   </div>`;
@@ -537,29 +583,46 @@ function renderShippingOption(value, label, itemLabel, timing, plan, selected) {
   </button>`;
 }
 
-function renderShipping({ monthOffset = 0 } = {}) {
+function renderProgress(plan, review = false) {
+  const stage = review ? 4 : !state.method ? 1 : plan.items.length ? 3 : 2;
+  const labels = ["배송 방식", "상자 구성", "예상 결과", "신청 확인"];
+  return `<div class="shipping-progress">
+    <ol aria-label="배송 신청 단계">${labels.map((label, index) => {
+      const step = index + 1;
+      return `<li class="${step < stage ? "done" : ""}" ${step === stage ? 'aria-current="step"' : ""}>
+        <b aria-hidden="true">${step < stage ? "✓" : step}</b>${label}</li>`;
+    }).join("")}</ol>
+  </div>`;
+}
+
+function renderShipping({ monthOffset } = {}) {
   const plan = currentPlan();
   const base = new Date();
-  const canSplit = plan.items.length > 1;
-  const first = plan.items[0];
-  const togetherPlan = currentPlan(new Set());
+  const available = shippingItems();
+  const canSplit = available.length > 1;
+  const first = available.find(item => state.included.has(item.id)) ?? available[0];
+  const previewItems = plan.items.length ? plan.items : available;
+  const togetherPlan = currentPlan(new Set(), previewItems);
   return `<section class="shell page shipping-page">
     ${heading("", "결제 진행", "배송 상자를 구성하고 도착 예정일과 배송료를 확인하세요.")}
+    ${renderProgress(plan)}
     <section class="priority" aria-label="배송 구성 선택">
       <h2 class="planner-step"><span aria-hidden="true">1</span>배송 구성 선택</h2>
       <div class="priority-options">
-        ${renderShippingOption("together", canSplit ? "모두 함께 받기" : "한 상자로 받기", `입고 상품 ${plan.items.length}개`, deliveryRange(base, deliveryWindows.together), togetherPlan, plan.separate.length === 0)}
-        ${canSplit ? renderShippingOption("first", "준비된 상품 먼저 받기", first.name, `첫 상자 ${deliveryRange(base, deliveryWindows.separate)}`, currentPlan(new Set([first.id])),
-          plan.separate.length === 1 && state.separate.has(first.id)) : ""}
+        ${renderShippingOption("together", canSplit ? "모두 함께 받기" : "한 상자로 받기", `상품 ${previewItems.length}개 기준`, deliveryRange(base, arrivalWindow("together", previewItems)), togetherPlan, state.method === "together")}
+        ${canSplit ? renderShippingOption("first", "준비된 상품 먼저 받기", first.name, `첫 상자 ${deliveryRange(base, arrivalWindow("separate", [first]))}`, currentPlan(new Set([first.id]), previewItems),
+          state.method === "first" && state.separate.has(first.id)) : ""}
       </div>
     </section>
-    <h2 class="planner-step split-step"><span aria-hidden="true">2</span>${canSplit ? "상품 나누기" : "배송 상품"}</h2>
+    <div class="shipping-edit-heading"><h2 class="planner-step split-step"><span aria-hidden="true">2</span>발송 상품 선택 <small>${plan.items.length} / ${available.length}개</small></h2>
+      <button class="outline small" type="button" data-action="undo-shipping" ${state.previousConfig ? "" : "disabled"}>변경 취소</button>
+    </div>
     <div class="shipping-layout">
       <section aria-label="배송 상품">
-        ${(canSplit ? [["같이 받을 상품", "together", plan.together], ["먼저 받을 상품", "separate", plan.separate]] : [["받을 상품", "together", plan.together]]).map(([label, type, items]) => `
+        ${(canSplit ? [["같이 받을 상품", "together", available.filter(item => !state.separate.has(item.id))], ["먼저 받을 상품", "separate", available.filter(item => state.separate.has(item.id))]] : [["받을 상품", "together", available]]).map(([label, type, items]) => `
           <section class="panel drop-zone" data-zone="${type}">
             <div class="section-title"><h2>${label}</h2><span class="secondary">${items.length}개</span></div>
-            ${items.length ? `<div class="shipping-items">${items.map(item => renderShippingItem(item, type === "separate", canSplit, base)).join("")}</div>`
+            ${items.length ? `<div class="shipping-items">${items.map(item => renderShippingItem(item, type === "separate", canSplit, base, plan)).join("")}</div>`
               : '<p class="drop-empty secondary">상품을 여기로 끌어오거나 ‘먼저 받기’를 누르세요.</p>'}
           </section>`).join("")}
       </section>
@@ -571,13 +634,13 @@ function renderShipping({ monthOffset = 0 } = {}) {
             <strong>${plan.boxes}상자</strong>
           </div>
         </div>
-        ${renderBoxes(plan, base, monthOffset)}
+        ${plan.items.length ? renderBoxes(plan, base, monthOffset) : '<p class="estimate-empty">발송할 상품을 선택하면 예상 도착일이 표시돼요.</p>'}
         ${renderCost(plan)}
         <div class="shipping-estimate-note">
           <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
           ${mascot("shipping", "shipping-mascot")}
         </div>
-        ${action("checkout", "이 구성으로 신청", "primary full")}
+        <button type="button" data-action="checkout" class="primary full" ${plan.items.length && state.method ? "" : "disabled"}>신청 내용 확인</button>
       </aside>
     </div>
     <p id="shipping-status" class="sr-only" role="status"></p>
@@ -590,10 +653,11 @@ function renderCheckout() {
   return `<section class="shell page checkout-page">
     ${action("shipping-screen", "배송 구성 수정", "back")}
     ${heading("배송 신청 확인", "발송 구성을 확인하세요.")}
+    ${renderProgress(plan, true)}
     <div class="shipping-layout">
       <section class="checkout-main">
         <section class="panel"><h2>발송 상품</h2><div class="shipping-items">
-          ${plan.items.map(item => `<article class="shipping-item">${photo(item.image, item.name)}<div><h3>${item.name}</h3></div></article>`).join("")}
+          ${plan.items.map(item => `<article class="shipping-item">${cardPhoto(item.image, item.name)}<div><h3>${item.name}</h3></div></article>`).join("")}
         </div></section>
         <section class="panel"><div class="section-title"><h2>국제 배송</h2><strong>${plan.boxes}상자</strong></div>${renderBoxes(plan)}</section>
       </section>
@@ -648,9 +712,7 @@ function render(update = {}) {
     cart: "cart-screen", delivery: "delivery-screen", search: state.meaning === allPouches.id ? "all-pouches" : "browse-category" };
   const activeNav = payment ? "cart-screen" : navActions[navView];
   document.querySelector("#account-label").textContent = state.signedIn ? "내 계정" : "로그인";
-  const cartCount = document.querySelector("#cart-count");
-  cartCount.hidden = !state.cart.size;
-  cartCount.textContent = state.cart.size;
+  updateCartCount();
   document.querySelectorAll("nav [data-action]").forEach(button => {
     const active = button.dataset.action === activeNav &&
       (activeNav !== "browse-category" || button.dataset.value === state.meaning);
@@ -672,6 +734,13 @@ function show(next) {
   render({ focusTitle: true });
 }
 
+function updateCartCount() {
+  const badge = document.querySelector("#cart-count");
+  badge.hidden = !state.cart.size;
+  badge.textContent = state.cart.size;
+  return badge;
+}
+
 function photoPoint(event, button) {
   const rect = button.getBoundingClientRect();
   const clamp = offset => Math.max(0, Math.min(100, Math.round(offset * 100)));
@@ -685,28 +754,118 @@ function setPoint(event, button) {
   screen.querySelector(".marker").classList.add("pin-placed");
 }
 
-function refreshShipping(previous, restore) {
-  const monthOffset = Number(screen.querySelector(".delivery-calendar")?.dataset.month ?? 0);
-  render({ restore, monthOffset });
-  const plan = currentPlan();
-  const previousSeparate = new Set(previous.separate.map(item => item.id));
-  for (const item of plan.items) {
-    if (previousSeparate.has(item.id) !== state.separate.has(item.id)) {
-      screen.querySelector(`[data-item="${item.id}"]`).classList.add("shipment-arrived");
-    }
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const cartFlights = new Map();
+
+function flyToCart(button, id) {
+  const target = document.querySelector('.topbar .utility-nav [data-action="cart-screen"] .nav-cart');
+  const start = button.getBoundingClientRect();
+  const end = target.getBoundingClientRect();
+  const x = start.left + start.width / 2, y = start.top + start.height / 2;
+  const dx = end.left + end.width / 2 - x, dy = end.top + end.height / 2 - y;
+  const thumbnail = button.closest(".product-card").querySelector(".product-image img").cloneNode();
+  thumbnail.className = "cart-flight";
+  thumbnail.alt = "";
+  // Position the path origin at the button, independent of the document scroll.
+  const origin = document.createElement("span");
+  origin.className = "cart-flight-origin";
+  origin.style.left = `${x - 21}px`;
+  origin.style.top = `${y - 21}px`;
+  origin.append(thumbnail);
+  document.body.append(origin);
+  const frames = Array.from({length: 21}, (_, index) => {
+    const t = index / 20, arc = 2 * t * (1 - t);
+    const left = dx * (arc * .25 + t * t);
+    const top = arc * dy * .87 + t * t * dy;
+    const scale = .82 - .62 * t + .3 * Math.sin(Math.PI * t);
+    return { transform: `translate(${left}px, ${top}px) scale(${scale})` };
+  });
+  const flight = thumbnail.animate(frames, { duration: 620, easing: "cubic-bezier(.28,.1,.52,1)", fill: "both" });
+  cartFlights.set(id, flight);
+  flight.finished.then(() => {
+    if (!reducedMotion.matches && state.cart.has(id)) target.animate([{scale: "1"}, {scale: "1.25"}, {scale: "1"}], 240);
+  }, () => {}).finally(() => {
+    origin.remove();
+    if (cartFlights.get(id) === flight) cartFlights.delete(id);
+  });
+}
+const settle = "cubic-bezier(.2,.85,.25,1.04)";
+
+function layoutPositions(selector, key) {
+  return new Map(Array.from(screen.querySelectorAll(selector), node => [node.dataset[key], node.getBoundingClientRect()]));
+}
+
+function glide(node, from) {
+  if (!from) return;
+  const to = node.getBoundingClientRect();
+  const x = from.left - to.left, y = from.top - to.top;
+  if (Math.abs(x) + Math.abs(y) < 1) return;
+  node.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "translate(0,0)" }], { duration: 400, easing: settle });
+}
+
+function countFee(node, from, to) {
+  if (from === to) return;
+  const start = performance.now();
+  function frame(now) {
+    if (!node.isConnected) return;
+    const t = Math.min(1, (now - start) / 560);
+    node.textContent = money(Math.round(to + (from - to) * (1 - t) ** 3));
+    if (t < 1 && !reducedMotion.matches) requestAnimationFrame(frame);
+    else node.textContent = money(to);
   }
-  if (previous.boxes !== plan.boxes) screen.querySelector(".summary-count").classList.add("box-count-updated");
-  if (previous.shippingFee !== plan.shippingFee) screen.querySelector(".costs .total-row dd").classList.add("cost-updated");
-  document.querySelector("#shipping-status").textContent = `${plan.boxes}상자, 예상 국제 배송료 ${money(plan.shippingFee)}`;
+  frame(start);
+}
+
+function refreshShipping(restore) {
+  const cards = layoutPositions("[data-item]", "item");
+  const ranges = layoutPositions("[data-range]", "range");
+  const oldFee = Number(screen.querySelector(".costs dd").textContent.replace(/\D/g, ""));
+  const oldStage = screen.querySelector('[aria-current="step"]').textContent;
+  const calendar = screen.querySelector(".delivery-calendar");
+  const plan = currentPlan();
+  let monthOffset = calendar ? Number(calendar.dataset.month) : undefined;
+  if (calendar && plan.items.length) {
+    const base = new Date();
+    const focusedId = screen.querySelector(restore)?.dataset.value;
+    const first = plan.separate.find(item => item.id === focusedId) ??
+      (plan.together.some(item => item.id === focusedId) ? null : plan.separate[0]);
+    const days = first ? arrivalWindow("separate", [first]) : arrivalWindow("together", plan.together);
+    const monthOf = day => {
+      const date = deliveryDate(base, day);
+      return (date.getFullYear() - base.getFullYear()) * 12 + date.getMonth() - base.getMonth();
+    };
+    if (monthOffset < monthOf(days[0]) || monthOffset > monthOf(days[1])) monthOffset = monthOf(days[0]);
+  }
+  render({ restore, monthOffset });
+  if (!reducedMotion.matches) {
+    screen.querySelectorAll("[data-item]").forEach(node => glide(node, cards.get(node.dataset.item)));
+    screen.querySelectorAll("[data-range]").forEach(node => {
+      glide(node, ranges.get(node.dataset.range) ?? ranges.values().next().value);
+    });
+    const reveal = [{ opacity: .45, translate: "0 7px" }, { opacity: 1, translate: "0 0" }];
+    screen.querySelectorAll(".summary-count, .calendar-days, .box-list li, .estimate-empty, .costs").forEach((node, i) =>
+      node.animate(reveal, { duration: 280, delay: Math.min(i, 6) * 30, fill: "backwards", easing: "ease-out" }));
+    if (oldStage !== screen.querySelector('[aria-current="step"]').textContent) {
+      screen.querySelector(".split-step").animate(reveal, 320);
+    }
+    countFee(screen.querySelector(".costs dd"), oldFee, plan.shippingFee);
+  }
+  document.querySelector("#shipping-status").textContent = `상품 ${plan.items.length}개, ${plan.boxes}상자, 예상 국제 배송료 ${money(plan.shippingFee)}`;
+}
+
+function rememberShipping() {
+  state.previousConfig = { included: new Set(state.included), separate: new Set(state.separate), method: state.method };
 }
 
 function moveItem(id, intoSeparate) {
   if (!shippingItems().some(item => item.id === id)) return;
   if (state.separate.has(id) === intoSeparate) return;
-  const previous = currentPlan();
+  rememberShipping();
+  state.included.add(id);
+  state.method = "custom";
   if (intoSeparate) state.separate.add(id);
   else state.separate.delete(id);
-  refreshShipping(previous, `[data-action="move-item"][data-value="${id}"]`);
+  refreshShipping(`[data-action="move-item"][data-value="${id}"]`);
 }
 
 function searchProducts(value, meaning = null) {
@@ -788,6 +947,20 @@ const handlers = {
   "login-screen": () => show("login"),
   "saved-screen": () => show("saved"),
   "cart-screen": () => show("cart"),
+  "card-cart": (_, button) => {
+    const id = button.dataset.value;
+    const adding = !state.cart.has(id);
+    if (adding) state.cart.add(id);
+    else state.cart.delete(id);
+    cartFlights.get(id)?.cancel();
+    screen.querySelectorAll(`[data-action="card-cart"][data-value="${id}"]`).forEach(control => {
+      control.dataset.added = String(adding);
+      control.setAttribute("aria-label", products[id][0] + (adding ? " 담기 취소하기" : " 담기"));
+      control.querySelector(".cart-label").textContent = adding ? "취소하기" : "담기";
+    });
+    updateCartCount();
+    if (adding && !reducedMotion.matches) flyToCart(button, id);
+  },
   "toggle-login": () => {
     state.signedIn = !state.signedIn;
     render({ restore: '[data-action="toggle-login"]' });
@@ -804,6 +977,9 @@ const handlers = {
   "pay-cart": () => {
     if (state.screen !== "cart" || !state.cart.size) return;
     state.paymentIds = [...state.cart];
+    state.previousConfig = null;
+    state.included.clear();
+    state.method = null;
     state.separate.clear();
     show("shipping");
   },
@@ -832,9 +1008,14 @@ const handlers = {
     const id = button.dataset.value;
     if (state.saved.has(id)) state.saved.delete(id);
     else state.saved.add(id);
-    render({ restore: state.screen === "saved"
-      ? (state.saved.size ? '[data-action="save"]' : '[data-action="all-pouches"]')
-      : `[data-action="save"][data-value="${id}"]` });
+    if (state.screen === "saved") {
+      render({ restore: state.saved.size ? '[data-action="save"]' : '[data-action="all-pouches"]' });
+    } else {
+      screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control =>
+        control.setAttribute("aria-pressed", String(state.saved.has(id))));
+      if (!reducedMotion.matches) button.querySelector("svg").animate(
+        [{scale: ".85"}, {scale: "1.22"}, {scale: "1"}], {duration: 320, easing: "ease-out"});
+    }
   },
   product: (_, button) => {
     state.productSource = state.screen;
@@ -858,13 +1039,21 @@ const handlers = {
     show("cart");
   },
   "shipping-screen": () => { if (state.screen === "checkout") show("shipping"); },
+  "locate-arrival": (_, button) => {
+    const calendar = button.closest(".delivery-calendar");
+    const id = button.dataset.value;
+    const shipment = JSON.parse(calendar.dataset.shipments).find(group => group.ids.includes(id));
+    const date = deliveryDate(new Date(Number(calendar.dataset.base)), shipment.days[0]);
+    const today = new Date();
+    const offset = (date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth();
+    updateCalendarMonth(calendar, offset);
+    const range = calendar.querySelector(`[data-members~="${id}"] .calendar-range`);
+    range?.focus();
+    range?.setAttribute("aria-expanded", "true");
+  },
   "calendar-month": (_, button) => {
     const calendar = button.closest(".delivery-calendar");
-    const { base, shipments, month } = calendar.dataset;
-    const offset = Number(month) + Number(button.dataset.value);
-    calendar.dataset.month = offset;
-    calendar.querySelector(".calendar-month").textContent = calendarMonthFormat.format(firstOfCalendarMonth(offset));
-    calendar.querySelector(".calendar-days").innerHTML = renderCalendarMonth(new Date(Number(base)), JSON.parse(shipments), offset);
+    updateCalendarMonth(calendar, Number(calendar.dataset.month) + Number(button.dataset.value));
   },
   "calendar-range": (_, button) => {
     const expanded = button.getAttribute("aria-expanded") === "true";
@@ -873,23 +1062,70 @@ const handlers = {
   },
   priority: (_, button) => {
     if (button.getAttribute("aria-pressed") === "true") return;
+    rememberShipping();
     const previous = currentPlan();
     const { value } = button.dataset;
     state.separate.clear();
-    if (value === "first") state.separate.add(shippingItems()[0].id);
-    refreshShipping(previous, `[data-action="priority"][data-value="${value}"]`);
+    state.method = value;
+    if (value === "first") state.separate.add((previous.items[0] ?? shippingItems()[0]).id);
+    refreshShipping(`[data-action="priority"][data-value="${value}"]`);
+  },
+  "select-item": (_, button) => {
+    rememberShipping();
+    const id = button.dataset.value;
+    if (state.included.has(id)) state.included.delete(id);
+    else state.included.add(id);
+    if (state.method === "first") {
+      const available = shippingItems();
+      state.separate = new Set([(available.find(item => state.included.has(item.id)) ?? available[0]).id]);
+    }
+    refreshShipping(`[data-action="select-item"][data-value="${id}"]`);
   },
   "move-item": (_, button) => moveItem(button.dataset.value, !state.separate.has(button.dataset.value)),
-  checkout: () => { if (state.screen === "shipping") show("checkout"); },
+  "undo-shipping": () => {
+    if (!state.previousConfig) return;
+    Object.assign(state, state.previousConfig);
+    state.previousConfig = null;
+    refreshShipping('[data-action="priority"]');
+  },
+  checkout: () => { if (state.screen === "shipping" && state.method && state.included.size) show("checkout"); },
   complete: () => {
     if (state.screen !== "checkout" || !state.paymentIds.length) return;
     state.deliveries.unshift({ ...currentPlan(), requestedAt: new Date() });
-    state.paymentIds.forEach(id => state.cart.delete(id));
+    state.included.forEach(id => state.cart.delete(id));
     state.paymentIds = [];
     state.separate.clear();
     show("complete");
   },
 };
+
+function updateCalendarMonth(calendar, offset) {
+  const { base, shipments } = calendar.dataset;
+  calendar.dataset.month = offset;
+  calendar.querySelector(".calendar-month").textContent = calendarMonthFormat.format(firstOfCalendarMonth(offset));
+  calendar.querySelector(".calendar-days").innerHTML = renderCalendarMonth(new Date(Number(base)), JSON.parse(shipments), offset);
+}
+
+function highlightShipment(target) {
+  const page = screen.querySelector(".shipping-page");
+  if (!page) return;
+  const source = target?.closest?.("[data-item], [data-members], [data-box-items]");
+  const pinned = page.querySelector('.calendar-range[aria-expanded="true"]')?.parentElement;
+  const group = source ?? pinned;
+  const ids = (group?.dataset.item ?? group?.dataset.members ?? group?.dataset.boxItems ?? "").split(" ");
+  page.querySelectorAll("[data-item], [data-members], [data-box-items]").forEach(node => {
+    const members = (node.dataset.item ?? node.dataset.members ?? node.dataset.boxItems).split(" ");
+    node.classList.toggle("shipment-linked", members.some(id => ids.includes(id)));
+  });
+}
+
+for (const eventName of ["pointerover", "focusin", "pointerout", "focusout"]) {
+  screen.addEventListener(eventName, event => {
+    if (state.screen !== "shipping") return;
+    const target = eventName.endsWith("out") ? event.relatedTarget : event.target;
+    highlightShipment(target);
+  });
+}
 
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
@@ -897,6 +1133,7 @@ document.addEventListener("click", event => {
     if (range !== button) range.setAttribute("aria-expanded", "false");
   });
   if (button) handlers[button.dataset.action]?.(event, button);
+  if (state.screen === "shipping") highlightShipment(document.activeElement);
 });
 
 screen.addEventListener("pointerover", event => {
@@ -986,4 +1223,10 @@ screen.addEventListener("drop", event => {
   moveItem(event.dataTransfer.getData("text/plain"), zone.dataset.zone === "separate");
 });
 
-render();
+if (new URLSearchParams(location.search).get("demo") === "shipping") {
+  state.cart = new Set(["monogram", "floral"]);
+  state.screen = "cart";
+  handlers["pay-cart"]();
+} else {
+  render();
+}

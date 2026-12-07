@@ -11,7 +11,8 @@
 </head>
 <body>
   <div lang="ko" class="buyee-app">
-    <header class="topbar">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="heart-icon" viewBox="0 0 24 24"><path d="M12 20.5 3.8 12.6C-1 7.7 5.6.7 10.7 5.7L12 7l1.3-1.3c5.1-5 11.7 2 6.9 6.9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol></svg>
+    <header class="topbar" id="page-top" tabindex="-1">
       <div class="shell header-inner">
         <button type="button" class="brand" data-action="home-screen" aria-label="Buyee 홈">
           <img src="https://velog.velcdn.com/images/hyernglee/post/aed8e0de-5272-4a38-a92d-5599caf8966e/image.png" width="116" height="32" alt="Buyee">
@@ -22,7 +23,7 @@
         </form>
         <nav class="utility-nav" aria-label="계정 및 관심 상품">
           <button type="button" data-action="login-screen"><span class="nav-icon nav-user" aria-hidden="true"></span><span class="nav-utility-label" id="account-label">로그인</span></button>
-          <button type="button" data-action="saved-screen"><span class="nav-heart" aria-hidden="true">♡</span><span class="nav-utility-label">찜한 상품</span></button>
+          <button type="button" data-action="saved-screen"><svg class="heart-icon" aria-hidden="true"><use href="#heart-icon"/></svg><span class="nav-utility-label">찜한 상품</span></button>
           <button type="button" data-action="cart-screen"><span class="nav-icon nav-cart" aria-hidden="true"></span><span class="nav-utility-label">상자바구니</span><span id="cart-count" hidden></span></button>
         </nav>
       </div>
@@ -40,25 +41,10 @@
     <main id="screen" tabindex="-1"></main>
     <footer id="footer" class="site-footer">
       <div class="shell footer-main">
-        <section class="footer-panel" aria-labelledby="footer-contact">
-          <h2 id="footer-contact">입점·제휴</h2>
-          <div class="footer-actions">
-            <button type="button" class="footer-button footer-button-featured" data-action="footer-dialog" data-value="seller" aria-haspopup="dialog">판매자 입점 신청</button>
-            <button type="button" class="footer-button" data-action="footer-dialog" data-value="partner" aria-haspopup="dialog">제휴·광고 문의</button>
-          </div>
-        </section>
-        <section class="footer-panel" aria-labelledby="footer-help">
-          <h2 id="footer-help">고객센터</h2>
-          <p>상담 시간 · 평일 09:00–18:00 (주말·공휴일 휴무)</p>
-          <div class="footer-actions">
-            <button type="button" class="footer-button" data-action="footer-dialog" data-value="faq" aria-haspopup="dialog">자주 묻는 질문</button>
-            <button type="button" class="footer-button" data-action="footer-dialog" data-value="notices" aria-haspopup="dialog">공지사항</button>
-            <button type="button" class="footer-button" data-action="footer-dialog" data-value="support" aria-haspopup="dialog">1:1 문의</button>
-          </div>
-        </section>
-        <section class="footer-info" aria-labelledby="footer-business">
-          <h2 id="footer-business">Buyee 사업자 정보</h2>
-          <dl class="footer-details">
+        <div class="footer-identity">
+          <button type="button" class="footer-brand" data-action="home-screen" aria-label="Buyee 홈"><img src="./assets/buyee-logo.png" width="300" height="86" alt="Buyee"></button>
+          <p>일본 중고상품 구매대행</p>
+          <details class="footer-business"><summary>사업자 정보</summary><dl class="footer-details">
             <div><dt>상호</dt><dd>Buyee 코리아</dd></div>
             <div><dt>운영</dt><dd>서비스 운영팀</dd></div>
             <div><dt>사업자등록번호</dt><dd>000-00-00000</dd></div>
@@ -67,22 +53,31 @@
             <div><dt>대표전화</dt><dd>0000-0000</dd></div>
             <div><dt>고객센터 이메일</dt><dd>help@buyee.example</dd></div>
             <div><dt>호스팅 제공자</dt><dd>GitHub Pages</dd></div>
-          </dl>
+          </dl></details>
+        </div>
+        <section class="footer-column"><h2>이용 안내</h2>
+          <div class="footer-links"><button type="button" data-action="guide-screen">구매가이드</button>
+            <button type="button" class="" data-action="footer-dialog" data-value="faq" aria-haspopup="dialog">자주 묻는 질문</button><button type="button" class="" data-action="footer-dialog" data-value="notices" aria-haspopup="dialog">공지사항</button><button type="button" class="" data-action="footer-dialog" data-value="seller" aria-haspopup="dialog">판매자 입점 신청</button><button type="button" class="" data-action="footer-dialog" data-value="partner" aria-haspopup="dialog">제휴·광고 문의</button>
+          </div>
         </section>
-        <div class="footer-info footer-support">
-          <nav class="footer-links" aria-label="약관 및 정책">
+        <section class="footer-column"><h2>약관 및 정책</h2><nav class="footer-links" aria-label="약관 및 정책">
             <button type="button" data-action="footer-dialog" data-value="privacy" aria-haspopup="dialog">개인정보처리방침</button>
             <button type="button" data-action="footer-dialog" data-value="terms" aria-haspopup="dialog">이용약관</button>
             <button type="button" data-action="footer-dialog" data-value="disputes" aria-haspopup="dialog">분쟁 처리 절차</button>
             <button type="button" data-action="footer-dialog" data-value="youth" aria-haspopup="dialog">청소년 보호 안내</button>
-          </nav>
-          <nav class="footer-social" aria-label="Buyee 공식 채널">
-            <a href="https://www.instagram.com/buyee_jp/" target="_blank" rel="noopener noreferrer">Instagram</a>
-            <a href="https://x.com/Buyee" target="_blank" rel="noopener noreferrer">X</a>
-            <a href="https://www.facebook.com/buyee.jp.en/" target="_blank" rel="noopener noreferrer">Facebook</a>
-          </nav>
-          <p class="footer-note"><img src="./assets/buyee-logo.png" width="300" height="86" alt="Buyee">일본 중고상품 구매대행</p>
-        </div>
+          </nav></section>
+        <section class="footer-column footer-contact"><h2>고객센터</h2>
+          <p>평일 09:00–18:00<br><small>주말·공휴일 휴무</small></p>
+          <button type="button" class="footer-cta" data-action="footer-dialog" data-value="support" aria-haspopup="dialog">1:1 문의 <span aria-hidden="true">↗</span></button>
+        </section>
+      </div>
+      <div class="shell footer-bottom">
+        <nav class="footer-social" aria-label="Buyee 공식 채널">
+          <a href="https://www.instagram.com/buyee_jp/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><span class="instagram-icon" aria-hidden="true"></span></a>
+          <a href="https://x.com/Buyee" target="_blank" rel="noopener noreferrer" aria-label="X">𝕏</a>
+          <a href="https://www.facebook.com/buyee.jp.en/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><b aria-hidden="true">f</b></a>
+        </nav>
+        <small>© Buyee</small><a class="footer-top" href="#page-top" aria-label="맨 위로">↑</a>
       </div>
     </footer>
     <dialog id="footer-dialog" aria-labelledby="footer-dialog-title">
