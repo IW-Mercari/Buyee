@@ -165,7 +165,6 @@ const state = {
   previousConfig: null,
   deliveries: [],
   point: null,
-  hoverPoint: null,
   question: "",
   separate: new Set(),
 };
@@ -203,7 +202,7 @@ function restoreOrders() {
 
   if (stored.shipping && state.warehouse.size) {
     state.paymentIds = [...state.warehouse];
-    state.included = new Set(storedProductIds(stored.shipping.included).filter(id => state.warehouse.has(id)));
+    state.included = new Set(state.paymentIds);
     if (state.included.size > 1) {
       state.separate = new Set(storedProductIds(stored.shipping.separate).filter(id => state.included.has(id)));
     }
@@ -231,8 +230,6 @@ function saveOrders() {
 }
 
 const screen = document.querySelector("#screen");
-const searchForm = document.querySelector("#search");
-const queryInput = searchForm.elements.query;
 // Fixed rate for the prototype. Price and shipping calculations use JPY.
 const wonPerHundredYen = 950;
 const numberFormat = new Intl.NumberFormat("ko-KR");
@@ -268,10 +265,11 @@ function renderLargeSearch() {
   return `<form class="large-search" role="search" aria-label="상품 검색">
     <label class="large-query">
       <span class="nav-icon nav-search" aria-hidden="true"></span>
-      <input type="search" name="query" aria-label="상품 검색어" value="${escaped(state.query)}"
+      <input type="search" name="query" autocomplete="off" aria-label="상품 검색어" value="${escaped(state.query)}"
              placeholder="찾고 싶은 상품을 검색해 보세요" required>
     </label>
     <button type="submit" class="primary">검색</button>
+    <div class="suggest" hidden></div>
   </form>`;
 }
 
@@ -314,7 +312,7 @@ function mountSlider(hero) {
   let velocity = 0, travelling = false, visible = true, closing = false;
   let sourceCard, driftTime = 0, driftFrame;
   function updatePause() {
-    pause.textContent = sliderPaused ? "▶" : "Ⅱ";
+    pause.innerHTML = icon(sliderPaused ? "play" : "pause");
     pause.setAttribute("aria-label", sliderPaused ? "자동 이동 시작" : "자동 이동 일시정지");
   }
   pause.onclick = () => { sliderPaused = !sliderPaused; updatePause(); };
@@ -360,16 +358,24 @@ function mountSlider(hero) {
       modal.querySelector("img").animate([{opacity: .5}, {opacity: 1}], 260);
     }
   }
-  function morph(reverse) {
-    const sheet = modal.querySelector(".run-sheet");
-    const a = sourceCard.getBoundingClientRect(), b = sheet.getBoundingClientRect();
-    const start = { transform: `translate(${a.left+a.width/2-b.left-b.width/2}px, ${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width}, ${a.height/b.height})`, opacity: .7 };
-    return sheet.animate(reverse ? [{transform:"none",opacity:1},start] : [start,{transform:"none",opacity:1}], {duration: reducedMotion.matches ? 0 : reverse ? 260 : 500, easing:"cubic-bezier(.22,.8,.2,1)"});
+  function fadeSheet(leaving) {
+    const shown = { opacity: 1, transform: "none", filter: "blur(0)" };
+    const hidden = { opacity: 0, transform: "translateY(10px) scale(.98)", filter: "blur(6px)" };
+    return modal.querySelector(".run-sheet").animate(leaving ? [shown, hidden] : [hidden, shown],
+      { duration: reducedMotion.matches ? 0 : leaving ? 180 : 320, easing: "cubic-bezier(.16,1,.3,1)", fill: leaving ? "forwards" : "none" });
   }
   function closeModal() {
     if (closing) return;
     closing = true;
-    morph(true).finished.then(() => { modal.close(); closing = false; sourceCard.focus({preventScroll:true}); });
+    modal.classList.add("is-closing");
+    const leave = fadeSheet(true);
+    leave.finished.then(() => {
+      modal.close();
+      leave.cancel();
+      modal.classList.remove("is-closing");
+      closing = false;
+      sourceCard.focus({ preventScroll: true });
+    });
   }
   modal.oncancel = e => { e.preventDefault(); closeModal(); };
   modal.onclick = e => {
@@ -476,7 +482,7 @@ function mountSlider(hero) {
       settle(position + wrap(Number(card.dataset.slide) - position + count / 2) - count / 2);
       modalContent(slideIndex);
       modal.showModal();
-      morph(false);
+      fadeSheet(false);
     }
   });
   hero.querySelector(".momentum-controls").addEventListener("click", e => {
@@ -513,14 +519,14 @@ function renderHome() {
           <span class="momentum-caption"><span><strong>${name}</strong><small>메루카리</small></span><b>${money(price)}</b></span>
         </button>`; }).join("")}
       </div>
-      <div class="momentum-controls" role="group" aria-label="추천 매물 이동"><button type="button" data-shift="-1" aria-label="이전 상품">←</button><output></output><button type="button" data-shift="1" aria-label="다음 상품">→</button><button type="button" data-pause></button></div>
+      <div class="momentum-controls" role="group" aria-label="추천 매물 이동"><button type="button" data-shift="-1" aria-label="이전 상품">${icon("back")}</button><output></output><button type="button" data-shift="1" aria-label="다음 상품">${icon("forward")}</button><button type="button" data-pause></button></div>
       <dialog class="run-modal" aria-labelledby="run-title"><div class="run-sheet">
         <div class="run-visual"><img alt=""><span class="run-type"></span></div>
         <div class="run-info"><small class="run-subtitle"></small><h2 id="run-title"></h2><p class="run-description"></p><strong class="run-price"></strong>
           ${action("product", "상품 상세 보기 →", "run-shop", recommendedIds[slideIndex])}
         </div>
-        <button type="button" data-close-run aria-label="닫기" autofocus>×</button>
-      </div><button data-run-step="-1" aria-label="이전 모델">‹</button><button data-run-step="1" aria-label="다음 모델">›</button></dialog>
+        <button type="button" data-close-run aria-label="닫기" autofocus>${icon("close")}</button>
+      </div><button data-run-step="-1" aria-label="이전 모델">${icon("prev")}</button><button data-run-step="1" aria-label="다음 모델">${icon("next")}</button></dialog>
     </section>
     ${renderCatalogCategories("인기 카테고리")}
     <section class="discovery-products" aria-labelledby="recommendations-title">
@@ -530,7 +536,7 @@ function renderHome() {
       </div>
       <div class="product-grid discovery-grid">${recommendedIds.map(id => renderProductCard(id, { featured: true })).join("")}</div>
     </section>
-    ${state.recent.length ? `<section class="discovery-products recent-products" aria-labelledby="recent-title">
+    ${state.recent.length ?`<section class="discovery-products recent-products" aria-labelledby="recent-title">
       <div class="section-title"><h2 id="recent-title">최근 본 상품</h2></div>
       <div class="product-grid discovery-grid">${state.recent.map(id => renderProductCard(id, { featured: true })).join("")}</div>
     </section>` : ""}
@@ -606,6 +612,7 @@ function renderGuide() {
       ${steps.map(([pose, title, description], index) => `<li>
         ${mascot(pose)}
         <div><h2>${index + 1}. ${title}</h2><p class="secondary">${description}</p></div>
+        ${action(["catalog-screen", "cart-screen", "delivery-screen"][index], ["상품 찾기", "장바구니", "내 주문"][index], "outline small")}
       </li>`).join("")}
     </ol>
     ${renderLargeSearch()}
@@ -683,42 +690,75 @@ function renderCart() {
   </section>`;
 }
 
+const orderSteps = [
+  ["신청 완료", "배송 신청을 받았어요."],
+  ["일본 출고", "창고에서 포장해 내보내요."],
+  ["국제 배송", "한국으로 이동해요."],
+  ["도착", ""],
+];
+
+// One box of a requested shipment: when it arrives, where it is, what is inside.
+function renderOrderBox(plan, { type, items }) {
+  const [first, last] = arrivalWindow(type, items);
+  const from = deliveryDate(plan.requestedAt, first), to = deliveryDate(plan.requestedAt, last);
+  const left = Math.round((from - deliveryDate(new Date(), 0)) / 86400000);
+  const arrival = `${deliveryRange(plan.requestedAt, [first, last])} 도착 예정`;
+  return `<section class="order-box ${type}">
+    <header>
+      <b class="order-dday">${left > 0 ? `D-${left}` : "도착"}</b>
+      <div><h4>${from.getMonth() + 1}월 ${from.getDate()}일–${to.getMonth() === from.getMonth() ? "" : `${to.getMonth() + 1}월 `}${to.getDate()}일 도착</h4>
+        <span>${deliveryLabels[type]} · ${items.length}개</span></div>
+    </header>
+    <ol class="order-track" style="--step:0;--look:0">
+      ${orderSteps.map(([label, note], index) => `<li><button type="button" data-action="order-step" data-value="${index}"
+        data-note="${note || arrival}" aria-pressed="${index === 0}" ${index === 0 ? 'aria-current="step"' : ""}>${label}</button></li>`).join("")}
+    </ol>
+    <p class="order-note" role="status">${orderSteps[0][1]}</p>
+    <ul class="order-thumbs">${items.map(item => `<li><button type="button" data-action="order-peek" data-value="${escaped(item.name)}"
+      aria-pressed="false" aria-label="${escaped(item.name)}">${photo(item.image, "")}</button></li>`).join("")}</ul>
+    <p class="order-peek" role="status"></p>
+  </section>`;
+}
+
+function renderShipment(plan, index) {
+  const boxes = [
+    ...plan.separate.map(item => ({ type: "separate", items: [item] })),
+    ...(plan.together.length ? [{ type: "together", items: plan.together }] : []),
+  ].sort((a, b) => arrivalWindow(a.type, a.items)[0] - arrivalWindow(b.type, b.items)[0]);
+  return `<article class="shipment" style="--i:${index}">
+    <header class="shipment-head">
+      <div><h3>${orderDateFormat.format(plan.requestedAt)} 신청</h3>
+        <span>상품 ${plan.items.length}개 · ${plan.boxes}상자 · ${money(plan.shippingFee)}</span></div>
+      ${action("cancel-delivery", "신청 취소", "order-link", index)}
+    </header>
+    ${boxes.map(box => renderOrderBox(plan, box)).join("")}
+    <details class="shipment-calendar"><summary>달력으로 보기</summary>${renderBoxes(plan)}</details>
+  </article>`;
+}
+
 function renderDeliveryStatus({ orderNotice = "" } = {}) {
   const waiting = [...state.warehouse];
+  const shipped = state.deliveries.length;
+  let tab = state.orderTab ?? (waiting.length ? "warehouse" : "shipping");
+  if (tab === "warehouse" && !waiting.length) tab = "shipping";
+  if (tab === "shipping" && !shipped) tab = "warehouse";
+  const tabButton = (value, label, count) => `<button type="button" data-action="order-tab" data-value="${value}"
+    aria-pressed="${tab === value}" ${count ? "" : "disabled"}>${label}<b>${count}</b></button>`;
   return `<section class="shell page shopping-page delivery-page">
     ${heading("", "내 주문")}
     ${orderNotice ? `<p id="order-notice" class="order-notice" role="status" tabindex="-1">${orderNotice}</p>` : ""}
-    ${waiting.length || state.deliveries.length ? `
-      <div class="order-sections">
-        ${waiting.length ? `<section class="panel shopping-panel warehouse-panel" aria-labelledby="warehouse-heading">
-          <div class="section-title warehouse-heading">
-            <div><h2 id="warehouse-heading">배송 신청 가능한 상품</h2>
-              <p class="secondary">일본 창고에 보관 중인 상품 ${waiting.length}개</p></div>
-            ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : "배송 구성하기", "primary")}
-          </div>
-          ${renderPurchaseItems(waiting, { warehouse: true })}
-        </section>` : ""}
-        ${state.deliveries.length ? `<section class="delivery-list" aria-labelledby="deliveries-heading">
-          <div class="section-title"><h2 id="deliveries-heading">배송 신청 내역</h2>
-            <span class="secondary">${state.deliveries.length}건</span></div>
-          ${state.deliveries.map((plan, index) => `<article class="panel shopping-panel order-shipment">
-            <div class="order-overview">
-              <div class="section-title order-shipment-heading">
-                <div><h3>${plan.items.length}개 상품 · ${plan.boxes}상자</h3>
-                  <span class="secondary">${orderDateFormat.format(plan.requestedAt)} 신청</span></div>
-                <span class="order-status">배송 신청 완료</span>
-              </div>
-              <p class="order-names">${plan.items.map(item => escaped(item.name)).join(" · ")}</p>
-              <p class="secondary">예상 국제 배송료 <strong>${money(plan.shippingFee)}</strong></p>
-              ${action("cancel-delivery", "배송 신청 취소", "outline small shipment-cancel", index)}
-            </div>
-            <details class="order-calendar" ${index === 0 ? "open" : ""}>
-              <summary>상자별 도착일 보기</summary>
-              ${renderBoxes(plan)}
-            </details>
-          </article>`).join("")}
-        </section>` : ""}
+    ${waiting.length || shipped ? `
+      <div class="order-tabs" role="group" aria-label="주문 상태">
+        ${tabButton("warehouse", "창고 도착", waiting.length)}${tabButton("shipping", "배송 신청", shipped)}
       </div>
+      ${tab === "warehouse" ? `<div class="stock">
+        <ul class="stock-grid">${waiting.map((id, index) => {
+          const [name, price, image] = products[id];
+          return `<li style="--i:${index}">${photo(image, "")}<strong>${name}</strong><span>${money(price)}</span>
+            <button type="button" class="order-link" data-action="cancel-purchase" data-value="${id}" aria-label="${escaped(name)} 구매 취소">구매 취소</button></li>`;
+        }).join("")}</ul>
+        ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : `${waiting.length}개 배송 구성하기`, "primary stock-next")}
+      </div>` : state.deliveries.map(renderShipment).join("")}
     ` : renderShoppingEmpty({
       icon: '<span class="nav-icon nav-package"></span>',
       title: "아직 주문이 없어요",
@@ -758,7 +798,7 @@ function renderMeanings(choices) {
               aria-pressed="${selected}">
         <span><strong>${label}</strong>${japanese ? `<small lang="ja">${japanese}</small>` : ""}</span>
         <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => photo(products[id][2], "")).join("")}</span>
-        <span class="meaning-mark" aria-hidden="true">${selected ? "✓" : "→"}</span>
+        <span class="meaning-mark" aria-hidden="true">${icon(selected ? "check" : "forward")}</span>
       </button>`;
     }).join("")}
   </section>`;
@@ -779,7 +819,7 @@ function renderProductCard(id, { featured = false } = {}) {
       <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
       <svg class="heart-icon"><use href="#heart-icon"/></svg></span></button>
     ${purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
-      <span class="cart-glyph" aria-hidden="true">${cartBagIcon}<span class="cart-check">×</span></span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
+      <span class="cart-glyph" aria-hidden="true">${cartBagIcon}</span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
     </button>`}
   </article>`;
 }
@@ -791,6 +831,734 @@ function marker() {
 }
 
 const purchaseFee = 500;
+
+// Comparison with earlier purchases, shown as two 3D game cartridges.
+const compareHome = { rx: 8, ry: -28 };
+let compareId = null;
+let compareAngle = { ...compareHome };
+let disposeCompare;
+
+const categoryOf = id => catalog.find(item => item.types.some(type => type.ids.includes(id)));
+const categoryLabel = id => categoryOf(id)?.label ?? "파우치";
+const typeLabel = id => (categoryOf(id)?.types ?? meanings).find(type => type.ids.includes(id))?.label ?? "-";
+const sameCategory = (a, b) => categoryLabel(a) === categoryLabel(b);
+
+// Demo purchase history, so the comparison works before anything is bought in this browser.
+const demoPurchases = ["gameBoySp", "gameBoyPocket", "casioDw5600", "casioA158w", "mexicoSlipOn", "mexico66",
+  "hachiwareRubber", "hachiware", "pikachuPsa", "pikachu", "gunplaMg", "hguc", "monogram", "character"];
+
+// How strongly two products differ: price ratio plus size difference.
+function contrast(a, b) {
+  const sizes = [a, b].map(sizeOf);
+  const size = sizes.every(Boolean) ? sizes[0].reduce((sum, value, axis) => sum + Math.abs(value - sizes[1][axis]), 0) : 0;
+  return Math.abs(Math.log(products[a][1] / products[b][1])) + size / 40;
+}
+
+// Same category only. Purchases made here come first, then the most different one.
+function compareHistory(currentId) {
+  const bought = new Set([...state.warehouse, ...state.deliveries.flatMap(plan => plan.items.map(item => item.id))]);
+  const ids = [...new Set([...bought, ...demoPurchases])]
+    .filter(id => id !== currentId && sameCategory(id, currentId))
+    .sort((a, b) => bought.has(b) - bought.has(a) || contrast(currentId, b) - contrast(currentId, a));
+  return { ids: ids.slice(0, 3) };
+}
+
+function comparedId() {
+  const { ids } = compareHistory(state.productId);
+  return ids.includes(compareId) ? compareId : ids[0];
+}
+
+// 3D product models built from CSS layers. Lengths are millimetres, scaled by --mm.
+// --l is how far a part lifts in the exploded view.
+function part(cls, x, y, w, h, z, { layer = 0, press = "", inner = "", css = "" } = {}) {
+  return `<i class="p ${cls}" style="--x:${x};--y:${y};--w:${w};--h:${h};--z:${z};--l:${layer};${css}"${press ? ` data-press="${press}"` : ""}>${inner}</i>`;
+}
+
+function slab(cls, x, y, w, h, back, front, layer = 0) {
+  const count = Math.max(2, Math.ceil((front - back) / .7));
+  return Array.from({ length: count + 1 }, (_, i) =>
+    part(`${cls}${i === count ? " cap" : " side"}`, x, y, w, h, back + (front - back) * i / count, { layer })).join("");
+}
+
+function dpad(x, y, z) {
+  return part("pad", x + 7, y, 7, 21, z + 1.2, { layer: 3 }) + part("pad", x, y + 7, 21, 7, z + 1.4, { layer: 3 })
+    + part("hit", x + 7, y, 7, 7, z + 1.8, { layer: 3, press: "up" }) + part("hit", x + 7, y + 14, 7, 7, z + 1.8, { layer: 3, press: "down" })
+    + part("hit", x, y + 7, 7, 7, z + 1.8, { layer: 3, press: "left" }) + part("hit", x + 14, y + 7, 7, 7, z + 1.8, { layer: 3, press: "right" });
+}
+
+const key = (cls, x, y, size, z, press, label) =>
+  part(`round ${cls}`, x, y, size, size, z + 1.8, { layer: 3, press, inner: label });
+
+const lcd = (x, y, w, h, z, tone) => part(`lcd ${tone}`, x, y, w, h, z, {
+  layer: 2, press: "power", inner: '<span class="boot">BUYEE BOY</span><span class="sprite"></span><span class="ground"></span>',
+});
+
+function handheld(variant) {
+  const color = variant === "color";
+  const [w, h, d] = color ? [75, 133, 27] : [78, 128, 25];
+  const z = d / 2;
+  const html = slab(`body ${color ? "clear-purple" : "silver"}`, 0, 0, w, h, -z, z)
+    + part("rear", 12, h * .45, w - 24, h * .48, -z - .3, { layer: -1, inner: "<span>Nintendo</span>" })
+    + part("bezel", 7, 8, w - 14, color ? 56 : 58, z + .3, {
+      layer: 1, inner: color ? '<span>GAME BOY <em>COLOR</em></span>' : "<span>GAME BOY pocket</span>",
+    })
+    + lcd(color ? 17 : 16, color ? 14 : 13, w - (color ? 34 : 32), color ? 39 : 42, z + .6, color ? "tone-color" : "tone-mono")
+    + part("power-led", 10, 30, 3, 3, z + .8, { layer: 2 })
+    + dpad(8, h * .59, z)
+    + key("dark", w - 20, h * .58, 12, z, "a", "A") + key("dark", w - 35, h * .63, 12, z, "b", "B")
+    + part("pill", w * .32, h * .81, 11, 4, z + 1, { layer: 3, press: "power" })
+    + part("pill", w * .52, h * .81, 11, 4, z + 1, { layer: 3, press: "power" })
+    + part("speaker", w - 25, h - 24, 18, 18, z + .3, { layer: 1 })
+    + part("switch", 16, -3, 14, 3, 0, { press: "power" });
+  return { kind: "game", w, h, d, box: [0, 0, w, h, d], real: color ? "75 × 133 × 27 mm" : "78 × 128 × 25 mm", html };
+}
+
+function clamshell() {
+  const lid = slab("body silver", 0, 0, 82, 78, 0, 6)
+    + part("rear", 20, 20, 42, 30, -.3, { layer: -1, inner: "<span>Nintendo</span>" })
+    + part("bezel", 9, 9, 64, 60, 6.3, { layer: 1, inner: "<span>GAME BOY <em>ADVANCE</em> SP</span>" })
+    + lcd(13, 13, 56, 42, 6.6, "tone-color")
+    + [[3, 3], [38, 2], [74, 3], [3, 70], [74, 70]].map(([x, y]) => part("round bumper", x, y, 5, 5, 6.5, { layer: 2 })).join("");
+  const html = part("lid", 0, 0, 82, 78, 0, { inner: lid })
+    + part("hinge", 4, 75, 74, 10, 6.5, { press: "hinge" })
+    + slab("body silver", 0, 80, 82, 80, -6, 6)
+    + part("rear", 16, 100, 50, 40, -6.3, { layer: -1, inner: "<span>AGS-001</span>" })
+    + part("well", 7, 101, 29, 29, 6.3, { layer: 1 }) + dpad(11, 105, 6)
+    + key("grey", 63, 101, 11, 6, "a", "A") + key("grey", 50, 109, 11, 6, "b", "B")
+    + part("speaker", 38, 122, 18, 14, 6.3, { layer: 1 })
+    + key("grey", 46, 144, 8, 6, "power", "") + key("grey", 61, 139, 8, 6, "power", "");
+  return { kind: "game", w: 82, h: 160, d: 24, box: [0, 80, 82, 80, 20], real: "접었을 때 82 × 85 × 24 mm", html };
+}
+
+// Strap segments bend away from the face, one after another.
+function strap(cls, x, w, edge, direction, count) {
+  let y = edge, z = 0, html = "";
+  for (let i = 0; i < count; i++) {
+    const angle = 8 + i * 12, length = 7, radians = angle * Math.PI / 180;
+    html += part(`strap ${cls}`, x, direction < 0 ? y - length : y, w, length + .8, z, {
+      css: `--rot:${direction < 0 ? angle : -angle}deg;--o:50% ${direction < 0 ? "100%" : "0%"};`,
+    });
+    y += direction * length * Math.cos(radians);
+    z -= length * Math.sin(radians);
+  }
+  return html;
+}
+
+function wristwatch(variant) {
+  const spec = {
+    f91w: { w: 35, h: 38, d: 9, shell: "pewter", band: "rubber", real: "35 × 38 × 9 mm", name: "F-91W" },
+    a158w: { w: 33, h: 37, d: 8, shell: "chrome", band: "metal", real: "33 × 37 × 8 mm", name: "A158W" },
+    dw5600: { w: 43, h: 49, d: 13, shell: "black", band: "rubber black-band", real: "43 × 49 × 13 mm", name: "G-SHOCK" },
+  }[variant];
+  const { w, h, d } = spec, z = d / 2, top = 28, x = 0;
+  const html = strap(spec.band, w * .17, w * .66, top + 3, -1, 6) + strap(spec.band, w * .17, w * .66, top + h - 3, 1, 6)
+    + slab(`body watch ${spec.shell}`, x, top, w, h, -z, z)
+    + part("rear steel", w * .12, top + h * .14, w * .76, h * .72, -z - .3, { layer: -1, inner: "<span>CASIO<br>STAINLESS BACK</span>" })
+    + part("dial", w * .09, top + h * .17, w * .82, h * .66, z + .3, {
+      layer: 1, inner: `<b>CASIO</b><small>${spec.name}</small><em>WATER RESIST</em>`,
+    })
+    + part(`time ${variant === "dw5600" ? "inverse" : ""}`, w * .17, top + h * .38, w * .66, h * .27, z + .8, {
+      layer: 2, press: "mode", inner: "<span></span><strong></strong>",
+    })
+    + part("crown", -1.6, top + h * .27, 2.4, 4, 1, { press: "light" })
+    + part("crown", -1.6, top + h * .65, 2.4, 4, 1, { press: "mode" })
+    + part("crown", w - .8, top + h * .65, 2.4, 4, 1, { press: "mode" });
+  return { kind: "watch", w, h: h + top * 2, d, box: [0, top, w, h, d], real: spec.real, html };
+}
+
+// Boxes, cards and packs are flat or boxy by nature, so the listing photo wraps the shape.
+function flatItem(id, w, h, d, style) {
+  const image = products[id][2];
+  const html = slab(`body ${style}`, 0, 0, w, h, -d / 2, d / 2)
+    + part("print", 2.5, 2.5, w - 5, h - 5, d / 2 + .3, { layer: 2, inner: photo(image, "") + (style === "foil" ? '<span class="holo"></span>' : "") })
+    + part("rear label", 8, h * .3, w - 16, h * .4, -d / 2 - .3, { layer: -2, inner: `<span>${products[id][0]}</span>` });
+  return { kind: "flat", w, h, d, real: "", html };
+}
+
+function productModel(id) {
+  if (meshFor(id)) {
+    return { kind: "mesh", w: 100, h: 100, d: 0, real: "", html: `<canvas class="ds-mesh" data-id="${id}"></canvas>` };
+  }
+  const shapes = {
+    gameBoyColor: () => handheld("color"), gameBoyPocket: () => handheld("pocket"), gameBoySp: clamshell,
+    f91w: () => wristwatch("f91w"), casioA158w: () => wristwatch("a158w"), casioDw5600: () => wristwatch("dw5600"),
+    hguc: () => flatItem(id, 100, 76, 28, "carton"), gunplaRg: () => flatItem(id, 100, 76, 28, "carton"),
+    gunplaMg: () => flatItem(id, 100, 82, 36, "carton"),
+    pikachu: () => flatItem(id, 63, 88, 1.4, "foil"), pikachuPsa: () => flatItem(id, 80, 132, 7, "foil"),
+    pokemon151Pack: () => flatItem(id, 65, 112, 5, "foil"),
+  };
+  return (shapes[id] ?? (() => flatItem(id, 84, 96, 8, "soft")))();
+}
+
+// Rounded products (shoes, plush, pouches) are polygon meshes drawn on a canvas.
+// Each face has a colour and a "lift": where it moves in the exploded view.
+function surface(faces, nu, nv, point, color, lift = [0, 0, 0]) {
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) {
+      const corner = (a, b) => point(a / nu, b / nv);
+      const u = (i + .5) / nu, v = (j + .5) / nv;
+      faces.push({ points: [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)], color: color(u, v), lift });
+    }
+  }
+}
+
+function ball(faces, [cx, cy, cz], [rx, ry, rz], color, lift, detail = 16) {
+  const normal = (u, v) => {
+    const around = u * Math.PI * 2, up = (v - .5) * Math.PI;
+    return [Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around)];
+  };
+  surface(faces, detail, Math.ceil(detail * .7), (u, v) => {
+    const [x, y, z] = normal(u, v);
+    return [cx + x * rx, cy + y * ry, cz + z * rz];
+  }, typeof color === "function" ? (u, v) => color(...normal(u, v)) : () => color, lift);
+}
+
+// Straight-line interpolation through [position, value] pairs.
+function curve(table, x) {
+  const next = table.findIndex(([at]) => at >= x);
+  if (next <= 0) return table[next === 0 ? 0 : table.length - 1][1];
+  const [a, from] = table[next - 1], [b, to] = table[next];
+  return from + (to - from) * (x - a) / (b - a);
+}
+
+const sneakerColors = {
+  mexico66: { upper: [244, 193, 34], suede: [224, 160, 22], curve: [30, 30, 34], front: [30, 30, 34], back: [30, 30, 34], lace: [250, 205, 50], sole: [222, 166, 40] },
+  mexicoSlipOn: { upper: [238, 231, 213], suede: [224, 215, 194], curve: [40, 54, 98], front: [40, 54, 98], back: [40, 54, 98], lace: null, sole: [233, 224, 198] },
+  mexico66Sd: { upper: [245, 241, 229], suede: [186, 186, 182], curve: [52, 112, 192], front: [52, 112, 192], back: [162, 32, 58], lace: [255, 255, 252], sole: [224, 211, 180] },
+};
+
+// x runs from heel (-1) to toe (1).
+function sneakerMesh(colors) {
+  const faces = [];
+  const halfWidth = x => curve([[-1, .13], [-.9, .27], [-.6, .31], [-.1, .28], [.4, .35], [.72, .31], [.92, .21], [1, .05]], x);
+  const height = x => curve([[-1, .4], [-.84, .55], [-.55, .43], [-.2, .46], [0, .52], [.22, .39], [.5, .25], [.75, .2], [.93, .14], [1, .04]], x);
+  const spring = x => x > .55 ? (x - .55) ** 2 * .55 : 0;
+  const along = u => u * 2 - 1;
+  const top = (x, v, raise = 0) => {
+    const angle = v * Math.PI, s = Math.sin(angle);
+    const open = x > -.8 && x < -.14 && s > .86 ? .16 : 0;
+    return [x, -.28 + spring(x) + height(x) * s ** .75 - open + raise, halfWidth(x) * Math.cos(angle) * (1 - .22 * s * s)];
+  };
+  const stripe = (x, h) => {
+    const sweep = reach => .68 - .66 * ((x + .9) / reach) ** 2;
+    if (h < .04 || h > .8) return null;
+    if (x > -.93 && x < .12 && Math.abs(h - sweep(1.02)) < .075) return colors.curve;
+    if (x > -.93 && x < .4 && Math.abs(h - sweep(1.33)) < .07) return colors.curve;
+    if (Math.abs(x - (-.2 + .32 * h)) < .042) return colors.front;
+    if (Math.abs(x - (-.44 + .32 * h)) < .042) return colors.back;
+    return null;
+  };
+  const paint = (u, v) => {
+    const x = along(u), h = Math.sin(v * Math.PI), crown = Math.abs(v - .5);
+    if (x > -.8 && x < -.14 && h > .86) return [74, 66, 56];
+    if (x > -.84 && x < -.1 && h > .74) return colors.suede;
+    if (x > .72 - h * .1 || (x > .46 && h < .26) || x < -.83) return colors.suede;
+    if (x > -.12 && x < .46 && crown > .1 && crown < .19) return colors.suede;
+    if (!colors.lace && x > -.14 && x < .3 && crown <= .1) return [214, 203, 180];
+    return stripe(x, h) ?? colors.upper;
+  };
+  surface(faces, 76, 36, (u, v) => top(along(u), v), paint);
+  // Closed heel and sole.
+  surface(faces, 1, 18, (u, v) => u ? top(-1, v) : [-1, -.28, 0], () => colors.suede);
+  const soleDrop = [0, -.32, 0];
+  const edge = (u, side, y) => [along(u) * 1.02, y + spring(along(u)), side * (halfWidth(along(u)) + .025)];
+  for (const side of [-1, 1]) {
+    surface(faces, 48, 2, (u, v) => edge(u, side, -.4 + v * .14),
+      (u, v) => v < .5 && Math.floor(u * 48) % 2 ? colors.sole.map(c => c * .8) : colors.sole, soleDrop);
+  }
+  surface(faces, 40, 4, (u, v) => edge(u, v * 2 - 1, -.4), () => colors.sole.map(c => c * .75), soleDrop);
+  surface(faces, 40, 4, (u, v) => edge(u, v * 2 - 1, -.265), () => colors.sole, soleDrop);
+  for (const side of [-1, 1]) {
+    surface(faces, 1, 2, (u, v) => [-1.02, -.4 + v * .14, side * u * halfWidth(-1)], () => colors.sole, soleDrop);
+  }
+  if (colors.lace) {
+    for (let row = 0; row < 5; row++) {
+      for (const slant of [-1, 1]) {
+        surface(faces, 1, 8, (u, v) => {
+          const x = -.07 + row * .1 + slant * (v - .5) * .09 + u * .03;
+          return top(x, .36 + v * .28, .028);
+        }, () => colors.lace, [0, .38, 0]);
+      }
+    }
+    for (const side of [-1, 1]) {
+      ball(faces, [-.12, .27, side * .09], [.055, .022, .034], colors.lace, [0, .38, 0], 10);
+    }
+  }
+  ball(faces, [-.97, .12, 0], [.07, .11, .09], colors.suede, [-.25, .1, 0], 10);
+  return faces;
+}
+
+function hachiwareMesh() {
+  const faces = [], white = [252, 250, 246], blue = [92, 160, 232], red = [233, 66, 62], ink = [52, 30, 24], pink = [244, 144, 142];
+  ball(faces, [0, .12, 0], [.7, .57, .52], (x, y) => y > .4 && Math.abs(x) > (.88 - y) * .8 ? blue : white, [0, .14, 0], 36);
+  ball(faces, [0, -.55, 0], [.38, .36, .3], white, [0, -.22, 0], 22);
+  for (const side of [-1, 1]) {
+    ball(faces, [side * .42, .58, 0], [.17, .2, .13], blue, [side * .12, .28, 0]);
+    ball(faces, [side * .38, -.53, .08], [.12, .2, .12], white, [side * .3, -.22, 0]);
+    ball(faces, [side * .18, -.9, .06], [.15, .11, .16], white, [side * .1, -.4, 0]);
+    // Crab claws on top.
+    ball(faces, [side * .42, .87, -.02], [.17, .21, .12], red, [side * .18, .52, 0]);
+    ball(faces, [side * .59, .83, -.02], [.1, .18, .1], red, [side * .26, .52, 0]);
+    // Face
+    ball(faces, [side * .21, .14, .495], [.085, .105, .045], ink, [0, .14, .35], 12);
+    ball(faces, [side * .235, .185, .545], [.028, .032, .012], white, [0, .14, .42], 8);
+    ball(faces, [side * .43, -.02, .405], [.13, .08, .045], pink, [side * .08, .14, .32], 12);
+    ball(faces, [side * .2, .31, .47], [.045, .016, .014], ink, [0, .14, .35], 8);
+    ball(faces, [side * .038, -.055, .52], [.045, .022, .014], ink, [0, .14, .4], 8);
+  }
+  ball(faces, [.4, -.62, .16], [.1, .06, .09], [120, 205, 225], [.4, -.22, .2], 10);
+  return faces;
+}
+
+const pouchLooks = {
+  monogram: [[92, 62, 42], [196, 156, 96]], floral: [[236, 228, 214], [222, 120, 140]], pink: [[232, 150, 172]],
+  cotton: [[238, 233, 220]], mustard: [[208, 160, 42]], character: [[166, 204, 238], [255, 250, 240]],
+  cat: [[232, 224, 206], [70, 62, 58]], charcoal: [[70, 72, 78]], canvas: [[214, 198, 166]], leather: [[126, 78, 46]],
+};
+
+function pouchMesh(id) {
+  const faces = [];
+  const [base, accent] = pouchLooks[id] ?? [[190, 175, 155]];
+  const paint = (u, v) => accent && (Math.floor(u * 40) % 6 < 2) && (Math.floor(v * 24) % 5 < 2) ? accent : base;
+  const cord = base.map(c => c * .55);
+  if (meanings.find(type => type.id === "drawstring").ids.includes(id)) {
+    const radius = t => curve([[0, .05], [.05, .46], [.3, .62], [.62, .5], [.78, .23], [.84, .2], [1, .38]], t);
+    const point = (u, t, grow = 1) => {
+      const angle = u * Math.PI * 2, ruffle = t > .84 ? 1 + .14 * Math.sin(angle * 12) : 1;
+      return [Math.sin(angle) * radius(t) * ruffle * grow, -.8 + t * 1.5, Math.cos(angle) * radius(t) * ruffle * .72 * grow];
+    };
+    surface(faces, 48, 34, (u, v) => point(u, v), paint);
+    surface(faces, 40, 2, (u, v) => point(u, .8 + v * .04, 1.09), () => cord, [0, .3, 0]);
+    for (const side of [-1, 1]) {
+      surface(faces, 1, 8, (u, v) => [side * (.05 + v * .26) + u * .035, .42 - v * .5, .19 + v * .3], () => cord, [side * .2, .3, .2]);
+      ball(faces, [side * .32, -.1, .5], [.055, .08, .055], cord, [side * .2, .3, .2], 10);
+    }
+  } else {
+    const power = (value, e) => Math.sign(value) * Math.abs(value) ** e;
+    const point = (u, v) => {
+      const around = u * Math.PI * 2, up = (v - .5) * Math.PI, c = power(Math.cos(up), .4);
+      return [.86 * c * power(Math.sin(around), .45), .56 * power(Math.sin(up), .4), .27 * c * power(Math.cos(around), .8)];
+    };
+    surface(faces, 56, 30, point, paint);
+    surface(faces, 30, 1, (u, v) => [-.72 + u * 1.44, .575, (v - .5) * .09], u => Math.floor(u * 30) % 2 ? [222, 190, 112] : [150, 118, 56], [0, .35, 0]);
+    ball(faces, [.78, .52, .02], [.055, .13, .035], [214, 180, 100], [.2, .42, 0], 10);
+  }
+  return faces;
+}
+
+function meshFor(id) {
+  if (sneakerColors[id]) return () => sneakerMesh(sneakerColors[id]);
+  if (id === "hachiware") return hachiwareMesh;
+  if (pouchIds.includes(id)) return () => pouchMesh(id);
+  return null;
+}
+
+const light = [-.4, .62, .68];
+
+function paintMesh(canvas, yaw, pitch, explode, scatter) {
+  const width = canvas.clientWidth, height = canvas.clientHeight, ratio = window.devicePixelRatio || 1;
+  if (!width || !height) return;
+  if (canvas.width !== Math.round(width * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  const context = canvas.getContext("2d");
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180;
+  const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
+  canvas.reach ??= canvas.faces.flatMap(face => face.points).reduce(([across, up], [x, y, z]) =>
+    [Math.max(across, Math.hypot(x, z)), Math.max(up, Math.abs(y))], [0, 0]);
+  const [across, up] = canvas.reach;
+  const size = Math.min(width * .44 / across, height * .42 / Math.max(up, across * .5)) / (1 + explode * .25);
+  const drawn = canvas.faces.map((face, index) => {
+    const burst = scatter ? [Math.sin(index * 12.9), Math.sin(index * 78.2), Math.sin(index * 37.7)] : [0, 0, 0];
+    const points = face.points.map(point => {
+      const [x, y, z] = point.map((value, axis) => value + face.lift[axis] * explode + burst[axis] * scatter);
+      const turnedX = x * ca + z * sa, depth = z * ca - x * sa;
+      return [turnedX, y * cb - depth * sb, y * sb + depth * cb];
+    });
+    return { points, face, depth: points.reduce((sum, point) => sum + point[2], 0) / 4 };
+  }).sort((first, second) => first.depth - second.depth);
+  context.globalAlpha = 1 - scatter * .85;
+  for (const { points, face } of drawn) {
+    const [p, q, r, s] = points;
+    const first = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], second = [s[0] - q[0], s[1] - q[1], s[2] - q[2]];
+    let normal = [first[1] * second[2] - first[2] * second[1], first[2] * second[0] - first[0] * second[2], first[0] * second[1] - first[1] * second[0]];
+    const length = Math.hypot(...normal) || 1;
+    const facing = normal[2] < 0 ? -1 : 1;
+    normal = normal.map(value => value * facing / length);
+    const shade = .66 + .42 * Math.max(0, normal.reduce((sum, value, axis) => sum + value * light[axis], 0));
+    context.fillStyle = context.strokeStyle = `rgb(${face.color.map(c => Math.min(255, Math.round(c * shade))).join(",")})`;
+    context.beginPath();
+    points.forEach(([x, y, z], index) => {
+      const near = size * 5 / (5 - z);
+      context[index ? "lineTo" : "moveTo"](width / 2 + x * near, height / 2 - y * near);
+    });
+    context.closePath();
+    context.fill();
+    context.lineWidth = .8;
+    context.stroke();
+  }
+}
+
+// One loop per product page: eases the meshes toward the shared angle.
+function animateMeshes() {
+  let frame;
+  const tick = () => {
+    const stage = screen.querySelector(".ds-stage");
+    const degrees = name => parseFloat(stage.style.getPropertyValue(name)) || 0;
+    const ease = (from, to) => reducedMotion.matches || Math.abs(to - from) < .01 ? to : from + (to - from) * .18;
+    stage.querySelectorAll("canvas.ds-mesh").forEach(canvas => {
+      canvas.faces ??= meshFor(canvas.dataset.id)();
+      const now = canvas.now ??= { yaw: compareAngle.ry, pitch: 24 - compareAngle.rx, explode: 0, scatter: canvas.dataset.arrive ? 1 : 0 };
+      now.yaw = ease(now.yaw, compareAngle.ry + degrees("--tx"));
+      now.pitch = ease(now.pitch, 24 - compareAngle.rx - degrees("--ty"));
+      now.explode = ease(now.explode, stage.classList.contains("is-exploded") ? 1 : 0);
+      now.scatter = ease(now.scatter, canvas.leaving ? 1 : 0);
+      const key = [now.yaw, now.pitch, now.explode, now.scatter, canvas.clientWidth].join();
+      if (key !== canvas.painted) {
+        canvas.painted = key;
+        paintMesh(canvas, now.yaw, now.pitch, now.explode, now.scatter);
+      }
+    });
+    frame = requestAnimationFrame(tick);
+  };
+  tick();
+  return () => cancelAnimationFrame(frame);
+}
+
+function dimensionLines([x, y, w, h, d]) {
+  return part("dim dim-h", x - 7, y, 3, h, 0) + part("dim dim-w", x, y + h + 4, w, 3, d / 2)
+    + part("dim dim-d", x + w - d / 2, y - 6, d, 3, 0);
+}
+
+function renderModel(id) {
+  const model = productModel(id);
+  const [x = 0, y = 0, w = 0, , d = 0] = model.box ?? [];
+  return `<div class="ds-model" style="--mw:${model.w};--mh:${model.h};--bx:${x};--by:${y};--bw:${w};--bd:${d}" data-kind="${model.kind}" data-w="${model.w}" data-h="${model.h}" data-real="${model.real}">${model.html}${model.box ? dimensionLines(model.box) : ""}</div>`;
+}
+
+const numberText = {
+  won: value => money(value),
+  mm: value => `${value}mm`,
+};
+// Each digit is a strip that spins to its value, so numbers rattle into place.
+function rolling(text) {
+  let order = 0;
+  const reels = [...text].map(char => /\d/.test(char)
+    ? `<i class="reel" style="--d:${Number(char) + 10};--k:${order++}"><s>0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9</s></i>`
+    : /[,.]/.test(char) ? char : `<u>${char}</u>`).join("");
+  return `<span class="roll" aria-hidden="true">${reels}</span><span class="roll-text">${text}</span>`;
+}
+// Demo sizes in mm [길이, 높이, 두께] (shoes: [길이, 높이, 폭]) for listings without a model spec.
+const demoSizes = {
+  mexico66: [265, 105, 100], mexicoSlipOn: [240, 90, 92], mexico66Sd: [255, 100, 96],
+  hachiware: [140, 190, 100], hachiwareAcrylic: [50, 60, 3], hachiwareRubber: [55, 65, 6],
+  pikachu: [63, 88, 1], pikachuPsa: [80, 135, 7], pokemon151Pack: [65, 118, 5],
+  hguc: [300, 190, 70], gunplaRg: [310, 200, 80], gunplaMg: [390, 310, 90],
+  monogram: [220, 150, 60], floral: [180, 120, 50], pink: [160, 110, 45], cotton: [240, 170, 40],
+  mustard: [190, 130, 70], character: [120, 100, 40], cat: [150, 120, 50], charcoal: [250, 160, 80],
+  canvas: [270, 190, 90], leather: [200, 125, 35],
+};
+const sizeOf = id => productModel(id).real.match(/\d+/g)?.map(Number) ?? demoSizes[id] ?? null;
+
+function sizePair(currentId, previousId) {
+  const sizes = [currentId, previousId].map(sizeOf);
+  return sizes.every(Boolean) ? sizes : null;
+}
+
+// Both products' numbers side by side, worded from the side of the product being viewed.
+function differences(currentId, previousId) {
+  const row = (label, now, before, unit, more, less) => ({ label, now, before, unit, word: now > before ? more : less });
+  const rows = [row("가격", products[currentId][1], products[previousId][1], "won", "비싸요", "저렴해요")];
+  const sizes = sizePair(currentId, previousId);
+  if (sizes) {
+    const third = sneakerColors[currentId] ? "폭" : "두께";
+    const words = [["길이", "길어요", "짧아요"], ["높이", "높아요", "낮아요"],
+      [third, third === "폭" ? "넓어요" : "두꺼워요", third === "폭" ? "좁아요" : "얇아요"]];
+    words.forEach(([label, more, less], axis) => rows.push(row(label, sizes[0][axis], sizes[1][axis], "mm", more, less)));
+  }
+  return rows;
+}
+
+const renderDifferences = (currentId, previousId) => differences(currentId, previousId).map(({ label, now, before, unit, word }, index) => {
+  const side = (value, kind) => `<p class="value value-${kind}">${rolling(numberText[unit](value))}</p>
+    <i class="bar bar-${kind}" style="--w:${value / Math.max(now, before)}"></i>`;
+  const gap = Number(Math.abs(now - before).toFixed(1));
+  return `<li class="diff diff-${index}" style="--i:${index}"><small>${label}</small>
+    ${side(now, "now")}${side(before, "before")}
+    <em>${gap ? `<b>${now > before ? "+" : "−"}${numberText[unit](gap)}</b>${word}` : "<b>같음</b>"}</em></li>`;
+}).join("");
+
+function renderSpec(id, other) {
+  const model = productModel(id);
+  const folded = model.real.startsWith("접었을 때") ? "접으면 " : "";
+  const size = sizeOf(id) ? folded + sizeOf(id).join(" × ") + "mm" : "";
+  return `<p class="spec-price${products[id][1] < products[other][1] ? " is-best" : ""}" style="--i:0">${rolling(money(products[id][1]))}</p>
+    ${size ? `<p style="--i:1">${size}</p>` : ""}`;
+}
+
+// A non-breaking hyphen keeps names such as SLIP-ON on one line.
+const legend = (id, label) => `<small>${label}</small><strong>${products[id][0].replaceAll("-", "\u2011")}</strong>`;
+
+function renderCompare() {
+  const currentId = state.productId;
+  const { ids } = compareHistory(currentId);
+  const previousId = comparedId();
+  if (!previousId) return "";
+  const slot = (id, other, kind) => `<div class="ds-slot ds-${kind}">
+    <div class="ds-view">
+      <div class="ds-float" aria-hidden="true"><div class="ds-card">${renderModel(id)}</div></div>
+      <span class="ds-shadow" aria-hidden="true"></span>
+    </div>
+    <div class="spec">${renderSpec(id, other)}</div>
+  </div>`;
+  return `<section class="compare" aria-labelledby="compare-title">
+    <h2 id="compare-title" tabindex="-1">비교하기</h2>
+    <div class="ds-legend">
+      <p class="legend-current">${legend(currentId, "지금 보는 상품")}</p>
+      <p class="legend-previous">${legend(previousId, "전에 산 상품")}</p>
+    </div>
+    <div class="ds-scene">
+      <div class="ds-stage" tabindex="0" role="group" aria-label="3D 모형. 끌거나 방향키를 눌러 두 상품을 함께 돌려 볼 수 있어요.">
+        ${slot(currentId, previousId, "current")}
+        ${slot(previousId, currentId, "previous")}
+      </div>
+      <ul class="diffs">${renderDifferences(currentId, previousId)}</ul>
+    </div>
+    <div class="ds-mode" role="group" aria-label="보는 방법">
+      <button type="button" data-action="compare-mode" data-value="merged" aria-pressed="false">겹쳐 비교</button>
+      <button type="button" data-action="compare-mode" data-value="split" aria-pressed="true">따로 보기</button>
+    </div>
+    ${ids.length > 1 ? `<div class="ds-picker" role="group" aria-label="비교할 상품 선택">${ids.map(id =>
+      `<button type="button" data-action="compare-pick" data-value="${id}" aria-pressed="${id === previousId}" aria-label="${products[id][0]}" title="${products[id][0]}">${photo(products[id][2], "")}</button>`).join("")}</div>` : ""}
+  </section>`;
+}
+
+function turnCards() {
+  const stage = screen.querySelector(".ds-stage");
+  stage?.style.setProperty("--rx", `${compareAngle.rx}deg`);
+  stage?.style.setProperty("--ry", `${compareAngle.ry}deg`);
+}
+
+// Same-category models with known sizes share one scale, so their size difference is real.
+function fitModels() {
+  const slots = [...screen.querySelectorAll(".ds-slot")];
+  if (!slots.length) return;
+  const models = slots.map(slot => slot.querySelector(".ds-model"));
+  const fits = models.map((model, index) => {
+    const space = slots[index].querySelector(".ds-float");
+    return Math.min(space.offsetWidth * .68 / model.dataset.w, space.offsetHeight * .84 / model.dataset.h);
+  });
+  const trueScale = models.every(model => model.dataset.real) && models[0].dataset.kind === models[1].dataset.kind;
+  const longest = models.map((_, index) => Math.max(...(sizeOf(index ? comparedId() : state.productId) ?? [1])));
+  models.forEach((model, index) => {
+    const ratio = trueScale ? 1 : Math.max(.45, longest[index] / Math.max(...longest));
+    model.style.setProperty("--mm", `${trueScale ? Math.min(...fits) : fits[index] * ratio}px`);
+    if (model.dataset.kind === "mesh") model.style.scale = ratio;
+  });
+}
+
+let showTimers = [];
+
+function stopShow() {
+  showTimers.forEach(clearTimeout);
+  showTimers = [];
+}
+
+// Merged: both models share one spot. Split: each stands beside its own numbers.
+function setMode(merged) {
+  const section = screen.querySelector(".compare");
+  if (!section) return;
+  section.classList.toggle("is-merged", merged);
+  section.querySelector(".ds-stage").classList.toggle("is-overlay", merged);
+  // The folding model closes so that it matches its listed size.
+  section.querySelectorAll(".ds-model .lid").forEach(lid => lid.closest(".ds-model").classList.toggle("is-closed", merged));
+  section.querySelectorAll("[data-action=compare-mode]").forEach(button =>
+    button.setAttribute("aria-pressed", String((button.dataset.value === "merged") === merged)));
+}
+
+function turnTo(rx, ry) {
+  compareAngle = { rx, ry };
+  screen.querySelector(".ds-stage")?.classList.remove("dragging");
+  turnCards();
+}
+
+// Meet in the middle, read the differences while turning, then part.
+function playShow() {
+  stopShow();
+  if (!screen.querySelector(".compare")) return;
+  if (reducedMotion.matches) return setMode(true);
+  const later = (delay, task) => showTimers.push(setTimeout(task, delay));
+  setMode(false);
+  later(250, () => { turnTo(4, -16); setMode(true); });
+  later(1500, () => turnTo(8, sizePair(state.productId, comparedId()) ? -68 : -34));
+  later(3100, () => turnTo(4, sizePair(state.productId, comparedId()) ? 18 : 6));
+  later(4300, () => turnTo(compareHome.rx, compareHome.ry));
+  later(5600, () => setMode(false));
+}
+
+function watchReading(mode, since) {
+  const now = new Date(), two = value => String(value).padStart(2, "0");
+  if (mode === 1) return ["DATE", `${now.getMonth() + 1}-${two(now.getDate())}`];
+  if (mode === 2) {
+    const passed = Math.floor((Date.now() - since) / 1000);
+    return ["STW", `${two(Math.floor(passed / 60))}:${two(passed % 60)}`];
+  }
+  return [["SU", "MO", "TU", "WE", "TH", "FR", "SA"][now.getDay()], `${now.getHours()}:${two(now.getMinutes())}:${two(now.getSeconds())}`];
+}
+
+function tickWatches() {
+  screen.querySelectorAll(".ds-model[data-kind=watch]").forEach(model => {
+    const [label, value] = watchReading(Number(model.dataset.mode ?? 0), Number(model.dataset.since));
+    model.querySelector(".time span").textContent = label;
+    model.querySelector(".time strong").textContent = value;
+  });
+}
+
+// What happens when a part of a model (or its matching button) is pressed.
+function pressModel(model, name) {
+  const pressed = model.querySelector(`[data-press="${name}"]`);
+  if (pressed && !reducedMotion.matches) pressed.animate([{ scale: "1" }, { scale: ".82" }, { scale: "1" }], 220);
+  if (name === "hinge") return model.classList.toggle("is-closed");
+  if (name === "light") {
+    model.classList.add("is-lit");
+    clearTimeout(model.lightTimer);
+    model.lightTimer = setTimeout(() => model.classList.remove("is-lit"), 2200);
+    return;
+  }
+  if (name === "mode") {
+    model.dataset.mode = (Number(model.dataset.mode ?? 0) + 1) % 3;
+    model.dataset.since = Date.now();
+    return tickWatches();
+  }
+  if (name === "power") return model.classList.toggle("is-on");
+  // Direction and A/B keys switch the screen on and drive the little character.
+  model.classList.add("is-on");
+  const sprite = model.querySelector(".sprite");
+  if (!sprite) return;
+  const step = { left: -14, right: 14 }[name] ?? 0;
+  const position = Math.max(0, Math.min(80, Number(sprite.dataset.x ?? 40) + step));
+  sprite.dataset.x = position;
+  sprite.style.left = `${position}%`;
+  if (!step) sprite.animate([{ translate: "0 0" }, { translate: "0 -190%" }, { translate: "0 0" }], { duration: 480, easing: "ease-in-out" });
+}
+
+function mountCompare() {
+  const stage = screen.querySelector(".ds-stage");
+  if (!stage) return;
+  let drag = null, spin = 0;
+  const rotate = (dx, dy) => {
+    compareAngle.ry += dx;
+    compareAngle.rx = Math.max(-40, Math.min(40, compareAngle.rx + dy));
+    turnCards();
+  };
+  // Both models lean together, so the two are always seen from the same angle.
+  const lean = event => {
+    const box = stage.getBoundingClientRect();
+    const x = event ? (event.clientX - box.left) / box.width - .5 : 0;
+    const y = event ? (event.clientY - box.top) / box.height - .5 : 0;
+    stage.style.setProperty("--tx", `${x * 44}deg`);
+    stage.style.setProperty("--ty", `${-y * 24}deg`);
+  };
+  const stop = () => cancelAnimationFrame(spin);
+  turnCards();
+  fitModels();
+  stage.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    stop();
+    stopShow();
+    drag = { x: event.clientX, y: event.clientY, speed: 0, moved: 0, press: event.target.closest("[data-press]") };
+  });
+  stage.addEventListener("pointermove", event => {
+    if (!drag) {
+      if (event.pointerType === "mouse" && !reducedMotion.matches) lean(event);
+      return;
+    }
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (drag.moved < 6) return;
+    if (!stage.classList.contains("dragging")) {
+      stage.setPointerCapture(event.pointerId);
+      stage.classList.add("dragging");
+      lean();
+    }
+    drag.speed = dx * .7;
+    rotate(drag.speed, -dy * .4);
+  });
+  const release = event => {
+    if (!drag) return;
+    const { moved, press, speed: start } = drag;
+    drag = null;
+    if (moved < 6) {
+      stage.classList.remove("dragging");
+      if (press && event.type === "pointerup") pressModel(press.closest(".ds-model"), press.dataset.press);
+      return;
+    }
+    let speed = start;
+    const coast = () => {
+      speed *= .94;
+      if (Math.abs(speed) < .2 || reducedMotion.matches) return stage.classList.remove("dragging");
+      rotate(speed, 0);
+      spin = requestAnimationFrame(coast);
+    };
+    coast();
+  };
+  stage.addEventListener("pointerup", release);
+  stage.addEventListener("pointercancel", release);
+  stage.addEventListener("pointerleave", () => { if (!drag) lean(); });
+  stage.addEventListener("keydown", event => {
+    const turn = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[event.key];
+    if (!turn) return;
+    event.preventDefault();
+    stop();
+    stage.classList.remove("dragging");
+    rotate(...turn);
+  });
+  const resize = new ResizeObserver(fitModels);
+  resize.observe(stage);
+  tickWatches();
+  const clock = setInterval(tickWatches, 1000);
+  const stopMeshes = animateMeshes();
+  const entrance = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    entrance.disconnect();
+    playShow();
+  }, { threshold: .55 });
+  entrance.observe(screen.querySelector(".ds-scene"));
+  return () => { stop(); stopShow(); entrance.disconnect(); stopMeshes(); resize.disconnect(); clearInterval(clock); clearTimeout(swapTimer); };
+}
+
+let swapTimer;
+
+// Parts fly apart, the next product takes their place, and it assembles again.
+function swapModel(slot, id) {
+  const card = slot.querySelector(".ds-card");
+  const finish = () => {
+    card.innerHTML = renderModel(id);
+    fitModels();
+    tickWatches();
+  };
+  clearTimeout(swapTimer);
+  if (reducedMotion.matches) return finish();
+  const scatter = () => `${(Math.random() - .5) * 280}px ${(Math.random() - .5) * 240}px ${(Math.random() - .5) * 320}px`;
+  const mesh = card.querySelector(".ds-mesh");
+  if (mesh) mesh.leaving = true;
+  card.querySelectorAll(".p").forEach(node => node.animate(
+    [{ translate: "0 0 0", opacity: 1 }, { translate: scatter(), opacity: 0 }],
+    { duration: 380, easing: "cubic-bezier(.5,0,.9,.4)", fill: "forwards" }));
+  swapTimer = setTimeout(() => {
+    finish();
+    const next = card.querySelector(".ds-mesh");
+    if (next) next.dataset.arrive = "true";
+    card.querySelectorAll(".p").forEach(node => node.animate(
+      [{ translate: scatter(), opacity: 0 }, { translate: "0 0 0", opacity: 1 }],
+      { duration: 620, delay: Math.random() * 140, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }));
+  }, 390);
+}
 
 function renderProduct() {
   const [name, price, image, japanese, condition, notes, source] = products[state.productId];
@@ -808,34 +1576,42 @@ function renderProduct() {
     </header>
     <div class="detail-layout">
       <section>
-        <p class="photo-hint">사진에 마우스를 올리거나 궁금한 부분을 눌러 문의하세요.</p>
-        <div class="photo-frame product-photo" data-pinned="${Boolean(state.point)}"
+        <p class="photo-hint">궁금한 부분을 눌러 문의하세요.</p>
+        <div class="product-photo" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
              style="--point-x:${point.x}%;--point-y:${point.y}%">
-          <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
-                  aria-describedby="photo-keys">${photo(image, name)}</button>
-          ${marker()}
-          <button class="inquiry-overlay" type="button" data-action="inquiry">
-            <span class="inquiry-symbol" aria-hidden="true">?</span>
-            <span><strong>이 부분에 대해 문의하기</strong><small>사진에 문의 위치가 함께 표시됩니다.</small></span>
-          </button>
+          <div class="photo-frame">
+            <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
+                    aria-describedby="photo-keys">${photo(image, name)}</button>
+            <span class="loupe" aria-hidden="true">${photo(image, "")}</span>
+            ${marker()}
+          </div>
+          <div class="ask-card" role="group" aria-label="선택한 부분 문의">
+            <span class="ask-crop" aria-hidden="true">${photo(image, "")}</span>
+            <button type="button" class="ask-close" data-action="unpin" aria-label="선택 취소">${icon("close")}</button>
+            ${["흠집인가요?", "얼룩인가요?", "더 가까이 볼 수 있나요?"].map((question, index) =>
+              `<button type="button" data-action="ask" data-value="${question}" style="--i:${index}">${question}</button>`).join("")}
+            <button type="button" class="ask-write" data-action="inquiry" style="--i:3">직접 쓰기</button>
+          </div>
         </div>
         <p id="photo-keys" class="sr-only">Enter로 가운데 지점을 선택하고 방향키로 표시점을 옮길 수 있습니다.</p>
       </section>
       <aside class="panel purchase-panel">
         <p class="eyebrow">상품 가격</p>
         <strong class="large-price">약 ${money(price)}</strong>
-        <p class="secondary exchange-note">원본 가격 ${originalPrice(price)} · ${rateNote}</p>
+        <p class="secondary exchange-note"><span>원본 가격 ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        ${comparedId() ? `<button type="button" class="compare-teaser" data-action="show-compare">
+3D로 비교하기 ↓</button>` : ""}
         <dl class="data-list">
           <div><dt>판매처</dt><dd>${mercariLogo}</dd></div>
           <div><dt>상품 상태</dt><dd>${condition ?? "상태 양호"}</dd></div>
         </dl>
-        ${notes ? `<p class="secondary listing-note">${notes}</p>` : ""}
+        ${notes ? `<p class="secondary listing-note">${notes.split(/(?<=[.?!]) /).map(sentence => `<span>${sentence}</span>`).join("")}</p>` : ""}
         ${source ? `<a class="listing-source" href="${source}" target="_blank" rel="noopener noreferrer">메루카리 사진 출처 ↗</a>` : ""}
         <div class="payment-breakdown">
           <div><strong>상품 결제</strong><span>${money(price + purchaseFee)}</span></div>
-          <p class="secondary">상품가 ${money(price)} + 구매 수수료 ${money(purchaseFee)}</p>
+          <p class="secondary amounts"><span>상품가 ${money(price)}</span> <span>+ 구매 수수료 ${money(purchaseFee)}</span></p>
           <div><strong>창고 입고 후 · 국제 배송비 결제</strong></div>
-          <p class="secondary">일본 국내 배송료(발생 시)와 국제 배송료를 확인해요.</p>
+          <p class="secondary split-lines"><span>국제 배송료는 입고 후 확인해요.</span><span>일본 국내 배송료는 발생 시 붙어요.</span></p>
         </div>
         <div class="purchase-actions">
           ${purchased ? action("delivery-screen", "내 주문 보기", "primary") : `
@@ -846,6 +1622,7 @@ function renderProduct() {
         </div>
       </aside>
     </div>
+    ${renderCompare()}
   </section>`;
 }
 
@@ -937,12 +1714,6 @@ function arrivalWindow(type, items) {
   const first = preparation + (type === "together" ? 10 : 4);
   return [first, first + 2];
 }
-function firstReadyItem(items) {
-  return items.reduce((first, item) =>
-    (preparationDays[item.id] ?? 0) < (preparationDays[first.id] ?? 0) ? item : first
-  );
-}
-
 const deliveryLabels = { together: "묶음 상자", separate: "개별 상자" };
 const deliveryDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
 const orderDateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
@@ -1018,33 +1789,33 @@ function currentPlan(separateIds = state.separate, items = shippingItems().filte
   return { items, together, separate, shippingFee, boxes: separate.length + Number(together.length > 0) };
 }
 
-function renderShippingChoice(item) {
-  const selected = state.included.has(item.id);
-  return `<li>
-    <button type="button" class="shipping-choice" data-item="${item.id}" data-action="select-item" data-value="${item.id}"
-      aria-pressed="${selected}">
-      <span class="choice-mark" aria-hidden="true">✓</span>
-      ${photo(item.image, "")}
-      <span class="shipping-choice-copy"><strong>${item.name}</strong>
-        <small>${selected ? "이번에 배송" : "창고에 보관"}</small></span>
-    </button>
+// A product in a box. Drag it, or use the button under it, to change boxes.
+function renderTile(item, move) {
+  return `<li class="tile-slot">
+    <div class="tile${move ? "" : " is-fixed"}" data-item="${item.id}" data-value="${item.id}">
+      ${photo(item.image, "")}<span>${item.name}</span>
+    </div>
+    ${move ? `<button type="button" class="tile-move" data-action="move-item" data-value="${item.id}"
+      aria-label="${escaped(item.name)} ${move}">${move}</button>` : ""}
   </li>`;
 }
 
-function renderBoxGroup(items, separate) {
-  const zone = separate ? "separate" : "together";
-  return `<section class="panel drop-zone" data-zone="${zone}">
-    <div class="section-title"><h3>${deliveryLabels[zone]}</h3><span class="secondary">${items.length}개 상품</span></div>
-    ${items.length ? `<ul class="box-editor-items">${items.map(item => `
-      <li data-item="${item.id}" draggable="true">
-        <span class="box-drag-grip" aria-hidden="true"></span>
-        ${photo(item.image, "")}<strong class="box-item-name">${item.name}</strong>
-        <button type="button" class="outline small" data-action="move-item" data-value="${item.id}"
-          aria-label="${escaped(item.name)}을 ${separate ? "묶음" : "개별"} 상자로 이동">
-          ${separate ? "묶음 상자로 이동" : "개별 상자로 이동"}
-        </button>
-      </li>`).join("")}</ul>` : '<p class="drop-empty secondary">이 상자에 담긴 상품이 없어요.</p>'}
+function renderParcel(items, type, base, canMove) {
+  const move = canMove ? (type === "separate" ? "합치기" : "따로 담기") : "";
+  return `<section class="parcel" data-zone="${type}" data-box-items="${items.map(item => item.id).join(" ")}">
+    <div class="parcel-head"><h3>${deliveryLabels[type]}</h3></div>
+    <ul class="parcel-inside">${items.map(item => renderTile(item, move)).join("")}</ul>
   </section>`;
+}
+
+function renderPacking(plan, base) {
+  const canSplit = plan.items.length > 1;
+  const parcels = [
+    ...(plan.together.length ? [renderParcel(plan.together, "together", base, canSplit)] : []),
+    ...plan.separate.map(item => renderParcel([item], "separate", base, canSplit)),
+    ...(plan.together.length > 1 ? [`<div class="parcel-new" data-zone="separate"><span aria-hidden="true">${icon("plus")}</span><b>${state.splitting && !plan.separate.length ? "빈 상자" : "새 상자"}</b>여기로 끌어다 놓기</div>`] : []),
+  ];
+  return `<div class="parcels${state.splitting && !plan.separate.length ? " is-waiting" : ""}">${parcels.join("")}</div>`;
 }
 
 function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
@@ -1072,9 +1843,9 @@ function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
   return `<div class="delivery-calendar" role="group" aria-label="예상 도착일" data-base="${base.getTime()}" data-shipments="${escaped(JSON.stringify(shipments))}" data-month="${monthOffset}">
     <strong class="calendar-heading">예상 도착일</strong>
     <div class="calendar-navigation">
-      ${action("calendar-month", '<span aria-hidden="true">‹</span><span class="sr-only">이전 달</span>', "calendar-arrow", "-1")}
+      ${action("calendar-month", `<span aria-hidden="true">${icon("prev")}</span><span class="sr-only">이전 달</span>`, "calendar-arrow", "-1")}
       <strong class="calendar-month" aria-live="polite">${calendarMonthFormat.format(firstOfCalendarMonth(monthOffset))}</strong>
-      ${action("calendar-month", '<span aria-hidden="true">›</span><span class="sr-only">다음 달</span>', "calendar-arrow", "1")}
+      ${action("calendar-month", `<span aria-hidden="true">${icon("next")}</span><span class="sr-only">다음 달</span>`, "calendar-arrow", "1")}
     </div>
     <div class="calendar-days">${renderCalendarMonth(base, shipments, monthOffset)}</div>
     <ul class="box-list">
@@ -1099,76 +1870,137 @@ function renderCost(plan) {
   ${extra > 0 ? `<p class="difference">모두 함께 받을 때보다 +${money(extra)}</p>` : ""}`;
 }
 
-function renderShippingOption(value, label, plan, selected) {
-  return `<button type="button" class="shipping-option" data-action="priority" data-value="${value}" aria-pressed="${selected}">
-    <strong>${label}</strong><span>${plan.boxes}상자 · ${money(plan.shippingFee)}</span>
-  </button>`;
+// One progress bar per box, from today to its arrival, on a shared scale.
+const etaScale = 16;
+const etaShortDate = date => `${date.getMonth() + 1}/${date.getDate()}`;
+const etaText = (base, first) => `${etaShortDate(deliveryDate(base, first))}–${etaShortDate(deliveryDate(base, first + 2))}`;
+
+function renderEta(plan, base) {
+  const allTogether = arrivalWindow("together", plan.items)[0];
+  const boxes = [
+    ...(plan.together.length ? [{ key: "together", type: "together", items: plan.together }] : []),
+    ...plan.separate.map(item => ({ key: item.id, type: "separate", items: [item] })),
+  ];
+  return `<ul class="eta" aria-label="상자별 도착 예정" data-base="${base.getTime()}">${boxes.map(({ key, type, items }) => {
+    const first = arrivalWindow(type, items)[0];
+    const sooner = allTogether - first;
+    return `<li class="${type}" data-key="${key}" data-first="${first}" style="--first:${first / etaScale}">
+      <span class="eta-items" aria-hidden="true">${items.slice(0, 3).map(item => photo(item.image, "")).join("")}${items.length > 3 ? `<b>+${items.length - 3}</b>` : ""}</span>
+      <span class="sr-only">${items.map(item => item.name).join(", ")}</span>
+      <span class="eta-track" aria-hidden="true"><i class="eta-fill"></i><i class="eta-window"></i></span>
+      <strong>${etaText(base, first)}</strong>
+      <small>${sooner > 0 ? `${sooner}일 빨라요` : ""}</small>
+    </li>`;
+  }).join("")}</ul>`;
+}
+
+const etaValues = () => new Map([...screen.querySelectorAll(".eta li")].map(row => [row.dataset.key, Number(row.dataset.first)]));
+
+// Bars grow or shrink from where they were, and the dates count along.
+function playEta(previous = new Map()) {
+  if (reducedMotion.matches) return;
+  const list = screen.querySelector(".eta");
+  const base = new Date(Number(list?.dataset.base));
+  list?.querySelectorAll("li").forEach((row, index) => {
+    const to = Number(row.dataset.first);
+    const from = previous.get(row.dataset.key) ?? previous.get("together") ?? 0;
+    if (from === to) return;
+    const label = row.querySelector("strong");
+    const start = performance.now() + (previous.size ? 0 : 250 + index * 90);
+    function frame(now) {
+      if (!row.isConnected) return;
+      const t = Math.max(0, Math.min(1, (now - start) / 800));
+      const day = from + (to - from) * (1 - (1 - t) ** 3);
+      row.style.setProperty("--first", day / etaScale);
+      label.textContent = etaText(base, Math.round(day));
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    frame(performance.now());
+  });
 }
 
 function renderShipping({ monthOffset } = {}) {
   const plan = currentPlan();
   const base = new Date();
-  const available = shippingItems();
-  const hasItems = plan.items.length > 0;
   const canSplit = plan.items.length > 1;
-  const isSplit = plan.separate.length > 0;
-  const togetherPlan = currentPlan(new Set(), plan.items);
-  const splitPlan = canSplit && (isSplit ? plan : currentPlan(new Set([firstReadyItem(plan.items).id]), plan.items));
+  const isSplit = state.splitting || plan.separate.length > 0;
+  const extra = plan.shippingFee - currentPlan(new Set()).shippingFee;
+  const calendarOpen = screen.querySelector(".pack-calendar")?.open;
+  const mode = (value, label, selected) =>
+    `<button type="button" data-action="priority" data-value="${value}" aria-pressed="${selected}">${label}</button>`;
   return `<section class="shell page shipping-page">
-    ${action("delivery-screen", "← 내 주문으로 돌아가기", "back back-to-results")}
-    ${heading("", "배송 구성", "이번에 받을 상품을 고르고 상자별 도착 예정일과 배송비를 확인하세요.")}
-    <div class="shipping-layout">
-      <div class="shipping-editor">
-        <section class="panel shipping-selection" aria-labelledby="shipping-selection-title">
-          <div class="section-title">
-            <h2 id="shipping-selection-title" tabindex="-1">이번에 보낼 상품</h2>
-            <span class="secondary">${plan.items.length} / ${available.length}개 선택</span>
-          </div>
-          <ul class="shipping-choice-list">${available.map(renderShippingChoice).join("")}</ul>
-          <p class="secondary">선택하지 않은 상품은 창고에 보관돼요.</p>
-        </section>
-        <section class="panel shipping-method" aria-labelledby="shipping-method-title">
-          <div class="section-title">
-            <h2 id="shipping-method-title">받는 방법</h2>
-            <button type="button" class="outline small" data-action="undo-shipping" ${state.previousConfig ? "" : "disabled"}>변경 취소</button>
-          </div>
-          ${canSplit ? `<div class="shipping-options" role="group" aria-label="받는 방법">
-            ${renderShippingOption("together", "한 상자로 받기", togetherPlan, !isSplit)}
-            ${renderShippingOption("split", "나눠 받기", splitPlan, isSplit)}
-          </div>` : `<p class="secondary">${hasItems ? "선택한 상품을 한 상자로 보내요." : "상품을 선택하면 받는 방법이 표시돼요."}</p>`}
-          ${isSplit ? `<div class="box-editor">
-            <p class="secondary box-editor-hint"><span class="box-drag-grip" aria-hidden="true"></span>
-              <span class="box-drag-hint">상품을 끌어 옮길 상자에 놓으세요.</span>
-              <span class="box-touch-hint">이동 버튼을 눌러 상품을 다른 상자로 옮길 수 있어요.</span>
-            </p>
-            ${renderBoxGroup(plan.together, false)}
-            ${renderBoxGroup(plan.separate, true)}
-          </div>` : ""}
-        </section>
-      </div>
-      <aside class="panel summary">
-        <div class="summary-heading"><h2>도착 예정일과 배송비</h2><strong>${plan.boxes}상자</strong></div>
-        ${hasItems ? `${renderBoxes(plan, base, monthOffset)}${renderCost(plan)}
-          <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>`
-          : '<p class="estimate-empty">이번에 보낼 상품을 선택하면 예상 도착일과 배송비가 표시돼요.</p>'}
-        <div class="shipping-submit">
-          <div class="mobile-shipping-total">
-            <span>상품 ${plan.items.length}개 · ${plan.boxes}상자</span>
-            <strong>${hasItems ? `예상 ${money(plan.shippingFee)}` : "상품을 선택하세요"}</strong>
-          </div>
-          <button type="button" data-action="checkout" class="primary full" ${hasItems ? "" : "disabled"}>배송 확인</button>
-        </div>
-      </aside>
+    <div class="title-row">
+      ${action("delivery-screen", `<span aria-hidden="true">${icon("back")}</span><span class="sr-only">내 주문으로 돌아가기</span>`, "title-back")}
+      ${heading("", "배송 구성", canSplit ? "상품을 끌어다 놓으면 상자가 나뉘어요." : "")}
     </div>
+    <section class="pack" aria-labelledby="shipping-selection-title">
+      <h2 id="shipping-selection-title" class="sr-only" tabindex="-1">상자 구성</h2>
+      ${canSplit ? `<div class="pack-tools">
+        <div class="pack-mode" role="group" aria-label="받는 방법">${mode("together", "한 상자", !isSplit)}${mode("split", "나눠 받기", isSplit)}</div>
+        ${state.previousConfig ? '<button type="button" class="pack-undo" data-action="undo-shipping">↺ 되돌리기</button>' : ""}
+      </div>` : ""}
+      ${renderPacking(plan, base)}
+    </section>
+    <details class="pack-calendar" ${calendarOpen ? "open" : ""}>
+      <summary>달력으로 보기</summary>
+      ${renderBoxes(plan, base, monthOffset)}
+    </details>
+    <div class="pack-bar">
+      ${renderEta(plan, base)}
+      <dl>
+        <div><dt>상자</dt><dd>${plan.boxes}개</dd></div>
+        <div><dt>국제 배송료</dt><dd><span data-shipping-fee-yen="${plan.shippingFee}">${money(plan.shippingFee)}</span>${extra > 0 ? `<small>+${money(extra)}</small>` : ""}</dd></div>
+      </dl>
+      <button type="button" data-action="checkout" class="primary">배송 확인</button>
+    </div>
+    <p class="pack-note">${rateNote}<br>일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
     <p id="shipping-status" class="sr-only" role="status"></p>
   </section>`;
+}
+
+// Shows the drag once: a copy of the first product travels to the empty box.
+let coaching = null;
+function coachDrag() {
+  coaching?.abort();
+  if (reducedMotion.matches || state.separate.size) return;
+  const stop = coaching = new AbortController();
+  let coach = null;
+  const timer = setTimeout(() => {
+    const image = screen.querySelector(".pack .tile:not(.is-fixed) img");
+    const zone = screen.querySelector(".parcel-new");
+    if (!image || !zone) return stop.abort();
+    const from = image.getBoundingClientRect(), to = zone.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = Math.min(to.top + to.height / 2, innerHeight - 140) - (from.top + from.height / 2);
+    coach = document.createElement("div");
+    coach.className = "drag-coach";
+    coach.setAttribute("aria-hidden", "true");
+    coach.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
+    coach.innerHTML = `<img src="${image.src}" alt=""><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>`;
+    document.body.append(coach);
+    const travel = coach.animate([
+      { offset: 0, translate: "0 0", scale: "1", opacity: 0 },
+      { offset: .15, translate: "0 0", scale: "1", opacity: .95 },
+      { offset: .28, translate: "0 -10px", scale: "1.08", opacity: .95 },
+      { offset: .75, translate: `${dx}px ${dy}px`, scale: "1.04", opacity: .95 },
+      { offset: .88, translate: `${dx}px ${dy}px`, scale: ".9", opacity: .7 },
+      { offset: 1, translate: `${dx}px ${dy}px`, scale: ".9", opacity: 0 },
+    ], { duration: 1900, iterations: 2, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
+    travel.finished.then(() => stop.abort(), () => {});
+  }, 900);
+  stop.signal.addEventListener("abort", () => { clearTimeout(timer); coach?.remove(); });
+  for (const type of ["pointerdown", "keydown", "wheel", "resize"]) {
+    addEventListener(type, () => stop.abort(), { capture: true, signal: stop.signal });
+  }
 }
 
 function renderCheckout() {
   const plan = currentPlan();
   return `<section class="shell page checkout-page">
-    ${action("shipping-screen", "배송 구성 수정", "back")}
-    ${heading("", "배송 확인")}
+    <div class="title-row">
+      ${action("shipping-screen", `<span aria-hidden="true">${icon("back")}</span><span class="sr-only">배송 구성 수정</span>`, "title-back")}
+      ${heading("", "배송 확인")}
+    </div>
     <div class="shipping-layout">
       <section class="checkout-main">
         <section class="panel"><h2>발송 상품</h2><div class="shipping-items">
@@ -1219,6 +2051,124 @@ const views = {
   complete: () => renderComplete(false),
 };
 
+const topbar = document.querySelector(".topbar");
+const navTabs = document.querySelector(".nav-tabs");
+const navPill = navTabs.querySelector(".nav-pill");
+
+// The pill follows the pointer or keyboard focus, then returns to the current page.
+function movePill(target = navTabs.querySelector("[aria-current]")) {
+  navTabs.querySelectorAll("button").forEach(button => button.classList.toggle("is-pilled", button === target));
+  navPill.style.opacity = target ? "1" : "0";
+  if (!target) return;
+  navPill.style.width = `${target.offsetWidth}px`;
+  navPill.style.height = `${target.offsetHeight}px`;
+  navPill.style.translate = `${target.offsetLeft}px ${target.offsetTop}px`;
+  requestAnimationFrame(() => navPill.classList.add("is-ready"));
+}
+for (const eventName of ["pointerover", "focusin"]) {
+  navTabs.addEventListener(eventName, event => {
+    const button = event.target.closest("button");
+    if (button) movePill(button);
+  });
+}
+navTabs.addEventListener("pointerleave", () => movePill());
+navTabs.addEventListener("focusout", event => {
+  if (!navTabs.contains(event.relatedTarget)) movePill();
+});
+new ResizeObserver(() => movePill()).observe(navTabs);
+
+addEventListener("scroll", () => topbar.classList.toggle("is-scrolled", scrollY > 8), { passive: true });
+
+// How far into the journey each screen is, so pages move the way the user does.
+const depth = {
+  home: 0, catalog: 1, search: 1, saved: 1, cart: 1, delivery: 1, guide: 1, login: 1,
+  product: 2, inquiry: 3, review: 4, sent: 5, purchase: 3, purchased: 4, shipping: 5, checkout: 6, complete: 7,
+};
+const journey = { purchase: "상품 결제", purchased: "창고 도착", shipping: "배송 구성", checkout: "배송비 결제", complete: "신청 완료" };
+let lastStep = 0;
+
+function showJourney(changed) {
+  const names = Object.keys(journey);
+  const step = names.indexOf(state.screen);
+  if (step < 0) { lastStep = 0; return; }
+  const share = index => index / (names.length - 1);
+  screen.insertAdjacentHTML("afterbegin", `<ol class="journey shell" aria-label="주문 단계">
+    <li class="journey-line" aria-hidden="true"><i style="scale:${share(step)} 1"></i></li>
+    ${names.map((name, index) => `<li class="${index < step ? "is-done" : ""}" ${index === step ? 'aria-current="step"' : ""}>${journey[name]}</li>`).join("")}
+  </ol>`);
+  if (changed && !reducedMotion.matches) {
+    screen.querySelector(".journey i").animate([{ scale: `${share(lastStep)} 1` }, { scale: `${share(step)} 1` }],
+      { duration: 700, delay: 150, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+  }
+  lastStep = step;
+}
+
+// A photo travels only when the next screen is plainly about that same product.
+const flowImages = () => [...screen.querySelectorAll("img")].filter(image =>
+  !image.matches(".mascot, .home-icon") && !image.closest(".loupe, .ask-card, .compare, .category-image"));
+
+function snapshotPhotos() {
+  const photos = new Map();
+  for (const image of flowImages()) {
+    const rect = image.getBoundingClientRect();
+    const visible = rect.width > 24 && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
+    const src = image.getAttribute("src");
+    if (visible && !photos.has(src)) {
+      photos.set(src, { rect, radius: getComputedStyle(image.closest(".photo-frame, .product-image") ?? image).borderRadius });
+    }
+  }
+  return photos;
+}
+
+function flyPhotos(photos) {
+  let flights = 0;
+  for (const image of flowImages()) {
+    const source = photos.get(image.getAttribute("src"));
+    if (!source || flights >= 4) continue;
+    photos.delete(image.getAttribute("src"));
+    flights++;
+    image.style.visibility = "hidden";
+    image.decode().catch(() => {}).then(() => {
+      const target = image.getBoundingClientRect();
+      if (!image.isConnected || !target.width) { image.style.visibility = ""; return; }
+      const flight = image.cloneNode();
+      flight.className = "flow-flight";
+      flight.alt = "";
+      flight.style.visibility = "";
+      document.body.append(flight);
+      const frame = (rect, borderRadius) => ({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius });
+      const radius = getComputedStyle(image.closest(".photo-frame, .product-image") ?? image).borderRadius;
+      flight.animate([frame(source.rect, source.radius), frame(target, radius)],
+        { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" })
+        .finished.catch(() => {}).then(() => { flight.remove(); image.style.visibility = ""; });
+    });
+  }
+  return flights;
+}
+
+const photoSteps = ["cart>purchase", "delivery>shipping", "shipping>checkout", "checkout>shipping"];
+
+function keepCarried(from, photos) {
+  if (photoSteps.includes(`${from}>${state.screen}`)) return;
+  // Opening a product carries just the photo that was chosen.
+  const opening = state.screen === "product" && ["home", "search", "saved", "cart"].includes(from);
+  const chosen = opening && screen.querySelector(".product-photo img")?.getAttribute("src");
+  for (const src of photos.keys()) {
+    if (src !== chosen) photos.delete(src);
+  }
+}
+
+function enterScreen(from, photos) {
+  if (!photos) return;
+  keepCarried(from, photos);
+  const direction = Math.sign(depth[state.screen] - depth[from]);
+  // A page carrying photos only fades, so the landing spot does not move.
+  const start = flyPhotos(photos) ? { opacity: 0 } : { opacity: 0, translate: direction ? `${direction * 36}px 0` : "0 10px" };
+  screen.animate([start, { opacity: 1, translate: "0 0" }], { duration: 340, easing: "cubic-bezier(.16,1,.3,1)" });
+}
+
+let lastView = null;
+
 function render(update = {}) {
   const { focusTitle = false, restore } = update;
   const navActions = {
@@ -1233,37 +2183,56 @@ function render(update = {}) {
   document.querySelector("#account-label").textContent = state.signedIn ? "내 계정" : "로그인";
   document.body.dataset.view = state.screen;
   updateCartCount();
+  document.querySelector('#more-menu [data-action="guide-screen"]').toggleAttribute("aria-current", state.screen === "guide");
   document.querySelectorAll(".topbar nav [data-action]").forEach(button => {
-    const { action: name, value } = button.dataset;
-    const active = name === navActions[navView] ||
+    const { action: name, value, nav } = button.dataset;
+    const active = (nav ?? name) === navActions[navView] ||
       (navView === "search" && (state.listingView === "new"
         ? name === "browse-listings" && value === "new"
-        : name === "catalog-screen"));
+        : nav === "catalog-screen"));
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  if (queryInput.value !== state.query) queryInput.value = state.query;
+  const changed = state.screen !== lastView;
+  const photos = changed && lastView && !reducedMotion.matches ? snapshotPhotos() : null;
   disposeSlider?.();
   disposeSlider = null;
+  disposeCompare?.();
+  disposeCompare = null;
   screen.innerHTML = views[state.screen](update);
   if (state.screen === "home") disposeSlider = mountSlider(screen.querySelector(".momentum-hero"));
+  if (state.screen === "product") disposeCompare = mountCompare();
+  movePill();
+  showJourney(changed);
   if (focusTitle) {
     window.scrollTo(0, 0);
     (screen.querySelector("h1") ?? screen).focus({ preventScroll: true });
   } else if (restore) {
     screen.querySelector(restore)?.focus({ preventScroll: true });
   }
+  // Measured after scrolling, so photos land where they will stay.
+  if (changed) {
+    enterScreen(lastView, photos);
+    lastView = state.screen;
+  }
 }
 
 function show(next) {
   state.screen = next;
+  coaching?.abort();
   render({ focusTitle: true });
+  if (next === "shipping") {
+    playEta();
+    coachDrag();
+  }
 }
 
 function updateCartCount() {
   const badge = document.querySelector("#cart-count");
+  const changed = badge.textContent !== "" && badge.textContent !== String(state.cart.size);
   badge.hidden = !state.cart.size;
   badge.textContent = state.cart.size;
+  if (changed && !reducedMotion.matches) badge.animate([{ scale: "1" }, { scale: "1.2" }, { scale: "1" }], { duration: 240, easing: "ease-out" });
   return badge;
 }
 
@@ -1273,52 +2242,121 @@ function photoPoint(event, button) {
   return { x: clamp((event.clientX - rect.left) / rect.width), y: clamp((event.clientY - rect.top) / rect.height) };
 }
 
+// Moves only the pin and its bubble, so the photo and the rest of the page stay still.
+function placePoint(point, button) {
+  const frame = button.parentElement;
+  const card = frame.parentElement;
+  state.point = point;
+  card.dataset.pinned = "true";
+  card.style.setProperty("--point-x", `${point.x}%`);
+  card.style.setProperty("--point-y", `${point.y}%`);
+  const pin = frame.querySelector(".marker");
+  if (pin) Object.assign(pin.style, { left: `${point.x}%`, top: `${point.y}%` });
+  else frame.insertAdjacentHTML("beforeend", marker());
+  // Keep the card on the side of the pin that has room.
+  const wrap = frame.parentElement;
+  if (point.x > 62) wrap.dataset.side = "left";
+  else if (point.x < 48) wrap.dataset.side = "right";
+}
+
 function setPoint(event, button) {
-  state.hoverPoint = null;
-  state.point = event.detail ? photoPoint(event, button) : { x: 50, y: 50 };
-  render({ restore: '[data-action="point"]' });
-  screen.querySelector(".marker").classList.add("pin-placed");
+  showLoupe(button.parentElement, null);
+  placePoint(event.detail ? photoPoint(event, button) : { x: 50, y: 50 }, button);
+  if (reducedMotion.matches) return;
+  const pin = button.parentElement.querySelector(".marker");
+  pin.classList.remove("pin-placed");
+  void pin.offsetWidth;
+  pin.classList.add("pin-placed");
+  button.parentElement.parentElement.querySelector(".ask-card").animate(
+    [{ opacity: 0, scale: .92, translate: "0 10px" }, { opacity: 1, scale: 1, translate: "0 0" }],
+    { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+}
+
+// The loupe magnifies whatever is under the mouse before and between pins.
+function showLoupe(frame, point) {
+  const loupe = frame.querySelector(".loupe");
+  loupe.classList.toggle("is-on", Boolean(point));
+  if (!point) return;
+  loupe.style.setProperty("--loupe-x", `${point.x}%`);
+  loupe.style.setProperty("--loupe-y", `${point.y}%`);
+  loupe.style.setProperty("--frame-w", `${frame.clientWidth}px`);
 }
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+// Drawn icons sit exactly in the middle of a round button; text characters do not.
+const iconPaths = {
+  close: "M7 7l10 10M17 7L7 17", prev: "M14.5 6l-6 6 6 6", next: "M9.5 6l6 6-6 6",
+  back: "M19 12H5M11 6l-6 6 6 6", forward: "M5 12h14M13 6l6 6-6 6", plus: "M12 5v14M5 12h14",
+  pause: "M9 6v12M15 6v12", play: "M8 5.5l11 6.5-11 6.5z", check: "M5 12.5l4.5 4.5L19 7.5",
+};
+const icon = name => `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[name]}"/></svg>`;
+
 const cartFlights = new Map();
 
+// A thin ring (and optional dots) spreading from a point.
+function burst(element, { color = "#161616", dots = 0 } = {}) {
+  if (!element || reducedMotion.matches) return;
+  const rect = element.getBoundingClientRect();
+  const layer = document.createElement("span");
+  layer.className = "burst";
+  layer.style.cssText = `left:${rect.left + rect.width / 2}px;top:${rect.top + rect.height / 2}px;color:${color}`;
+  layer.innerHTML = "<b></b>" + "<i></i>".repeat(dots);
+  document.body.append(layer);
+  layer.querySelector("b").animate([{ scale: ".3", opacity: .9 }, { scale: "1.5", opacity: 0 }],
+    { duration: 520, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
+  layer.querySelectorAll("i").forEach((dot, index) => {
+    const angle = index / dots * Math.PI * 2 - Math.PI / 2;
+    const at = distance => `${Math.cos(angle) * distance}px ${Math.sin(angle) * distance}px`;
+    dot.animate([{ translate: at(10), scale: "1", opacity: 1 }, { translate: at(index % 2 ? 24 : 31), scale: "0", opacity: .6 }],
+      { duration: 560, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
+  });
+  setTimeout(() => layer.remove(), 650);
+}
+
+// The photo lifts, rounds into a bead and glides into the cart.
 function flyToCart(button, id, image) {
   const target = document.querySelector('.topbar .utility-nav [data-action="cart-screen"] .cart-bag-icon');
   if (!image || !target || reducedMotion.matches) return;
 
   cartFlights.get(id)?.cancel();
-  const start = button.getBoundingClientRect();
+  const from = image.getBoundingClientRect();
   const end = target.getBoundingClientRect();
-  const x = start.left + start.width / 2, y = start.top + start.height / 2;
-  const dx = end.left + end.width / 2 - x, dy = end.top + end.height / 2 - y;
-  const thumbnail = image.cloneNode();
-  thumbnail.className = "cart-flight";
-  thumbnail.alt = "";
-  // Position the path origin at the button, independent of the document scroll.
-  const origin = document.createElement("span");
-  origin.className = "cart-flight-origin";
-  origin.style.left = `${x - 21}px`;
-  origin.style.top = `${y - 21}px`;
-  origin.append(thumbnail);
-  document.body.append(origin);
-  const frames = Array.from({length: 21}, (_, index) => {
-    const t = index / 20, arc = 2 * t * (1 - t);
-    const left = dx * (arc * .25 + t * t);
-    const top = arc * dy * .87 + t * t * dy;
-    const scale = .82 - .62 * t + .3 * Math.sin(Math.PI * t);
-    return { transform: `translate(${left}px, ${top}px) scale(${scale})` };
+  // A large photo is picked up from its visible middle.
+  const size = Math.min(from.width, from.height, 150);
+  const x = from.left + from.width / 2;
+  const y = Math.max(size, Math.min(innerHeight - size, from.top + from.height / 2));
+  const endX = end.left + end.width / 2, endY = end.top + end.height / 2;
+  const bend = { x: x + (endX - x) * .15, y: Math.min(y, endY) - 70 };
+  const bead = image.cloneNode();
+  bead.className = "cart-flight";
+  bead.alt = "";
+  document.body.append(bead);
+
+  const frame = (centerX, centerY, width, radius, offset, opacity = 1) => ({
+    offset, opacity, borderRadius: radius, width: `${width}px`, height: `${width}px`,
+    translate: `${centerX - width / 2}px ${centerY - width / 2}px`,
   });
-  const flight = thumbnail.animate(frames, { duration: 620, easing: "cubic-bezier(.28,.1,.52,1)", fill: "both" });
+  const frames = [frame(x, y, size, "16px", 0, 0), frame(x, y - 14, size * .82, "26px", .2)];
+  for (let step = 1; step <= 24; step++) {
+    const t = step / 24;
+    const eased = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    const point = (a, b, c) => (1 - eased) ** 2 * a + 2 * (1 - eased) * eased * b + eased ** 2 * c;
+    const width = size * .82 + (16 - size * .82) * eased;
+    frames.push(frame(point(x, bend.x, endX), point(y - 14, bend.y, endY), width, "50%", .2 + t * .8, step === 24 ? 0 : 1));
+  }
+  const flight = bead.animate(frames, { duration: 880, easing: "linear", fill: "both" });
   cartFlights.set(id, flight);
   flight.finished.then(() => {
-    if (!reducedMotion.matches && state.cart.has(id)) target.animate([{scale: "1"}, {scale: "1.25"}, {scale: "1"}], 240);
+    if (!state.cart.has(id)) return;
+    target.animate([{ translate: "0 0" }, { translate: "0 4px", scale: ".86" }, { translate: "0 -2px", scale: "1.12" }, { translate: "0 0", scale: "1" }],
+      { duration: 420, easing: "ease-out" });
+    burst(target);
   }, () => {}).finally(() => {
-    origin.remove();
+    bead.remove();
     if (cartFlights.get(id) === flight) cartFlights.delete(id);
   });
 }
-const settle = "cubic-bezier(.2,.85,.25,1.04)";
+const settle = "cubic-bezier(.16,1,.3,1)";
 
 function layoutPositions(selector, key) {
   return new Map(Array.from(screen.querySelectorAll(selector), node => [node.dataset[key], node.getBoundingClientRect()]));
@@ -1346,10 +2384,10 @@ function countFee(node, from, to) {
 }
 
 function refreshShipping(restore, { showEarliest = false } = {}) {
-  const cards = layoutPositions(".box-editor-items [data-item]", "item");
+  const cards = layoutPositions(".pack .tile", "item");
   const ranges = layoutPositions("[data-range]", "range");
+  const arrivals = etaValues();
   const oldFee = Number(screen.querySelector("[data-shipping-fee-yen]")?.dataset.shippingFeeYen ?? 0);
-  const oldHasOptions = Boolean(screen.querySelector(".shipping-options"));
   const calendar = screen.querySelector(".delivery-calendar");
   const plan = currentPlan();
   let monthOffset = calendar && !showEarliest ? Number(calendar.dataset.month) : undefined;
@@ -1367,22 +2405,21 @@ function refreshShipping(restore, { showEarliest = false } = {}) {
   }
   saveOrders();
   render({ monthOffset });
+  playEta(arrivals);
   (screen.querySelector(restore) ?? screen.querySelector("#shipping-selection-title"))?.focus({ preventScroll: true });
   if (!reducedMotion.matches) {
     const reveal = [{ opacity: .45, translate: "0 7px" }, { opacity: 1, translate: "0 0" }];
-    screen.querySelectorAll(".box-editor-items [data-item]").forEach((node, index) => {
+    screen.querySelectorAll(".pack .tile").forEach((node, index) => {
       const from = cards.get(node.dataset.item);
       if (from) glide(node, from);
-      else node.animate(reveal, { duration: 280, delay: Math.min(index, 6) * 30, fill: "backwards" });
+      else node.animate([{ opacity: 0, translate: "0 -40px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 420, delay: Math.min(index, 6) * 40, easing: "cubic-bezier(.2,1.5,.4,1)", fill: "backwards" });
     });
     screen.querySelectorAll("[data-range]").forEach(node => {
       glide(node, ranges.get(node.dataset.range) ?? ranges.values().next().value);
     });
-    screen.querySelectorAll(".summary-heading strong, .calendar-days, .box-list li, .estimate-empty, .costs").forEach((node, i) =>
+    screen.querySelectorAll(".pack-bar dd, .calendar-days, .box-list li").forEach((node, i) =>
       node.animate(reveal, { duration: 280, delay: Math.min(i, 6) * 30, fill: "backwards", easing: "ease-out" }));
-    if (oldHasOptions !== (plan.items.length > 1)) {
-      screen.querySelector(".shipping-method h2").animate(reveal, 320);
-    }
     const feeNode = screen.querySelector("[data-shipping-fee-yen]");
     if (feeNode) countFee(feeNode, oldFee, plan.shippingFee);
   }
@@ -1394,7 +2431,7 @@ function rememberShipping() {
 }
 
 function moveItem(id, intoSeparate) {
-  if (!state.included.has(id) || state.included.size < 2 || !state.separate.size) return;
+  if (!state.included.has(id) || state.included.size < 2) return;
   if (state.separate.has(id) === intoSeparate) return;
   rememberShipping();
   if (intoSeparate) state.separate.add(id);
@@ -1428,6 +2465,8 @@ function browseCategory(category, query = category.label, meaning = "all") {
 }
 
 function searchProducts(value, meaning = null) {
+  const term = String(value).trim();
+  if (term) saveSearches([term, ...recentSearches().filter(old => old !== term)]);
   const query = value.trim();
   if (!query) return;
   const key = normalizeQuery(query);
@@ -1486,7 +2525,10 @@ function beginShipping() {
   if (!state.warehouse.size) return;
   const resume = state.paymentIds.length > 0;
   state.paymentIds = [...state.warehouse];
-  if (!resume) state.included = new Set(state.paymentIds);
+  state.included = new Set(state.paymentIds);
+  if (!resume || state.included.size < 2) state.separate.clear();
+  state.splitting = false;
+  state.previousConfig = null;
   saveOrders();
   show("shipping");
 }
@@ -1590,7 +2632,7 @@ const handlers = {
   "search-screen": () => {
     state.query = state.submittedQuery;
     show(state.submittedQuery || state.listingView ? "search" : "home");
-    (screen.querySelector(".large-search input") ?? queryInput).focus();
+    screen.querySelector(".large-search input")?.focus();
   },
   "guide-screen": () => show("guide"),
   "catalog-screen": () => { state.query = ""; show("catalog"); },
@@ -1629,23 +2671,49 @@ const handlers = {
     screen.querySelector('.purchase-panel [data-action="cart-screen"]').classList.add("cart-added");
   },
   "remove-cart": (_, button) => {
-    cartFlights.get(button.dataset.value)?.cancel();
-    state.cart.delete(button.dataset.value);
-    state.cartExcluded.delete(button.dataset.value);
-    saveOrders();
-    render({ restore: state.cart.size ? '[data-action="remove-cart"]' : '[data-action="home-screen"]' });
+    const id = button.dataset.value;
+    const row = button.closest(".cart-item");
+    const remove = () => {
+      cartFlights.get(id)?.cancel();
+      state.cart.delete(id);
+      state.cartExcluded.delete(id);
+      saveOrders();
+      render({ restore: state.cart.size ? '[data-action="remove-cart"]' : '[data-action="home-screen"]' });
+    };
+    if (!row || reducedMotion.matches) return remove();
+    button.disabled = true;
+    row.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "-48px 0" }],
+      { duration: 220, easing: "ease-in", fill: "forwards" }).finished.then(remove);
   },
   "select-cart": (_, button) => {
     const id = button.dataset.value;
+    const total = () => selectedCartIds().reduce((sum, item) => sum + products[item][1] + purchaseFee, 0);
+    const before = total();
     if (state.cartExcluded.has(id)) state.cartExcluded.delete(id);
     else state.cartExcluded.add(id);
     saveOrders();
     render({ restore: `[data-action="select-cart"][data-value="${id}"]` });
+    const node = screen.querySelector(".cart-payment .total-row dd");
+    node.classList.add("cost-updated");
+    if (!reducedMotion.matches) countFee(node, before, total());
   },
   "pay-cart": () => {
     if (state.screen === "cart") beginPurchase(selectedCartIds(), "cart");
   },
   "quick-search": (_, button) => searchProducts(button.dataset.value),
+  "recent-search": (_, button) => searchProducts(button.dataset.value),
+  "remove-search": (_, button) => {
+    const form = button.closest("form");
+    saveSearches(recentSearches().filter(term => term !== button.dataset.value));
+    form.querySelector("input").focus();
+    showSuggestions(form);
+  },
+  "clear-searches": (_, button) => {
+    const form = button.closest("form");
+    saveSearches([]);
+    form.querySelector("input").focus();
+    hideSuggestions(form);
+  },
   "all-pouches": () => searchProducts("파우치", "all"),
   "browse-category": (_, button) => {
     const category = catalog.find(item => item.id === button.dataset.value);
@@ -1657,6 +2725,22 @@ const handlers = {
     setSearchResults({ ids, listingView });
   },
   "delivery-screen": () => show("delivery"),
+  "order-tab": (_, button) => {
+    state.orderTab = button.dataset.value;
+    render({ restore: `[data-action="order-tab"][data-value="${state.orderTab}"]` });
+  },
+  "order-step": (_, button) => {
+    const box = button.closest(".order-box");
+    box.querySelectorAll('[data-action="order-step"]').forEach(step => step.setAttribute("aria-pressed", String(step === button)));
+    box.querySelector(".order-track").style.setProperty("--look", button.dataset.value);
+    box.querySelector(".order-note").textContent = button.dataset.note;
+  },
+  "order-peek": (_, button) => {
+    const box = button.closest(".order-box");
+    const open = button.getAttribute("aria-pressed") !== "true";
+    box.querySelectorAll('[data-action="order-peek"]').forEach(item => item.setAttribute("aria-pressed", String(open && item === button)));
+    box.querySelector(".order-peek").textContent = open ? button.dataset.value : "";
+  },
   "cancel-purchase": (_, button) => openOrderCancellation("purchase", button.dataset.value),
   "cancel-delivery": (_, button) => openOrderCancellation("delivery", button.dataset.value),
   "confirm-order-cancel": confirmOrderCancellation,
@@ -1676,7 +2760,15 @@ const handlers = {
   },
   sort: (_, button) => {
     state.sort = button.dataset.value;
+    // Cards slide from their old spot so the new order is easy to follow.
+    const before = layoutPositions(".results .product-link", "value");
     render({ restore: `[data-action="sort"][data-value="${state.sort}"]` });
+    if (reducedMotion.matches) return;
+    screen.querySelectorAll(".results .product-link").forEach(link => {
+      const from = before.get(link.dataset.value), to = link.getBoundingClientRect();
+      if (from) link.parentElement.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }],
+        { duration: 500, easing: settle });
+    });
   },
   save: (_, button) => {
     const id = button.dataset.value;
@@ -1687,24 +2779,72 @@ const handlers = {
     } else {
       screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control =>
         control.setAttribute("aria-pressed", String(state.saved.has(id))));
-      if (!reducedMotion.matches) button.querySelector(".save-glyph").animate(
-        [{scale: ".85"}, {scale: "1.22"}, {scale: "1"}], {duration: 320, easing: "ease-out"});
+      if (reducedMotion.matches) return;
+      const glyph = button.querySelector(".save-glyph");
+      if (!state.saved.has(id)) {
+        glyph.animate([{ scale: "1" }, { scale: ".7" }, { scale: "1" }], { duration: 260, easing: "ease-out" });
+        return;
+      }
+      // The heart fills with a pop, and the header heart answers.
+      glyph.animate([{ scale: ".2", rotate: "-18deg" }, { scale: "1.35", rotate: "6deg" }, { scale: ".9", rotate: "-2deg" }, { scale: "1", rotate: "0deg" }],
+        { duration: 520, easing: "cubic-bezier(.2,.8,.3,1)" });
+      burst(button, { color: "#e8465a", dots: 8 });
+      document.querySelector('.utility-nav [data-action="saved-screen"] img')
+        ?.animate([{ scale: "1" }, { scale: "1.35" }, { scale: "1" }], { duration: 360, delay: 180, easing: "ease-out" });
     }
   },
   product: (_, button) => {
-    state.productSource = state.screen;
+    state.productSource = depth[state.screen] < 2 ? state.screen : "home";
     state.productScroll = window.scrollY;
     state.productFromRecent = Boolean(button.closest(".recent-products"));
     state.productId = button.dataset.value;
     rememberProduct(state.productId);
     state.point = null;
-    state.hoverPoint = null;
     state.question = "";
+    compareId = null;
+    compareAngle = { ...compareHome };
     show("product");
   },
+  "show-compare": () => {
+    screen.querySelector(".compare").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" });
+    screen.querySelector("#compare-title").focus({ preventScroll: true });
+  },
+  "compare-mode": (_, button) => {
+    stopShow();
+    turnTo(compareHome.rx, compareHome.ry);
+    setMode(button.dataset.value === "merged");
+  },
+  "compare-pick": (_, button) => {
+    const id = button.dataset.value;
+    if (id === comparedId()) return;
+    compareId = id;
+    const section = screen.querySelector(".compare");
+    section.querySelectorAll("[data-action=compare-pick]").forEach(item =>
+      item.setAttribute("aria-pressed", String(item === button)));
+    stopShow();
+    setMode(false);
+    section.querySelector(".legend-previous").innerHTML = legend(id, "전에 산 상품");
+    section.querySelector(".diffs").innerHTML = renderDifferences(state.productId, id);
+    section.querySelector(".ds-current .spec").innerHTML = renderSpec(state.productId, id);
+    section.querySelector(".ds-previous .spec").innerHTML = renderSpec(id, state.productId);
+    swapModel(section.querySelector(".ds-previous"), id);
+    // Once the new model has assembled, compare again.
+    showTimers.push(setTimeout(playShow, reducedMotion.matches ? 0 : 1100));
+  },
   point: setPoint,
+  unpin: (_, button) => {
+    const card = button.closest(".product-photo");
+    state.point = null;
+    card.dataset.pinned = "false";
+    card.querySelector(".marker")?.remove();
+    card.querySelector('[data-action="point"]').focus({ preventScroll: true });
+  },
+  ask: (_, button) => {
+    state.question = button.dataset.value;
+    show("inquiry");
+  },
   inquiry: (event) => {
-    state.point ??= (event.detail && state.hoverPoint) || { x: 50, y: 50 };
+    state.point ??= { x: 50, y: 50 };
     show("inquiry");
   },
   send: () => show("sent"),
@@ -1716,6 +2856,7 @@ const handlers = {
       state.cartExcluded.delete(id);
       state.purchased.add(id);
       state.warehouse.add(id);
+      state.orderTab = "warehouse";
     }
     state.firstPaymentIds = [];
     saveOrders();
@@ -1748,20 +2889,14 @@ const handlers = {
     if (button.getAttribute("aria-pressed") === "true") return;
     const items = currentPlan().items;
     if (items.length < 2) return;
-    rememberShipping();
     const { value } = button.dataset;
-    state.separate = new Set(value === "split" ? [firstReadyItem(items).id] : []);
+    state.splitting = value === "split";
+    if (!state.splitting && state.separate.size) {
+      rememberShipping();
+      state.separate = new Set();
+    }
     refreshShipping(`[data-action="priority"][data-value="${value}"]`, { showEarliest: true });
-  },
-  "select-item": (_, button) => {
-    const id = button.dataset.value;
-    rememberShipping();
-    if (state.included.has(id)) {
-      state.included.delete(id);
-      state.separate.delete(id);
-    } else state.included.add(id);
-    if (state.included.size < 2) state.separate.clear();
-    refreshShipping(`[data-action="select-item"][data-value="${id}"]`);
+    if (state.splitting) coachDrag();
   },
   "move-item": (_, button) => moveItem(button.dataset.value, !state.separate.has(button.dataset.value)),
   "undo-shipping": () => {
@@ -1770,10 +2905,13 @@ const handlers = {
     state.previousConfig = null;
     refreshShipping('#shipping-selection-title');
   },
-  checkout: () => { if (state.screen === "shipping" && state.included.size) show("checkout"); },
+  checkout: () => {
+    if (state.screen === "shipping" && state.included.size) show("checkout");
+  },
   complete: () => {
     if (state.screen !== "checkout" || !state.included.size) return;
     state.deliveries.unshift({ ...currentPlan(), requestedAt: new Date() });
+    state.orderTab = "shipping";
     state.included.forEach(id => state.warehouse.delete(id));
     state.paymentIds = [];
     state.included.clear();
@@ -1821,16 +2959,42 @@ document.addEventListener("click", event => {
   if (state.screen === "shipping") highlightShipment(document.activeElement);
 });
 
-screen.addEventListener("pointerover", event => {
-  if (state.point || event.pointerType !== "mouse") return;
-  const photo = event.target.closest('[data-action="point"]');
-  if (!photo || photo.contains(event.relatedTarget)) return;
-  state.hoverPoint = photoPoint(event, photo);
-  photo.parentElement.style.setProperty("--point-x", `${state.hoverPoint.x}%`);
-  photo.parentElement.style.setProperty("--point-y", `${state.hoverPoint.y}%`);
+screen.addEventListener("pointermove", event => {
+  const frame = event.target.closest(".product-photo .photo-frame");
+  if (!frame) return;
+  const button = frame.querySelector('[data-action="point"]');
+  if (frame.parentElement.classList.contains("is-dragging")) {
+    placePoint(photoPoint(event, button), button);
+  } else if (event.pointerType === "mouse") {
+    showLoupe(frame, event.target.closest(".marker") ? null : photoPoint(event, button));
+  }
 });
+screen.addEventListener("pointerout", event => {
+  const frame = event.target.closest(".product-photo .photo-frame");
+  if (frame && !frame.contains(event.relatedTarget)) showLoupe(frame, null);
+});
+screen.addEventListener("pointerdown", event => {
+  const pin = event.target.closest(".product-photo .marker");
+  if (!pin || event.button !== 0) return;
+  event.preventDefault();
+  pin.setPointerCapture(event.pointerId);
+  pin.classList.remove("pin-placed");
+  pin.closest(".product-photo").classList.add("is-dragging");
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  screen.addEventListener(type, event => {
+    const card = event.target.closest(".product-photo.is-dragging");
+    if (!card) return;
+    card.classList.remove("is-dragging");
+    showLoupe(card.querySelector(".photo-frame"), null);
+  });
+}
 
 screen.addEventListener("keydown", event => {
+  if (event.key === "Escape" && event.target.closest(".ask-card")) {
+    handlers.unpin(event, event.target);
+    return;
+  }
   if (event.key === "Escape" && event.target.matches(".calendar-range")) {
     event.target.setAttribute("aria-expanded", "false");
     event.target.setAttribute("data-dismissed", "");
@@ -1842,28 +3006,16 @@ screen.addEventListener("keydown", event => {
   event.preventDefault();
   const [x, y] = shifts[event.key];
   const clamp = value => Math.max(0, Math.min(100, value));
-  state.point = { x: clamp(state.point.x + x), y: clamp(state.point.y + y) };
-  render({ restore: '[data-action="point"]' });
+  placePoint({ x: clamp(state.point.x + x), y: clamp(state.point.y + y) }, event.target);
 });
 
 screen.addEventListener("focusout", event => {
   if (event.target.matches(".calendar-range")) event.target.removeAttribute("data-dismissed");
 });
 
-queryInput.addEventListener("input", () => {
-  state.query = queryInput.value;
-  const largeQuery = screen.querySelector(".large-search input");
-  if (largeQuery) largeQuery.value = state.query;
-});
-searchForm.addEventListener("submit", event => {
-  event.preventDefault();
-  searchProducts(queryInput.value);
-});
-
 screen.addEventListener("input", event => {
   if (event.target.matches(".large-search input")) {
     state.query = event.target.value;
-    queryInput.value = state.query;
   }
   if (event.target.id === "question") {
     state.question = event.target.value;
@@ -1877,45 +3029,192 @@ screen.addEventListener("submit", event => {
   if (event.target.id === "inquiry" && state.question.trim()) show("review");
 });
 
-function clearBoxDrag() {
-  screen.querySelector(".is-dragging")?.classList.remove("is-dragging");
-  screen.querySelector(".drop-target")?.classList.remove("drop-target", "drag-over");
+// Puts an item in the shared box or its own box.
+function placeItem(id, zone) {
+  moveItem(id, zone === "separate");
 }
 
+// Pointer dragging works with both mouse and touch.
+let carried = null;
+let swallowClick = false;
+const zoneAt = event => document.elementFromPoint(event.clientX, event.clientY)?.closest(".pack [data-zone]");
+
+screen.addEventListener("pointerdown", event => {
+  const tile = event.target.closest(".pack .tile:not(.is-fixed)");
+  if (tile && event.button === 0) carried = { tile, x: event.clientX, y: event.clientY, ghost: null };
+});
+addEventListener("pointermove", event => {
+  if (!carried) return;
+  const dx = event.clientX - carried.x, dy = event.clientY - carried.y;
+  if (!carried.ghost) {
+    if (Math.hypot(dx, dy) < 8) return;
+    carried.ghost = carried.tile.querySelector("img").cloneNode();
+    carried.ghost.className = "tile-ghost";
+    document.body.append(carried.ghost);
+    carried.tile.classList.add("is-lifted");
+    screen.querySelector(".pack")?.classList.add("is-carrying");
+    const held = carried;
+    requestAnimationFrame(function follow() {
+      if (carried !== held) return;
+      const step = held.pointerY < 130 ? -9 : held.pointerY > innerHeight - 90 ? 9 : 0;
+      if (step) scrollBy({ top: step, behavior: "instant" });
+      requestAnimationFrame(follow);
+    });
+  }
+  carried.ghost.style.translate = `${event.clientX}px ${event.clientY}px`;
+  carried.pointerY = event.clientY;
+  carried.ghost.style.rotate = `${Math.max(-12, Math.min(12, event.movementX))}deg`;
+  const zone = zoneAt(event);
+  screen.querySelectorAll(".pack [data-zone]").forEach(node => node.classList.toggle("drag-over", node === zone));
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  addEventListener(type, event => {
+    if (!carried) return;
+    const { tile, ghost } = carried;
+    carried = null;
+    if (!ghost) return;
+    ghost.remove();
+    tile.classList.remove("is-lifted");
+    screen.querySelector(".pack")?.classList.remove("is-carrying");
+    screen.querySelectorAll(".drag-over").forEach(node => node.classList.remove("drag-over"));
+    // A drag must not also count as a click.
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; });
+    const zone = type === "pointerup" && zoneAt(event);
+    if (zone) placeItem(tile.dataset.value, zone.dataset.zone);
+  });
+}
+addEventListener("click", event => {
+  if (!swallowClick) return;
+  event.stopPropagation();
+  event.preventDefault();
+}, true);
 screen.addEventListener("dragstart", event => {
-  const item = event.target.closest('.box-editor-items li[draggable="true"]');
-  if (!item) return;
-  const source = item.closest("[data-zone]");
-  const destination = screen.querySelector(source.dataset.zone === "separate" ? '[data-zone="together"]' : '[data-zone="separate"]');
-  clearBoxDrag();
-  item.classList.add("is-dragging");
-  destination.classList.add("drop-target");
-  event.dataTransfer.setData("text/plain", item.dataset.item);
-  event.dataTransfer.effectAllowed = "move";
+  if (event.target.closest(".pack")) event.preventDefault();
 });
 
-screen.addEventListener("dragover", event => {
-  const zone = event.target.closest(".drop-target");
-  if (!zone) return;
+// Pointing at a category shows what is in it before choosing.
+const categoryMenu = document.querySelector("#category-menu");
+
+function previewCategory(id) {
+  const category = catalog.find(entry => entry.id === id);
+  categoryMenu.querySelectorAll(".menu-tabs button").forEach(button =>
+    button.classList.toggle("is-active", button.dataset.value === id));
+  categoryMenu.querySelector(".menu-preview").innerHTML = category.types.flatMap(type => type.ids).slice(0, 3).map((item, index) => {
+    const [name, price, image] = products[item];
+    return `<button type="button" data-action="product" data-value="${item}" style="--i:${index}">
+      <span>${photo(image, "")}</span><em>${name}</em><strong>${money(price)}</strong></button>`;
+  }).join("");
+}
+
+for (const type of ["pointerover", "focusin"]) {
+  categoryMenu.addEventListener(type, event => {
+    const tab = event.target.closest(".menu-tabs button");
+    if (tab && !tab.classList.contains("is-active")) previewCategory(tab.dataset.value);
+  });
+}
+
+// Header dropdowns use the native popover, so Escape and outside clicks close them.
+for (const menu of document.querySelectorAll(".dropdown")) {
+  menu.addEventListener("beforetoggle", event => {
+    if (event.newState !== "open") return;
+    const anchor = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
+    const width = document.body.clientWidth;
+    if (menu === categoryMenu) {
+      menu.querySelector(".menu-tabs").innerHTML = catalog.map((category, index) => `<button type="button"
+        data-action="browse-category" data-value="${category.id}" style="--i:${index}">
+        <span>${photo(category.image, "")}</span><span>${category.label}</span></button>`).join("");
+      previewCategory(catalog[0].id);
+      // Line up with the search box on screen; without one, sit centred at the same size.
+      const search = screen.querySelector('form[role="search"]')?.getBoundingClientRect();
+      const size = Math.min(width - 24, Math.max(440, search?.width ?? 624));
+      const middle = search ? search.left + search.width / 2 : width / 2;
+      menu.style.width = `${size}px`;
+      menu.style.left = `${Math.max(12, Math.min(middle - size / 2, width - size - 12))}px`;
+      menu.style.top = `${document.querySelector(".topbar").getBoundingClientRect().bottom + 8}px`;
+    } else {
+      menu.style.top = `${anchor.bottom + 10}px`;
+      menu.style.right = `${Math.max(12, width - anchor.right)}px`;
+    }
+  });
+  menu.addEventListener("click", event => {
+    if (event.target.closest("button[data-action]")) menu.hidePopover();
+  });
+  addEventListener("scroll", () => { if (menu.matches(":popover-open")) menu.hidePopover(); }, { passive: true });
+}
+
+// Recent searches, shown in a list exactly as wide as the search bar.
+const searchStorageKey = "buyee-v3-recent-searches";
+
+function recentSearches() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(searchStorageKey));
+    return Array.isArray(stored) ? stored.filter(term => typeof term === "string").slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveSearches(terms) {
+  try {
+    localStorage.setItem(searchStorageKey, JSON.stringify(terms.slice(0, 6)));
+  } catch {
+    // Searching still works when storage is unavailable.
+  }
+}
+
+function showSuggestions(form, typed = "") {
+  const list = form.querySelector(".suggest");
+  const needle = typed.trim().toLowerCase();
+  const terms = recentSearches().filter(term => term.toLowerCase().includes(needle));
+  list.hidden = !terms.length;
+  list.innerHTML = terms.length ? `<p><span>최근 검색어</span>
+    <button type="button" class="suggest-clear" data-action="clear-searches">전체 삭제</button></p>
+    <ul>${terms.map((term, index) => `<li style="--i:${index}">
+      <button type="button" class="suggest-term" data-action="recent-search" data-value="${escaped(term)}">${escaped(term)}</button>
+      <button type="button" class="suggest-remove" data-action="remove-search" data-value="${escaped(term)}" aria-label="${escaped(term)} 삭제">${icon("close")}</button>
+    </li>`).join("")}</ul>` : "";
+}
+
+function hideSuggestions(form) {
+  const list = form?.querySelector(".suggest");
+  if (list) list.hidden = true;
+}
+
+screen.addEventListener("focusin", event => {
+  if (event.target.matches(".large-search input")) showSuggestions(event.target.form);
+});
+screen.addEventListener("click", event => {
+  if (event.target.matches(".large-search input")) showSuggestions(event.target.form);
+});
+screen.addEventListener("input", event => {
+  if (event.target.matches(".large-search input")) showSuggestions(event.target.form, event.target.value);
+});
+screen.addEventListener("focusout", event => {
+  const form = event.target.closest(".large-search");
+  if (form && !form.contains(event.relatedTarget)) hideSuggestions(form);
+});
+// Pressing inside the list must not take focus from the input before the click lands.
+screen.addEventListener("pointerdown", event => {
+  if (event.target.closest(".suggest")) event.preventDefault();
+});
+screen.addEventListener("keydown", event => {
+  const form = event.target.closest(".large-search");
+  if (!form) return;
+  const input = form.querySelector("input");
+  if (event.key === "Escape") {
+    event.preventDefault();
+    input.focus();
+    hideSuggestions(form);
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  if (form.querySelector(".suggest").hidden) showSuggestions(form);
+  const stops = [input, ...form.querySelectorAll(".suggest-term")];
+  const at = stops.indexOf(event.target);
+  if (at < 0) return;
   event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-  zone.classList.add("drag-over");
-});
-
-screen.addEventListener("dragleave", event => {
-  const zone = event.target.closest(".drop-target");
-  if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove("drag-over");
-});
-
-screen.addEventListener("dragend", clearBoxDrag);
-
-screen.addEventListener("drop", event => {
-  const zone = event.target.closest(".drop-target");
-  if (!zone) return;
-  event.preventDefault();
-  const id = event.dataTransfer.getData("text/plain");
-  clearBoxDrag();
-  moveItem(id, zone.dataset.zone === "separate");
+  stops[(at + (event.key === "ArrowDown" ? 1 : -1) + stops.length) % stops.length].focus();
 });
 
 if (shippingDemo) {
