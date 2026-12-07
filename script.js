@@ -31,10 +31,6 @@ const mascotUrls = {
 };
 const mercariLogo = '<img class="mercari-logo" src="https://velog.velcdn.com/images/hyernglee/post/794cb8a9-70db-4ee3-be4b-bcefffb9da4b/image.png" width="316" height="96" alt="Mercari">';
 
-const meanings = [
-  { id: "mini", label: "미니 파우치", japanese: "ポーチ", ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
-  { id: "drawstring", label: "조리개 파우치", japanese: "巾着", ids: ["character", "cat", "charcoal", "canvas", "leather"] },
-];
 const catalog = [
   {
     id: "chiikawa", label: "치이카와 키링", image: "chiikawa.png",
@@ -127,7 +123,11 @@ const catalog = [
   },
   {
     id: "pouch", label: "파우치", image: "category-pouch.webp",
-    aliases: ["pouch"], types: meanings,
+    aliases: ["pouch"],
+    types: [
+      { id: "mini", label: "미니 파우치", japanese: "ポーチ", aliases: ["포치", "minipouch"], ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
+      { id: "drawstring", label: "조리개 파우치", japanese: "巾着", aliases: ["조임 파우치", "조임 주머니", "주머니", "巾着ポーチ", "drawstring pouch"], ids: ["character", "cat", "charcoal", "canvas", "leather"] },
+    ],
   },
 ];
 
@@ -180,8 +180,7 @@ Object.assign(products, featured, extraListings);
 
 const recommendedIds = Object.keys(featured);
 const catalogIds = catalog.flatMap(category => category.types.flatMap(type => type.ids));
-const pouchIds = meanings.flatMap(type => type.ids);
-const broadPouchQuery = /^(파우치|pouch)$/i;
+const pouchIds = categoryById.get("pouch").types.flatMap(type => type.ids);
 
 const recentStorageKey = "buyee-v3-recent-products";
 const recentLimit = 4;
@@ -340,7 +339,6 @@ function renderSearchArea(results = "") {
       <h1 class="sr-only" tabindex="-1">일본 상품 검색</h1>
       ${mascot("search", "search-mascot")}
       ${renderLargeSearch()}
-      <div class="search-example"><span>추천 검색어</span>${action("quick-search", "파우치", "example-keyword", "파우치")}</div>
     </div>
     ${results}
   </section>`;
@@ -920,11 +918,7 @@ function searchChoices() {
   const category = categoryById.get(state.category);
   const all = { id: "all", label: "전체 상품", ids: state.matches };
   let choices;
-  if (state.category === "pouch") {
-    choices = broadPouchQuery.test(normalizeQuery(state.submittedQuery))
-      ? [{ ...all, label: "파우치 전체" }, ...meanings]
-      : meanings;
-  } else if (category) {
+  if (category) {
     choices = [{ ...all, label: `${category.label} 전체` },
       ...category.types.map((type, index) => ({ ...type, id: String(index) }))];
   } else {
@@ -987,8 +981,8 @@ let compareAngle = { ...compareHome };
 let disposeCompare;
 
 const categoryOf = id => catalog.find(item => item.types.some(type => type.ids.includes(id)));
-const categoryLabel = id => categoryOf(id)?.label ?? "파우치";
-const typeLabel = id => (categoryOf(id)?.types ?? meanings).find(type => type.ids.includes(id))?.label ?? "-";
+const categoryLabel = id => categoryOf(id)?.label ?? "기타";
+const typeLabel = id => categoryOf(id)?.types.find(type => type.ids.includes(id))?.label ?? "-";
 const sameCategory = (a, b) => categoryLabel(a) === categoryLabel(b);
 
 // Demo purchase history, so the comparison works before anything is bought in this browser.
@@ -1269,7 +1263,7 @@ function pouchMesh(id) {
   const [base, accent] = pouchLooks[id] ?? [[190, 175, 155]];
   const paint = (u, v) => accent && (Math.floor(u * 40) % 6 < 2) && (Math.floor(v * 24) % 5 < 2) ? accent : base;
   const cord = base.map(c => c * .55);
-  if (meanings.find(type => type.id === "drawstring").ids.includes(id)) {
+  if (categoryById.get("pouch").types.find(type => type.id === "drawstring").ids.includes(id)) {
     const radius = t => curve([[0, .05], [.05, .46], [.3, .62], [.62, .5], [.78, .23], [.84, .2], [1, .38]], t);
     const point = (u, t, grow = 1) => {
       const angle = u * Math.PI * 2, ruffle = t > .84 ? 1 + .14 * Math.sin(angle * 12) : 1;
@@ -2626,7 +2620,7 @@ function browseCategory(category, query = category.label, meaning = "all") {
   setSearchResults({ query, ids: category.types.flatMap(type => type.ids), category: category.id, meaning });
 }
 
-function searchProducts(value, meaning = null) {
+function searchProducts(value) {
   const term = String(value).trim();
   if (term) saveSearches([term, ...recentSearches().filter(old => old !== term)]);
   const query = value.trim();
@@ -2634,16 +2628,6 @@ function searchProducts(value, meaning = null) {
   const key = normalizeQuery(query);
   if (!key) {
     setSearchResults({ query, ids: [] });
-    return;
-  }
-  const mini = /^(미니파우치|포치|ポーチ|minipouch)$/.test(key);
-  const drawstring = /^(조리개파우치|조임파우치|조임주머니|주머니|巾着|巾着ポーチ|drawstringpouch)$/.test(key);
-  if (broadPouchQuery.test(key) || mini || drawstring) {
-    const kind = meanings.find(type => type.id === (mini ? "mini" : drawstring ? "drawstring" : meaning));
-    setSearchResults({
-      query, ids: kind?.ids ?? pouchIds, category: "pouch",
-      meaning: kind?.id ?? meaning,
-    });
     return;
   }
   if (/^(특장판|特装版)$/.test(key)) {
@@ -2876,7 +2860,6 @@ const handlers = {
   "pay-cart": () => {
     if (state.screen === "cart") beginPurchase(selectedCartIds(), "cart");
   },
-  "quick-search": (_, button) => searchProducts(button.dataset.value),
   "recent-search": (_, button) => searchProducts(button.dataset.value),
   "remove-search": (_, button) => {
     const form = button.closest("form");
