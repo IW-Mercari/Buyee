@@ -298,16 +298,229 @@ function renderCatalogCategories(title) {
   </section>`;
 }
 
+let slideIndex = recommendedIds.indexOf("gameBoyColor");
+let sliderPaused = false, sliderDark = false;
+let disposeSlider;
+
+function mountSlider(hero) {
+  const stage = hero.querySelector(".momentum-stage");
+  const cards = [...stage.querySelectorAll(".momentum-card")];
+  const count = cards.length;
+  const wrap = n => ((n % count) + count) % count;
+  let position = slideIndex, goal = position, frame = 0, gesture = null, suppressClick = false;
+  const span = () => cards[0].offsetWidth + (stage.offsetWidth < 768 ? 22 : 32);
+  const modal = hero.querySelector(".run-modal");
+  const pause = hero.querySelector("[data-pause]");
+  let velocity = 0, travelling = false, visible = true, closing = false;
+  let sourceCard, driftTime = 0, driftFrame;
+  function updatePause() {
+    pause.textContent = sliderPaused ? "▶" : "Ⅱ";
+    pause.setAttribute("aria-label", sliderPaused ? "자동 이동 시작" : "자동 이동 일시정지");
+  }
+  pause.onclick = () => { sliderPaused = !sliderPaused; updatePause(); };
+  updatePause();
+  const theme = hero.querySelector("[data-run-theme]");
+  function applyTheme() {
+    hero.classList.toggle("night", sliderDark);
+    theme.setAttribute("aria-pressed", String(sliderDark));
+  }
+  theme.onclick = () => { sliderDark = !sliderDark; applyTheme(); };
+  applyTheme();
+  const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+  visibility.observe(stage);
+  function drift(now) {
+    const dt = Math.min(48, now - driftTime);
+    driftTime = now;
+    if (!reducedMotion.matches && visible && !document.hidden && !sliderPaused && !gesture && !travelling && !modal.open && !stage.querySelector(":focus-visible")) {
+      position += dt * .034 / span();
+      goal = Math.round(position);
+      const index = wrap(goal);
+      if (slideIndex !== index) { slideIndex = index; updateIndex(); }
+      paint();
+    }
+    driftFrame = requestAnimationFrame(drift);
+  }
+  function updateIndex() {
+    cards.forEach((card,i) => { card.tabIndex = i === slideIndex ? 0 : -1; });
+    hero.querySelector("output").textContent = String(slideIndex + 1).padStart(2,"0") + " / " + String(count).padStart(2,"0");
+  }
+  function modalContent(index) {
+    const id = recommendedIds[index];
+    const [name, price, file, , type, description] = products[id];
+    modal.querySelector(".run-shop").dataset.value = id;
+    modal.querySelector("img").src = "./assets/" + file;
+    modal.querySelector("img").alt = name;
+    modal.querySelector(".run-type").textContent = type;
+    modal.querySelector(".run-subtitle").textContent = "메루카리";
+    modal.querySelector("h2").textContent = name;
+    modal.querySelector(".run-description").textContent = description;
+    modal.querySelector(".run-price").textContent = "약 " + money(price);
+    if (modal.open && !reducedMotion.matches) {
+      modal.querySelector(".run-info").animate([{opacity: 0, translate: "12px 0"}, {opacity: 1, translate: "0 0"}], 280);
+      modal.querySelector("img").animate([{opacity: .5}, {opacity: 1}], 260);
+    }
+  }
+  function morph(reverse) {
+    const sheet = modal.querySelector(".run-sheet");
+    const a = sourceCard.getBoundingClientRect(), b = sheet.getBoundingClientRect();
+    const start = { transform: `translate(${a.left+a.width/2-b.left-b.width/2}px, ${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width}, ${a.height/b.height})`, opacity: .7 };
+    return sheet.animate(reverse ? [{transform:"none",opacity:1},start] : [start,{transform:"none",opacity:1}], {duration: reducedMotion.matches ? 0 : reverse ? 260 : 500, easing:"cubic-bezier(.22,.8,.2,1)"});
+  }
+  function closeModal() {
+    if (closing) return;
+    closing = true;
+    morph(true).finished.then(() => { modal.close(); closing = false; sourceCard.focus({preventScroll:true}); });
+  }
+  modal.oncancel = e => { e.preventDefault(); closeModal(); };
+  modal.onclick = e => {
+    if (e.target === modal || e.target.closest("[data-close-run]")) closeModal();
+    const step = e.target.closest("[data-run-step]");
+    if (step) { settle(goal + Number(step.dataset.runStep)); sourceCard = cards[slideIndex]; modalContent(slideIndex); }
+  };
+  driftFrame = requestAnimationFrame(drift);
+
+  function paint() {
+    const width = span();
+    for (const [index, card] of cards.entries()) {
+      const offset = wrap(index - position + count / 2) - count / 2;
+      const depth = Math.abs(offset);
+      card.style.transform = `translate(-50%, -50%) translate3d(${offset * width}px,0,${-depth * 62}px) rotateY(${-offset * 7.25}deg) scale(${1 - depth * .182})`;
+      card.style.zIndex = String(10 - Math.round(depth * 2));
+      card.style.opacity = String(Math.min(1, (count / 2 - depth) * 2));
+    }
+  }
+
+  function settle(next) {
+    cancelAnimationFrame(frame);
+    goal = Math.round(next);
+    slideIndex = wrap(goal);
+    const hadFocus = stage.contains(document.activeElement);
+    cards.forEach((card, i) => { card.tabIndex = i === slideIndex ? 0 : -1; });
+    if (hadFocus) cards[slideIndex].focus({preventScroll: true});
+    hero.querySelector("output").textContent = String(slideIndex + 1).padStart(2, "0") + " / " + String(count).padStart(2, "0");
+    travelling = true;
+    let last = performance.now();
+    function tick(now) {
+      const dt = Math.min(32, now - last) / 1000;
+      last = now;
+      velocity += ((goal - position) * 200 - velocity * 25) * dt;
+      position += velocity * dt;
+      if (reducedMotion.matches || Math.abs(goal - position) < .002) position = goal;
+      paint();
+      if (position !== goal) frame = requestAnimationFrame(tick);
+      else { travelling = false; velocity = 0; }
+    }
+    tick(last);
+  }
+
+  stage.addEventListener("pointerdown", e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressClick = false;
+    gesture = {id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastTime: e.timeStamp, speed: 0, dragging: false};
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const dx = e.clientX - gesture.x;
+    if (!gesture.dragging) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - gesture.y)) return;
+      gesture.dragging = true;
+      travelling = false; velocity = 0;
+      cancelAnimationFrame(frame);
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add("dragging");
+    }
+    const step = (gesture.lastX - e.clientX) / span();
+    position += step;
+    gesture.speed = .35 * gesture.speed + .65 * step / Math.max(1, e.timeStamp - gesture.lastTime);
+    gesture.lastX = e.clientX;
+    gesture.lastTime = e.timeStamp;
+    paint();
+  });
+  function release(e) {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    if (gesture.dragging) {
+      suppressClick = true;
+      const speed = e.type === "pointerup" && e.timeStamp - gesture.lastTime < 100 ? gesture.speed : 0;
+      settle(position + Math.max(-2, Math.min(2, speed * 180)));
+    }
+    stage.classList.remove("dragging");
+    gesture = null;
+  }
+  stage.addEventListener("pointerup", release);
+  stage.addEventListener("pointercancel", release);
+  stage.addEventListener("lostpointercapture", e => {
+    if (e.target === stage) release(e);
+  });
+  stage.addEventListener("dragstart", e => e.preventDefault());
+  let wheelTimer;
+  stage.addEventListener("wheel", e => {
+    if (e.ctrlKey || (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
+    e.preventDefault();
+    cancelAnimationFrame(frame);
+    clearTimeout(wheelTimer);
+    travelling = true;
+    const delta = e.deltaX || e.deltaY;
+    position += delta * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientWidth : 1) / span();
+    velocity = 0;
+    paint();
+    wheelTimer = setTimeout(() => settle(position), 100);
+  }, {passive: false});
+  stage.addEventListener("click", e => {
+    const card = e.target.closest("[data-slide]");
+    if (suppressClick && e.detail) {
+      suppressClick = false;
+      e.stopPropagation();
+    } else if (card) {
+      e.stopPropagation();
+      sourceCard = card;
+      settle(position + wrap(Number(card.dataset.slide) - position + count / 2) - count / 2);
+      modalContent(slideIndex);
+      modal.showModal();
+      morph(false);
+    }
+  });
+  hero.querySelector(".momentum-controls").addEventListener("click", e => {
+    const button = e.target.closest("[data-shift]");
+    if (button) settle(goal + Number(button.dataset.shift));
+  });
+  hero.addEventListener("keydown", e => {
+    if (!e.target.closest(".momentum-stage, .momentum-controls")) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    settle(goal + (e.key === "ArrowRight" ? 1 : -1));
+  });
+  const observer = new ResizeObserver(paint);
+  observer.observe(stage);
+  settle(position);
+  return () => { observer.disconnect(); visibility.disconnect(); clearTimeout(wheelTimer); cancelAnimationFrame(driftFrame); cancelAnimationFrame(frame); };
+}
+
 function renderHome() {
   return `<div class="shell discovery">
-    <h1 class="sr-only" tabindex="-1">Buyee 발견</h1>
-    <section class="discovery-heroes" aria-label="기획전과 구매 가이드">
-      ${action("browse-category", `<span class="hero-copy"><strong>Retro Reboot</strong>
-        <span>2000년대 손안의 게임, 지금 다시 플레이 <span aria-hidden="true">→</span></span></span>`,
-        "discovery-hero retro-hero", "game-boy")}
-      ${action("guide-screen", `<span class="hero-copy"><span>내 집까지 빠르게,</span>
-        <span class="guide-hero-title"><strong>Buyee</strong><span>구매 가이드</span></span></span>`,
-        "discovery-hero guide-hero")}
+    <section class="momentum-hero" aria-label="Retro Reboot 기획전">
+      <button type="button" data-run-theme aria-label="어두운 테마" class="run-theme">☼ <i></i></button>
+      <div class="momentum-heading">
+        <h1 tabindex="-1">Retro Reboot</h1>
+        <p>2000년대 손안의 게임, 지금 다시 플레이</p>
+        ${renderLargeSearch()}
+        <div class="momentum-links">${action("browse-category", "게임보이 기획전", "", "game-boy")}${action("guide-screen", "구매 가이드", "")}</div>
+      </div>
+      <div class="momentum-stage" role="region" aria-roledescription="캐러셀" aria-label="추천 매물">
+        ${recommendedIds.map((id, i) => {
+          const [name,price,file,,type] = products[id];
+          return `<button type="button" class="momentum-card" data-slide="${i}" aria-haspopup="dialog" aria-label="${name} 보기">
+          ${photo(file, "")}<span class="run-type">${type}</span>
+          <span class="momentum-caption"><span><strong>${name}</strong><small>메루카리</small></span><b>${money(price)}</b></span>
+        </button>`; }).join("")}
+      </div>
+      <div class="momentum-controls" role="group" aria-label="추천 매물 이동"><button type="button" data-shift="-1" aria-label="이전 상품">←</button><output></output><button type="button" data-shift="1" aria-label="다음 상품">→</button><button type="button" data-pause></button></div>
+      <dialog class="run-modal" aria-labelledby="run-title"><div class="run-sheet">
+        <div class="run-visual"><img alt=""><span class="run-type"></span></div>
+        <div class="run-info"><small class="run-subtitle"></small><h2 id="run-title"></h2><p class="run-description"></p><strong class="run-price"></strong>
+          ${action("product", "상품 상세 보기 →", "run-shop", recommendedIds[slideIndex])}
+        </div>
+        <button type="button" data-close-run aria-label="닫기" autofocus>×</button>
+      </div><button data-run-step="-1" aria-label="이전 모델">‹</button><button data-run-step="1" aria-label="다음 모델">›</button></dialog>
     </section>
     ${renderCatalogCategories("인기 카테고리")}
     <section class="discovery-products" aria-labelledby="recommendations-title">
@@ -1030,7 +1243,10 @@ function render(update = {}) {
     else button.removeAttribute("aria-current");
   });
   if (queryInput.value !== state.query) queryInput.value = state.query;
+  disposeSlider?.();
+  disposeSlider = null;
   screen.innerHTML = views[state.screen](update);
+  if (state.screen === "home") disposeSlider = mountSlider(screen.querySelector(".momentum-hero"));
   if (focusTitle) {
     window.scrollTo(0, 0);
     (screen.querySelector("h1") ?? screen).focus({ preventScroll: true });
