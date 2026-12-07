@@ -45,3 +45,9 @@ mexico-66-slip-on.webp | https://jp.mercari.com/item/m66352581525
 mexico-66-sd.webp | https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc
 casio-a158w.webp | https://jp.mercari.com/item/m91373327041
 casio-dw5600.webp | https://jp.mercari.com/item/m38821184309
+
+Momentum Slider collection
+Reference and preview photography: https://motionin.design/gallery/momentum-slider
+Image source directory: https://motion.cdn.modulify.website/sections/momentum-slider/
+Playfair Display: https://github.com/google/fonts/tree/main/ofl/playfairdisplay
+Font license: momentum/OFL.txt
