@@ -205,9 +205,6 @@ function restoreOrders() {
   if (stored.shipping && state.warehouse.size) {
     state.paymentIds = [...state.warehouse];
     state.included = new Set(state.paymentIds);
-    if (state.included.size > 1) {
-      state.separate = new Set(storedProductIds(stored.shipping.separate).filter(id => state.included.has(id)));
-    }
   }
 }
 
@@ -791,7 +788,7 @@ function renderOrderBox(plan, { type, items }) {
 
 function renderShipment(plan, index) {
   const boxes = [
-    ...plan.separate.map(item => ({ type: "separate", items: [item] })),
+    ...(plan.separate.length ? [{ type: "separate", items: plan.separate }] : []),
     ...(plan.together.length ? [{ type: "together", items: plan.together }] : []),
   ].sort((a, b) => arrivalWindow(a.type, a.items)[0] - arrivalWindow(b.type, b.items)[0]);
   return `<article class="shipment" style="--i:${index}">
@@ -826,7 +823,7 @@ function renderDeliveryStatus({ orderNotice = "" } = {}) {
           return `<li style="--i:${index}">${photo(image, "")}<strong>${name}</strong><span>${money(price)}</span>
             <button type="button" class="order-link" data-action="cancel-purchase" data-value="${id}" aria-label="${escaped(name)} 구매 취소">구매 취소</button></li>`;
         }).join("")}</ul>
-        ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : `${waiting.length}개 배송 구성하기`, "primary stock-next")}
+        ${action("start-shipping", `${waiting.length}개 배송 구성하기`, "primary stock-next")}
       </div>` : state.deliveries.map(renderShipment).join("")}
     ` : renderShoppingEmpty({
       icon: '<span class="nav-icon nav-package"></span>',
@@ -1738,7 +1735,7 @@ function renderPurchaseConfirmed() {
       <p class="secondary">실제 이용 시 일본 창고에 상품이 도착하면 배송을 신청할 수 있어요. 시연에서는 바로 이어서 체험할 수 있어요.</p>
       <div class="actions">
         ${action("delivery-screen", "내 주문 보기", "outline")}
-        ${action("start-shipping", state.paymentIds.length ? "배송 구성 이어서" : "배송 구성하기", "primary")}
+        ${action("start-shipping", "배송 구성하기", "primary")}
       </div>
     </div>
   </section>`;
@@ -1783,7 +1780,7 @@ function arrivalWindow(type, items) {
   const first = preparation + (type === "together" ? 10 : 4);
   return [first, first + 2];
 }
-const deliveryLabels = { together: "묶음 상자", separate: "개별 상자" };
+const deliveryLabels = { together: "묶음 상자", separate: "먼저 받는 상자" };
 const deliveryDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
 const orderDateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
 const calendarMonthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
@@ -1849,19 +1846,21 @@ function shippingItems() {
 }
 
 function currentPlan(separateIds = state.separate, items = shippingItems().filter(item => state.included.has(item.id))) {
-  const together = items.filter(item => !separateIds.has(item.id));
-  const separate = items.filter(item => separateIds.has(item.id));
+  let together = items.filter(item => !separateIds.has(item.id));
+  let separate = items.filter(item => separateIds.has(item.id));
+  if (!together.length) [together, separate] = [separate, together];
   // Sample rates based on the contents of each box.
   const sharedRates = [0, 2400, 3050, 3650];
   const sharedFee = sharedRates[together.length] ?? (3650 + (together.length - 3) * 600);
-  const shippingFee = sharedFee + separate.length * 2500;
-  return { items, together, separate, shippingFee, boxes: separate.length + Number(together.length > 0) };
+  const earlyFee = separate.length ? 2500 + (separate.length - 1) * 600 : 0;
+  const shippingFee = sharedFee + earlyFee;
+  return { items, together, separate, shippingFee, boxes: Number(separate.length > 0) + Number(together.length > 0) };
 }
 
 // A product in a box. Drag it, or use the button under it, to change boxes.
-function renderTile(item, move) {
+function renderTile(item, move, fixed) {
   return `<li class="tile-slot">
-    <div class="tile${move ? "" : " is-fixed"}" data-item="${item.id}" data-value="${item.id}">
+    <div class="tile${fixed ? " is-fixed" : ""}" data-item="${item.id}" data-value="${item.id}">
       ${photo(item.image, "")}<span>${item.name}</span>
     </div>
     ${move ? `<button type="button" class="tile-move" data-action="move-item" data-value="${item.id}"
@@ -1870,10 +1869,10 @@ function renderTile(item, move) {
 }
 
 function renderParcel(items, type, base, canMove) {
-  const move = canMove ? (type === "separate" ? "합치기" : "따로 담기") : "";
+  const move = !canMove ? "" : type === "separate" ? "합치기" : items.length > 1 ? "따로 담기" : "";
   return `<section class="parcel" data-zone="${type}" data-box-items="${items.map(item => item.id).join(" ")}">
     <div class="parcel-head"><h3>${deliveryLabels[type]}</h3></div>
-    <ul class="parcel-inside">${items.map(item => renderTile(item, move)).join("")}</ul>
+    <ul class="parcel-inside">${items.map(item => renderTile(item, move, !canMove)).join("")}</ul>
   </section>`;
 }
 
@@ -1881,14 +1880,14 @@ function renderPacking(plan, base) {
   const canSplit = plan.items.length > 1;
   const parcels = [
     ...(plan.together.length ? [renderParcel(plan.together, "together", base, canSplit)] : []),
-    ...plan.separate.map(item => renderParcel([item], "separate", base, canSplit)),
-    ...(plan.together.length > 1 ? [`<div class="parcel-new" data-zone="separate"><span aria-hidden="true">${icon("plus")}</span><b>${state.splitting && !plan.separate.length ? "빈 상자" : "새 상자"}</b>여기로 끌어다 놓기</div>`] : []),
+    ...(plan.separate.length ? [renderParcel(plan.separate, "separate", base, canSplit)] : []),
+    ...(canSplit && !plan.separate.length ? [`<div class="parcel-new" data-zone="separate"><span aria-hidden="true">${icon("plus")}</span><b>${deliveryLabels.separate}</b>여기로 끌어다 놓기</div>`] : []),
   ];
   return `<div class="parcels${state.splitting && !plan.separate.length ? " is-waiting" : ""}">${parcels.join("")}</div>`;
 }
 
 function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
-  const boxes = plan.separate.map(item => ({ items: [item], type: "separate" }));
+  const boxes = plan.separate.length ? [{ items: plan.separate, type: "separate" }] : [];
   if (plan.together.length) boxes.push({ items: plan.together, type: "together" });
   if (!boxes.length) return "";
   if (monthOffset == null) {
@@ -1948,7 +1947,7 @@ function renderEta(plan, base) {
   const allTogether = arrivalWindow("together", plan.items)[0];
   const boxes = [
     ...(plan.together.length ? [{ key: "together", type: "together", items: plan.together }] : []),
-    ...plan.separate.map(item => ({ key: item.id, type: "separate", items: [item] })),
+    ...(plan.separate.length ? [{ key: "separate", type: "separate", items: plan.separate }] : []),
   ];
   return `<ul class="eta" aria-label="상자별 도착 예정" data-base="${base.getTime()}">${boxes.map(({ key, type, items }) => {
     const first = arrivalWindow(type, items)[0];
@@ -2000,7 +1999,7 @@ function renderShipping({ monthOffset } = {}) {
   return `<section class="shell page shipping-page">
     <div class="title-row">
       ${action("delivery-screen", `<span aria-hidden="true">${icon("back")}</span><span class="sr-only">내 주문으로 돌아가기</span>`, "title-back")}
-      ${heading("", "배송 구성", canSplit ? "상품을 끌어다 놓으면 상자가 나뉘어요." : "")}
+      ${heading("", "배송 구성", canSplit ? "먼저 받고 싶은 상품을 옆 상자로 끌어다 놓으세요." : "")}
     </div>
     <section class="pack" aria-labelledby="shipping-selection-title">
       <h2 id="shipping-selection-title" class="sr-only" tabindex="-1">상자 구성</h2>
@@ -2466,7 +2465,7 @@ function refreshShipping(restore, { showEarliest = false } = {}) {
       const date = deliveryDate(base, day);
       return (date.getFullYear() - base.getFullYear()) * 12 + date.getMonth() - base.getMonth();
     };
-    const windows = plan.separate.map(item => arrivalWindow("separate", [item]));
+    const windows = plan.separate.length ? [arrivalWindow("separate", plan.separate)] : [];
     if (plan.together.length) windows.push(arrivalWindow("together", plan.together));
     if (!windows.some(([first, last]) => monthOffset >= monthOf(first) && monthOffset <= monthOf(last))) {
       monthOffset = undefined;
@@ -2499,9 +2498,20 @@ function rememberShipping() {
   state.previousConfig = { included: new Set(state.included), separate: new Set(state.separate) };
 }
 
+// Moving the last item out would only rename the box, so say so instead.
+function refuseLastItem() {
+  const box = screen.querySelector('.parcel[data-zone="together"]');
+  const title = box?.querySelector("h3");
+  if (!title) return;
+  title.textContent = "한 개는 남겨 주세요";
+  setTimeout(() => { if (title.isConnected) title.textContent = deliveryLabels.together; }, 1600);
+  if (!reducedMotion.matches) box.animate([{ translate: "0" }, { translate: "-8px" }, { translate: "6px" }, { translate: "-3px" }, { translate: "0" }], { duration: 360 });
+}
+
 function moveItem(id, intoSeparate) {
   if (!state.included.has(id) || state.included.size < 2) return;
   if (state.separate.has(id) === intoSeparate) return;
+  if (intoSeparate && state.separate.size + 1 >= state.included.size) return refuseLastItem();
   rememberShipping();
   if (intoSeparate) state.separate.add(id);
   else state.separate.delete(id);
@@ -2592,10 +2602,10 @@ function beginPurchase(ids, source) {
 
 function beginShipping() {
   if (!state.warehouse.size) return;
-  const resume = state.paymentIds.length > 0;
   state.paymentIds = [...state.warehouse];
   state.included = new Set(state.paymentIds);
-  if (!resume || state.included.size < 2) state.separate.clear();
+  // Every visit starts as one box; only the user splits it.
+  state.separate.clear();
   state.splitting = false;
   state.previousConfig = null;
   saveOrders();
