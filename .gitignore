@@ -11,7 +11,8 @@ logs/
 *.log
 .claude-replay.*
 .tmp-*
-/.figma/design-context/
+# Figma Make 설정은 작업 환경에서만 관리합니다.
+/.figma/
 
 # Platform-managed agentplat state, not project source. In the
 # client-initiated single-repo workspace layout (make's `Path: "."` spec) the
