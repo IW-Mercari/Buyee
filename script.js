@@ -1164,12 +1164,13 @@ function renderMeanings(choices) {
     <h2 id="meaning-title">찾는 상품 유형을 선택하세요</h2>
     ${choices.map(({ id, label, japanese, ids }) => {
       const selected = state.meaning === id;
-      return `<button type="button" class="meaning-choice" data-action="meaning" data-value="${id}"
-              aria-pressed="${selected}">
-        <span><strong>${label}</strong>${japanese ? `<small lang="ja">${japanese}</small>` : ""}</span>
-        <span class="meaning-samples" aria-hidden="true">${ids.slice(0, 3).map(id => `<span class="meaning-shot">${photo(products[id][2], "")}</span>`).join("")}</span>
+      return `<div class="meaning-choice${selected ? " is-selected" : ""}">
+        <button type="button" class="meaning-pick" data-action="meaning" data-value="${id}" aria-pressed="${selected}">
+          <strong>${label}</strong>${japanese ? `<small lang="ja">${japanese}</small>` : ""}</button>
+        <span class="meaning-samples">${ids.slice(0, 3).map(id => `<button type="button" class="meaning-shot" data-action="product" data-value="${id}"
+          aria-label="${products[id][0]} 상세 보기">${photo(products[id][2], "")}</button>`).join("")}</span>
         <span class="meaning-mark" aria-hidden="true">${icon(selected ? "check" : "forward")}</span>
-      </button>`;
+      </div>`;
     }).join("")}
   </section>`;
 }
@@ -1219,9 +1220,13 @@ const categoryLabel = id => categoryOf(id)?.label ?? "기타";
 const typeLabel = id => categoryOf(id)?.types.find(type => type.ids.includes(id))?.label ?? "-";
 const sameCategory = (a, b) => categoryLabel(a) === categoryLabel(b);
 
+const sameType = (a, b) => catalog.some(item => item.types.some(type => type.ids.includes(a) && type.ids.includes(b)));
+
 // Demo purchase history, so the comparison works before anything is bought in this browser.
 const demoPurchases = ["gameBoySp", "gameBoyPocket", "casioDw5600", "casioA158w", "mexicoSlipOn", "mexico66",
-  "hachiwareRubber", "hachiware", "pikachuPsa", "pikachu", "gunplaMg", "hguc", "monogram", "character"];
+  "hachiwareRubber", "hachiware", "pikachuPsa", "pikachu", "gunplaMg", "hguc", "monogram", "character",
+  "sanrioCinnamoroll", "sanrioPompompurin", "audioCassette", "audioMd", "penPilot", "penPlatinum",
+  "mtWashi", "washiFloral", "midoriStickers", "stickerRetro", "rollbahnMemo", "memoPrince", "olympusFilm", "canonMirrorless", "frierenSingle", "frierenSet"];
 
 // How strongly two products differ: price ratio plus size difference.
 function contrast(a, b) {
@@ -1236,7 +1241,7 @@ function compareHistory(currentId) {
   const demo = new Set(demoPurchases);
   const ids = [...new Set([...bought, ...demoPurchases, ...catalogIds])]
     .filter(id => products[id] && id !== currentId && sameCategory(id, currentId))
-    .sort((a, b) => bought.has(b) - bought.has(a) || demo.has(b) - demo.has(a) || contrast(currentId, b) - contrast(currentId, a));
+    .sort((a, b) => bought.has(b) - bought.has(a) || demo.has(b) - demo.has(a) || sameType(currentId, b) - sameType(currentId, a) || contrast(currentId, b) - contrast(currentId, a));
   return { ids: ids.slice(0, 3) };
 }
 
@@ -1346,12 +1351,15 @@ function wristwatch(variant) {
 // Boxes, cards and packs are flat or boxy by nature, so the listing photo wraps the shape.
 function flatItem(id, w, h, d, style) {
   const image = products[id][2];
+  const inset = style === "carton" ? .5 : 2.5;
   const html = slab(`body ${style}`, 0, 0, w, h, -d / 2, d / 2)
-    + part("print", 2.5, 2.5, w - 5, h - 5, d / 2 + .3, { layer: 2, inner: photo(image, "") + (style === "foil" ? '<span class="holo"></span>' : "") })
+    + part("print", inset, inset, w - inset * 2, h - inset * 2, d / 2 + .3, { layer: 2, inner: photo(image, "") + (style === "foil" ? '<span class="holo"></span>' : "") })
     // Turning it round shows the seller's second photo when there is one.
     + (galleryOf(id)[1]
       ? part("rear shot", 2.5, 2.5, w - 5, h - 5, -d / 2 - .3, { layer: -2, inner: photo(galleryOf(id)[1], "") })
-      : part("rear label", 8, h * .3, w - 16, h * .4, -d / 2 - .3, { layer: -2, inner: `<span>${products[id][0]}</span>` }));
+      : style === "foil"
+        ? part(id === "pokemon151Pack" ? "rear packback" : "rear cardback", 2.5, 2.5, w - 5, h - 5, -d / 2 - .3, { layer: -2, inner: "<span></span>" })
+        : part("rear shot", .5, .5, w - 1, h - 1, -d / 2 - .3, { layer: -2, inner: photo(image, "") }));
   return { kind: "flat", w, h, d, real: "", html };
 }
 
@@ -1376,17 +1384,19 @@ function productModel(id) {
 
 // Rounded products (shoes, plush) are polygon meshes drawn on a canvas.
 // Each face has a colour and a "lift": where it moves in the exploded view.
-function surface(faces, nu, nv, point, color, lift = [0, 0, 0]) {
+function surface(faces, nu, nv, point, color, lift = [0, 0, 0], soft = false) {
   for (let i = 0; i < nu; i++) {
     for (let j = 0; j < nv; j++) {
       const corner = (a, b) => point(a / nu, b / nv);
       const u = (i + .5) / nu, v = (j + .5) / nv;
-      faces.push({ points: [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)], color: color(u, v), lift });
+      const samples = soft ? [-.4, 0, .4].flatMap(x => [-.4, 0, .4].map(y => color(u + x / nu, v + y / nv))) : [color(u, v)];
+      faces.push({ points: [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)],
+        color: samples[0].map((_, c) => samples.reduce((sum, sample) => sum + sample[c], 0) / samples.length), lift });
     }
   }
 }
 
-function ball(faces, [cx, cy, cz], [rx, ry, rz], color, lift, detail = 16) {
+function ball(faces, [cx, cy, cz], [rx, ry, rz], color, lift, detail = 16, soft = false) {
   const normal = (u, v) => {
     const around = u * Math.PI * 2, up = (v - .5) * Math.PI;
     return [Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around)];
@@ -1394,7 +1404,7 @@ function ball(faces, [cx, cy, cz], [rx, ry, rz], color, lift, detail = 16) {
   surface(faces, detail, Math.ceil(detail * .7), (u, v) => {
     const [x, y, z] = normal(u, v);
     return [cx + x * rx, cy + y * ry, cz + z * rz];
-  }, typeof color === "function" ? (u, v) => color(...normal(u, v)) : () => color, lift);
+  }, typeof color === "function" ? (u, v) => color(...normal(u, v)) : () => color, lift, soft);
 }
 
 // Straight-line interpolation through [position, value] pairs.
@@ -1441,7 +1451,7 @@ function sneakerMesh(colors) {
     if (!colors.lace && x > -.14 && x < .3 && crown <= .1) return [214, 203, 180];
     return stripe(x, h) ?? colors.upper;
   };
-  surface(faces, 76, 36, (u, v) => top(along(u), v), paint);
+  surface(faces, 96, 44, (u, v) => top(along(u), v), paint, [0, 0, 0], true);
   // Closed heel and sole.
   surface(faces, 1, 18, (u, v) => u ? top(-1, v) : [-1, -.28, 0], () => colors.suede);
   const soleDrop = [0, -.32, 0];
@@ -1474,7 +1484,7 @@ function sneakerMesh(colors) {
 
 function hachiwareMesh() {
   const faces = [], white = [252, 250, 246], blue = [92, 160, 232], red = [233, 66, 62], ink = [52, 30, 24], pink = [244, 144, 142];
-  ball(faces, [0, .12, 0], [.7, .57, .52], (x, y) => y > .4 && Math.abs(x) > (.88 - y) * .8 ? blue : white, [0, .14, 0], 36);
+  ball(faces, [0, .12, 0], [.7, .57, .52], (x, y) => y > .4 && Math.abs(x) > (.88 - y) * .8 ? blue : white, [0, .14, 0], 68, true);
   ball(faces, [0, -.55, 0], [.38, .36, .3], white, [0, -.22, 0], 22);
   for (const side of [-1, 1]) {
     ball(faces, [side * .42, .58, 0], [.17, .2, .13], blue, [side * .12, .28, 0]);
@@ -1494,6 +1504,522 @@ function hachiwareMesh() {
   return faces;
 }
 
+// Solid models built from simple volumes, so each one reads as an object from any side.
+// Coordinates: x right, y up, z towards the viewer, roughly -0.9..0.9.
+const mix = (a, b, t) => a.map((value, axis) => value + (b[axis] - value) * t);
+const turnZ = ([x, y, z], angle, [cx, cy] = [0, 0]) => {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c, z];
+};
+// Moves and tilts whatever was added to the list since "from".
+function place(faces, from, angle, [dx, dy, dz] = [0, 0, 0]) {
+  for (let i = from; i < faces.length; i++) {
+    faces[i].points = faces[i].points.map(point => {
+      const [x, y, z] = turnZ(point, angle);
+      return [x + dx, y + dy, z + dz];
+    });
+  }
+}
+
+// A flat rectangle cut into small tiles. corners: top left, top right, bottom right, bottom left.
+function panel(faces, corners, color, { uv, lift = [0, 0, 0], step = .13 } = {}) {
+  const [a, b, c, d] = corners;
+  const cells = (p, q) => Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / step));
+  const nu = cells(a, b), nv = cells(a, d);
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) {
+      const at = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([u, v]) => [u / nu, v / nv]);
+      const face = { points: at.map(([u, v]) => mix(mix(a, b, u), mix(d, c, u), v)), color: typeof color === "function" ? color((i + .5) / nu, (j + .5) / nv) : color, lift };
+      if (uv) face.uv = at.map(([u, v]) => mix(mix(uv[0], uv[1], u), mix(uv[3], uv[2], u), v).map(value => value * 640));
+      faces.push(face);
+    }
+  }
+}
+
+function raise(faces, from, bias) {
+  for (let i = from; i < faces.length; i++) faces[i].bias = bias;
+}
+
+function block(faces, [x, y, z], [w, h, d], color, { front, back, top, side, uv, lift } = {}) {
+  const [l, r, t, b, n, f] = [x - w / 2, x + w / 2, y + h / 2, y - h / 2, z + d / 2, z - d / 2];
+  panel(faces, [[l, t, n], [r, t, n], [r, b, n], [l, b, n]], front ?? color, { uv, lift });
+  panel(faces, [[r, t, f], [l, t, f], [l, b, f], [r, b, f]], back ?? color, { lift });
+  panel(faces, [[l, t, f], [r, t, f], [r, t, n], [l, t, n]], top ?? color, { lift });
+  panel(faces, [[l, b, n], [r, b, n], [r, b, f], [l, b, f]], top ?? color, { lift });
+  panel(faces, [[l, t, f], [l, t, n], [l, b, n], [l, b, f]], side ?? color, { lift });
+  panel(faces, [[r, t, n], [r, t, f], [r, b, f], [r, b, n]], side ?? color, { lift });
+}
+
+// A rounded box: the lower "square", the sharper its corners.
+function pillow(faces, [cx, cy, cz], [rx, ry, rz], color, { square = .35, detail = 36, uv, lift = [0, 0, 0] } = {}) {
+  const bend = (value, power) => Math.sign(value) * Math.abs(value) ** power;
+  const point = (u, v) => {
+    const around = u * Math.PI * 2, up = (v - .5) * Math.PI;
+    const flat = bend(Math.cos(up), square);
+    return [cx + rx * flat * bend(Math.sin(around), square), cy + ry * bend(Math.sin(up), square), cz + rz * flat * bend(Math.cos(around), square)];
+  };
+  const rows = Math.ceil(detail * .7);
+  for (let i = 0; i < detail; i++) {
+    for (let j = 0; j < rows; j++) {
+      const points = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => point(a / detail, b / rows));
+      const middle = point((i + .5) / detail, (j + .5) / rows);
+      const nx = (middle[0] - cx) / rx, ny = (middle[1] - cy) / ry, nz = (middle[2] - cz) / rz;
+      const face = { points, color: typeof color === "function" ? color(nx, ny, nz) : color, lift };
+      // The listing photo is laid over the front.
+      if (uv && nz > .12) face.uv = points.map(([x, y]) => mix(mix(uv[0], uv[1], (x - cx + rx) / (rx * 2)), mix(uv[3], uv[2], (x - cx + rx) / (rx * 2)), (cy + ry - y) / (ry * 2)).map(value => value * 640));
+      faces.push(face);
+    }
+  }
+}
+
+// Spins a profile of [position, radius] pairs round an axis ("x" for pens and rolls, "z" for lenses).
+function lathe(faces, axis, [cx, cy, cz], profile, color, { around = 28, lift = [0, 0, 0], print } = {}) {
+  const point = (along, radius, angle) => axis === "x"
+    ? [cx + along, cy + radius * Math.sin(angle), cz + radius * Math.cos(angle)]
+    : axis === "y"
+      ? [cx + radius * Math.sin(angle), cy + along, cz + radius * Math.cos(angle)]
+      : [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), cz + along];
+  for (let k = 0; k < profile.length - 1; k++) {
+    const [from, to] = [profile[k], profile[k + 1]];
+    const slices = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / .09));
+    for (let s = 0; s < slices; s++) {
+      const [p, q] = [mix(from, to, s / slices), mix(from, to, (s + 1) / slices)];
+      for (let i = 0; i < around; i++) {
+        const [a, b] = [i / around * Math.PI * 2, (i + 1) / around * Math.PI * 2];
+        faces.push({
+          points: [point(p[0], p[1], a), point(p[0], p[1], b), point(q[0], q[1], b), point(q[0], q[1], a)],
+          color: typeof color === "function" ? color((p[0] + q[0]) / 2, i, k) : color, lift,
+        });
+        // "print" picks the spot of the listing photo that belongs on this part of the surface.
+        if (print) Object.assign(faces.at(-1), { lit: true,
+          uv: [[p[0], i], [p[0], i + 1], [q[0], i + 1], [q[0], i]].map(([along, step]) => print(along, step / around).map(value => value * 640)) });
+      }
+    }
+  }
+}
+
+function torus(faces, [cx, cy, cz], radius, thick, color, { from = 0, to = 1, plane = "xy", lift = [0, 0, 0] } = {}) {
+  surface(faces, Math.ceil(32 * (to - from)), 8, (u, v) => {
+    const big = (from + (to - from) * u) * Math.PI * 2, small = v * Math.PI * 2;
+    const reach = radius + thick * Math.cos(small), a = reach * Math.cos(big), b = reach * Math.sin(big), c = thick * Math.sin(small);
+    return plane === "xz" ? [cx + a, cy + c, cz + b] : [cx + a, cy + b, cz + c];
+  }, () => color, lift);
+}
+
+const quad = ([x1, y1], [x2, y2]) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+const noise = (a, b) => Math.abs(Math.sin(a * 91.7 + b * 47.3) * 437.5) % 1;
+
+function penModel(body, photoId) {
+  const faces = [], gold = [214, 176, 92], barrel = body;
+  const print = photoId && ((along, turn) => {
+    const t = (along + .93) / 1.86, off = Math.sin(turn * Math.PI * 2) * .035;
+    return [.17 + t * .66 + off * .72, .87 - t * .7 + off * .69];
+  });
+  lathe(faces, "x", [0, 0, 0], [[-.92, .01], [-.9, .07], [-.84, .1], [-.2, .115], [.02, .115]], barrel, { around: 36, lift: [-.25, 0, 0], print });
+  lathe(faces, "x", [0, 0, 0], [[.02, .125], [.07, .13]], gold);
+  lathe(faces, "x", [0, 0, 0], [[.07, .128], [.8, .122], [.88, .1], [.92, .05], [.93, .01]], barrel, { around: 36, lift: [.25, 0, 0], print });
+  lathe(faces, "x", [0, 0, 0], [[-.76, .103], [-.73, .107]], gold);
+  block(faces, [.46, .152, 0], [.62, .03, .06], gold, { lift: [.25, .2, 0] });
+  ball(faces, [.15, .155, 0], [.05, .045, .045], gold, [.25, .2, 0], 12);
+  block(faces, [.76, .13, 0], [.05, .06, .07], gold, { lift: [.25, .2, 0] });
+  place(faces, 0, .42);
+  if (photoId) faces.texture = textureOf(photoId);
+  return faces;
+}
+
+// Camera: body, lens barrel with glass, and the buttons on top.
+function lens(faces, [x, y, z], radius, length, ring, lift = [0, 0, .45]) {
+  lathe(faces, "z", [x, y, z], [[0, radius], [length * .55, radius], [length * .55, radius * .86], [length, radius * .86], [length, radius * .62]], (along, i, k) => k === 0 ? ring : [34, 35, 39], { lift });
+  lathe(faces, "z", [x, y, z], [[length, radius * .62], [length - .03, radius * .55], [length - .005, radius * .28], [length + .02, .01]], (along, i, k) => k === 0 ? [20, 20, 24] : i > 17 && i < 22 ? [170, 200, 232] : [44, 56, 88], { lift });
+}
+
+// The screen on the back of a camera, with two buttons beside it.
+function rearScreen(faces, [x, y, z], [w, h]) {
+  const from = faces.length;
+  block(faces, [x, y, z], [w, h, .02], [44, 46, 54], { lift: [0, 0, -.45] });
+  for (const up of [.12, -.12]) ball(faces, [x - w / 2 - .13, y + up, z], [.055, .055, .03], [150, 154, 164], [0, 0, -.5], 10);
+  raise(faces, from, -.25);
+  const glass = faces.length;
+  block(faces, [x, y, z - .016], [w - .09, h - .09, .004], [76, 92, 120], { lift: [0, 0, -.5] });
+  raise(faces, glass, -.45);
+}
+
+// Back of a player: a lid with a clip and four screws.
+function backPlate(faces, depth, w, h, lid, metal) {
+  const from = faces.length;
+  block(faces, [0, 0, -depth], [w, h, .02], lid, { lift: [0, 0, -.4] });
+  block(faces, [0, .04, -depth - .025], [.26, h * .6, .03], metal, { lift: [0, 0, -.65] });
+  for (const x of [-1, 1]) for (const y of [-1, 1]) ball(faces, [x * (w / 2 - .08), y * (h / 2 - .08), -depth - .012], [.032, .032, .016], metal, [0, 0, -.5], 8);
+  raise(faces, from, -.24);
+}
+
+// A printed price label with a barcode, as on the back of books and sticker bags.
+function barcode(faces, [x, y, z], w, h, lift = [0, 0, -.5]) {
+  const from = faces.length;
+  block(faces, [x, y, z], [w, h, .006], [250, 250, 248], { lift });
+  raise(faces, from, -.3);
+  const bars = faces.length;
+  [-.38, -.3, -.2, -.14, -.04, .06, .12, .22, .3, .37].forEach((at, k) =>
+    block(faces, [x + at * w, y + h * .08, z - .006], [w * (k % 3 ? .028 : .05), h * .66, .004], [40, 40, 44], { lift }));
+  raise(faces, bars, -.4);
+}
+
+const solidModels = {
+  penPilot: () => penModel([34, 40, 74], "penPilot"),
+  penSailor: () => penModel([30, 30, 34]),
+  penPlatinum: () => penModel([30, 38, 112]),
+
+  canonMirrorless: () => {
+    const faces = [], white = [232, 232, 230], silver = [190, 193, 198], black = [36, 36, 40];
+    pillow(faces, [0, -.11, -.08], [.82, .4, .2], (x, y, z) => x < -.55 && z > 0 ? [206, 204, 200] : white, { square: .2, detail: 44 });
+    pillow(faces, [0, .385, -.08], [.82, .09, .2], silver, { square: .2, detail: 32, lift: [0, .25, 0] });
+    let from = faces.length;
+    lens(faces, [.12, -.11, .13], .38, .33, silver);
+    raise(faces, from, .2);
+    rearScreen(faces, [.08, -.1, -.295], [1.02, .56]);
+    lathe(faces, "y", [-.52, .47, -.06], [[0, .12], [.07, .12], [.07, .01]], silver, { lift: [0, .45, 0] });
+    lathe(faces, "y", [-.18, .47, -.08], [[0, .075], [.05, .075], [.05, .01]], black, { lift: [0, .45, 0] });
+    for (const side of [-1, 1]) torus(faces, [side * .86, .26, -.08], .07, .018, black);
+    ball(faces, [.62, .22, .13], [.04, .04, .02], black, [0, 0, .3], 10);
+    return faces;
+  },
+  olympusFilm: () => {
+    const faces = [], black = [38, 38, 42];
+    pillow(faces, [0, 0, 0], [.88, .47, .22], black, { square: .42, detail: 40 });
+    lathe(faces, "z", [-.06, -.02, .18], [[0, .36], [.08, .35], [.11, .3], [.12, .01]], (along, i, k) => k === 2 ? [56, 56, 62] : [26, 26, 30], { lift: [0, 0, .4] });
+    lathe(faces, "z", [-.06, -.02, .3], [[0, .13], [.02, .08], [.03, .01]], [58, 72, 104], { lift: [0, 0, .6] });
+    block(faces, [.55, .22, .22], [.3, .14, .04], [200, 214, 226], { lift: [0, 0, .35] });
+    block(faces, [.62, -.22, .225], [.2, .16, .02], [240, 206, 44], { lift: [0, 0, .35] });
+    lathe(faces, "y", [-.5, .45, 0], [[0, .1], [.06, .1], [.06, .01]], [120, 122, 128], { lift: [0, .35, 0] });
+    torus(faces, [1.02, -.04, 0], .17, .022, [28, 28, 30]);
+    rearScreen(faces, [-.38, .16, -.235], [.32, .18]);
+    return faces;
+  },
+  sonyCompact: () => {
+    const faces = [], white = [238, 238, 240], silver = [196, 199, 206];
+    pillow(faces, [0, 0, -.05], [.88, .52, .17], white, { square: .22, detail: 40 });
+    const from = faces.length;
+    lens(faces, [.14, -.04, .14], .39, .2, silver);
+    torus(faces, [.14, -.04, .15], .43, .022, silver, { lift: [0, 0, .3] });
+    raise(faces, from, .2);
+    rearScreen(faces, [.12, -.02, -.235], [1.1, .72]);
+    block(faces, [-.56, .32, .13], [.24, .11, .03], [60, 66, 80], { lift: [0, 0, .3] });
+    lathe(faces, "y", [.55, .5, -.05], [[0, .09], [.07, .09], [.07, .01]], silver, { lift: [0, .4, 0] });
+    torus(faces, [-.9, -.2, -.05], .08, .02, silver);
+    return faces;
+  },
+
+  audioCd: () => {
+    const faces = [], dark = [44, 46, 52], silver = [188, 192, 200];
+    lathe(faces, "z", [0, 0, 0], [[-.13, .01], [-.13, .78], [-.09, .84], [.02, .84], [.02, .8]], (along, i, k) => k === 2 ? [42, 92, 190] : dark, { around: 48, lift: [0, 0, -.2] });
+    lathe(faces, "z", [0, 0, .02], [[0, .8], [.07, .72], [.1, .46], [.11, .01]], (along, i, k) => k === 0 ? dark : [58, 60, 68], { around: 48, lift: [0, 0, .25] });
+    block(faces, [0, -.3, .15], [1.28, .3, .05], silver, { lift: [0, 0, .45] });
+    block(faces, [-.24, -.28, .19], [.42, .17, .02], [122, 148, 128], { lift: [0, 0, .6] });
+    lathe(faces, "z", [.36, -.28, .17], [[0, .19], [.06, .18], [.07, .11], [.08, .01]], (along, i, k) => k === 1 ? [96, 98, 106] : silver, { lift: [0, 0, .65] });
+    for (const x of [-.5, -.3, -.1, .1]) ball(faces, [x, -.55, .12], [.045, .045, .03], silver, [0, 0, .5], 10);
+    const from = faces.length;
+    block(faces, [0, -.3, -.15], [.7, .4, .02], [62, 64, 72], { lift: [0, 0, -.5] });
+    torus(faces, [0, 0, -.14], .66, .012, [96, 100, 110], { lift: [0, 0, -.4] });
+    for (const [x, y] of [[-.45, .3], [.45, .3]]) ball(faces, [x, y, -.14], [.04, .04, .02], silver, [0, 0, -.5], 10);
+    raise(faces, from, -.2);
+    return faces;
+  },
+  audioCassette: () => {
+    const faces = [], body = [62, 64, 70], silver = [176, 180, 188];
+    pillow(faces, [0, 0, 0], [.86, .6, .2], body, { square: .18, detail: 40 });
+    let from = faces.length;
+    block(faces, [0, -.02, .2], [1.36, .86, .03], [48, 50, 56], { lift: [0, 0, .3] });
+    raise(faces, from, .2);
+    from = faces.length;
+    block(faces, [0, -.06, .222], [.98, .46, .012], [150, 156, 166], { lift: [0, 0, .45] });
+    block(faces, [-.42, .31, .222], [.42, .07, .012], silver, { lift: [0, 0, .4] });
+    raise(faces, from, .34);
+    from = faces.length;
+    block(faces, [0, -.06, .232], [.86, .34, .008], [32, 34, 40], { lift: [0, 0, .5] });
+    raise(faces, from, .42);
+    from = faces.length;
+    for (const x of [-.23, .23]) {
+      torus(faces, [x, -.06, .245], .1, .026, [236, 238, 242], { lift: [0, 0, .6] });
+      for (let k = 0; k < 3; k++) {
+        const spoke = faces.length;
+        block(faces, [0, 0, 0], [.17, .022, .012], [236, 238, 242], { lift: [0, 0, .6] });
+        place(faces, spoke, k * Math.PI / 3, [x, -.06, .245]);
+      }
+    }
+    raise(faces, from, .52);
+    block(faces, [.9, .12, 0], [.07, .34, .2], silver, { lift: [.35, 0, 0] });
+    for (const x of [-.45, -.15, .15]) block(faces, [x, .63, 0], [.22, .07, .22], silver, { lift: [0, .35, 0] });
+    backPlate(faces, .21, 1.1, .72, [48, 50, 56], silver);
+    return faces;
+  },
+  audioMd: () => {
+    const faces = [], shell = [204, 206, 210], line = [140, 144, 152];
+    pillow(faces, [0, 0, 0], [.74, .78, .17], shell, { square: .16, detail: 40 });
+    let from = faces.length;
+    block(faces, [0, .08, .17], [1.26, 1.18, .025], [216, 218, 222], { lift: [0, 0, .35] });
+    raise(faces, from, .2);
+    from = faces.length;
+    block(faces, [0, -.62, .18], [1.3, .025, .02], line, { lift: [0, 0, .3] });
+    block(faces, [0, .2, .195], [.5, .09, .012], line, { lift: [0, 0, .55] });
+    lathe(faces, "z", [0, -.3, .185], [[0, .14], [.025, .13], [.03, .01]], line, { lift: [0, 0, .55] });
+    raise(faces, from, .34);
+    for (const x of [-.34, 0, .34]) block(faces, [x, .8, 0], [.2, .06, .18], line, { lift: [0, .35, 0] });
+    backPlate(faces, .18, 1.06, 1.06, [190, 192, 198], line);
+    return faces;
+  },
+
+  // Books: a photographed cover over a block of pages with a spine.
+  frierenSingle: () => bookModel("frierenSingle", { w: 1.12, h: 1.74, d: .2, cover: quad([.556, .181], [.969, .825]), spine: [206, 214, 208], back: [226, 222, 212] }),
+  frierenSpecial: () => bookModel("frierenSpecial", { w: 1.12, h: 1.74, d: .22, cover: quad([.26, .142], [.752, .96]), spine: [62, 66, 98], back: [60, 62, 90] }),
+  frierenSet: () => {
+    const faces = [];
+    for (let k = 0; k < 15; k++) {
+      const at = k - 7, x1 = .063 + k * .0577;
+      block(faces, [at * .118, 0, 0], [.11, 1.24, .78], [236, 234, 228],
+        { back: (u, v) => v > .12 && v < .28 ? [96, 128, 118] : [232, 230, 222], front: [238, 236, 230], uv: quad([x1, .214], [x1 + .054, .846]), side: [214, 212, 206], top: (u, v) => v < .08 || v > .92 ? [230, 228, 222] : [244, 236, 214], lift: [at * .07, 0, 0] });
+    }
+    faces.texture = textureOf("frierenSet");
+    return faces;
+  },
+  rollbahnMemo: () => bookModel("rollbahnMemo", { w: 1.36, h: 1.74, d: .22, cover: quad([.16, .04], [.87, .98]), spine: [190, 178, 208], back: [196, 188, 206], spiral: [208, 176, 96], band: [70, 66, 92] }),
+  memoPrince: () => bookModel("memoPrince", { w: 1.36, h: 1.74, d: .22, cover: quad([.2, .05], [.82, .93]), spine: [236, 232, 224], back: [226, 222, 212], spiral: [208, 176, 96], band: [40, 56, 104] }),
+  memoLittleTwin: () => bookModel("memoLittleTwin", { w: 1.4, h: 1.4, d: .34, cover: quad([.092, .146], [.492, .544]), spine: [222, 158, 180], back: [214, 150, 172] }),
+  washiMarks: () => {
+    const faces = [];
+    block(faces, [-.32, 0, 0], [.86, 1.62, .09], [236, 240, 242], { uv: quad([.154, .219], [.535, .92]), lift: [-.25, 0, 0] });
+    barcode(faces, [-.32, -.46, -.05], .5, .24, [-.25, 0, 0]);
+    const from = faces.length;
+    rollModel(faces, 0, .36, .16, .3, () => [244, 168, 40]);
+    place(faces, from, 0, [.52, -.45, .12]);
+    faces.texture = textureOf("washiMarks");
+    return faces;
+  },
+
+  mtWashi: () => {
+    const faces = [];
+    [[.06, .14, .22, .56], [.27, .14, .47, .58], [.52, .17, .7, .68], [.76, .2, .98, .68]].forEach((region, k) =>
+      rollModel(faces, -.66 + k * .44, .52 - k * .02, .27, .38, [236, 206, 130], region));
+    faces.texture = textureOf("mtWashi");
+    return faces;
+  },
+  washiFloral: () => {
+    const faces = [];
+    [[.2, .32, .31, .72], [.36, .3, .46, .72], [.5, .3, .59, .72], [.66, .32, .76, .72]].forEach((region, k) =>
+      rollModel(faces, -.63 + k * .42, .55, .3, .36, [170, 176, 164], region));
+    faces.texture = textureOf("washiFloral");
+    return faces;
+  },
+
+  // Stickers: separate sheets and pieces, layered the way they come out of the bag.
+  midoriStickers: () => {
+    const faces = [];
+    for (let k = 0; k < 7; k++) {
+      const from = faces.length, x = .03 + k * .134;
+      const lift = [(k - 3) * .08, 0, k * .08];
+      block(faces, [0, .6, 0], [.46, 1.25, .015], [228, 214, 188], { uv: quad([x, .09], [x + .17, .9]), back: (u, v) => v < .1 ? [212, 96, 92] : [240, 232, 214], lift });
+      barcode(faces, [0, .2, -.012], .26, .16, lift);
+      place(faces, from, (3 - k) * .155, [(k - 3) * .07, -.68, k * .05 - .15]);
+    }
+    faces.texture = textureOf("midoriStickers");
+    return faces;
+  },
+  stickerFlower: () => {
+    const faces = [];
+    [[.03, .22, -.62, .24, .26], [.2, .18, -.2, .4, .1], [.42, .2, .24, .38, -.06], [.64, .3, .66, .16, -.22], [.12, .55, -.55, -.38, .12],
+      [.34, .56, -.1, -.34, .02], [.55, .57, .32, -.38, -.1], [.72, .66, .7, -.46, -.2]].forEach(([u, v, x, y, tilt], k) => {
+      const from = faces.length;
+      const lift = [x * .35, y * .35, k * .06];
+      block(faces, [0, 0, 0], [.5, .68, .03], [214, 200, 196], { uv: quad([u, v], [u + .2, v + .3]), back: (a, b) => b < .14 ? [148, 112, 152] : [238, 232, 228], lift });
+      barcode(faces, [0, -.18, -.02], .26, .14, lift);
+      place(faces, from, tilt, [x, y, -.25 + k * .07]);
+    });
+    faces.texture = textureOf("stickerFlower");
+    return faces;
+  },
+  stickerRetro: () => {
+    const faces = [];
+    [[.68, .31, .27], [.84, .45, .22], [.73, .52, .2], [.86, .63, .2], [.5, .6, .18], [.38, .8, .24], [.6, .74, .2], [.17, .72, .2], [.15, .45, .19],
+      [.3, .55, .15], [.42, .38, .16], [.59, .44, .15], [.73, .78, .19], [.28, .3, .17]].forEach(([u, v, r], k) => {
+      const at = [(u - .52) * 1.9, (.55 - v) * 2.1, (noise(k, 3) - .5) * .7];
+      const point = (angle, z) => [at[0] + Math.cos(angle) * r, at[1] + Math.sin(angle) * r, at[2] + z];
+      for (let i = 0; i < 20; i++) {
+        const [a, b] = [i / 20 * Math.PI * 2, (i + 1) / 20 * Math.PI * 2];
+        const photo = angle => [u + Math.cos(angle) * r / 2.1, v - Math.sin(angle) * r / 2.1].map(value => value * 640);
+        faces.push({ points: [[at[0], at[1], at[2] + .02], point(a, .02), point(b, .02), [at[0], at[1], at[2] + .02]], uv: [[u * 640, v * 640], photo(a), photo(b), [u * 640, v * 640]], color: [250, 246, 238], lift: [at[0] * .3, at[1] * .3, at[2]] });
+        faces.push({ points: [point(a, .02), point(b, .02), point(b, -.02), point(a, -.02)], color: [244, 240, 232], lift: [at[0] * .3, at[1] * .3, at[2]] });
+      }
+    });
+    faces.texture = textureOf("stickerRetro");
+    return faces;
+  },
+
+  sanrioCinnamoroll: () => {
+    const faces = [], fur = [250, 244, 232], bow = [132, 152, 206], blue = [58, 128, 214], pink = [240, 128, 128];
+    pillow(faces, [0, -.28, 0], [.78, .52, .38], fur, { square: .6, detail: 40 });
+    for (const z of [-.16, .16]) torus(faces, [0, .2, z], .38, .085, fur, { from: 0, to: .5, lift: [0, .35, z] });
+    for (const side of [-1, 1]) {
+      ball(faces, [side * .72, -.06, .08], [.27, .19, .16], fur, [side * .35, 0, 0], 18);
+      ball(faces, [side * .27, -.28, .37], [.075, .095, .035], blue, [0, 0, .35], 12);
+      ball(faces, [side * .46, -.46, .33], [.085, .065, .03], pink, [0, 0, .35], 10);
+      ball(faces, [side * .16, .22, .35], [.17, .13, .09], bow, [side * .15, .2, .4], 16);
+      ball(faces, [side * .06, -.46, .385], [.065, .022, .016], blue, [0, 0, .4], 8);
+    }
+    ball(faces, [0, .21, .39], [.07, .08, .07], [112, 132, 190], [0, .2, .55], 12);
+    return faces;
+  },
+  sanrioPompompurin: () => {
+    const faces = [], yellow = [246, 222, 134], brown = [122, 74, 42], ink = [58, 36, 28];
+    ball(faces, [0, .17, 0], [.6, .47, .42], yellow, [0, .16, 0], 32);
+    ball(faces, [0, -.42, -.02], [.43, .4, .33], yellow, [0, -.18, 0], 26);
+    ball(faces, [0, .62, .06], [.28, .1, .24], brown, [0, .45, 0], 20);
+    ball(faces, [0, .73, .06], [.045, .05, .045], brown, [0, .55, 0], 8);
+    for (const side of [-1, 1]) {
+      ball(faces, [side * .58, .1, 0], [.17, .29, .14], yellow, [side * .35, 0, 0], 18);
+      ball(faces, [side * .45, -.4, .06], [.2, .12, .12], yellow, [side * .3, -.1, 0], 14);
+      ball(faces, [side * .22, -.8, .07], [.19, .13, .2], yellow, [side * .12, -.35, 0], 16);
+      ball(faces, [side * .23, .23, .4], [.045, .055, .028], ink, [0, .16, .35], 10);
+      ball(faces, [side * .055, .02, .42], [.065, .02, .016], ink, [0, .16, .4], 8);
+    }
+    ball(faces, [0, .11, .43], [.065, .04, .025], ink, [0, .16, .45], 10);
+    torus(faces, [-.52, .58, 0], .14, .022, [168, 150, 112], { lift: [-.25, .4, 0] });
+    return faces;
+  },
+  sanrioUsahana: () => {
+    const faces = [], face = [248, 228, 140], blue = [38, 142, 222], pink = [240, 92, 160], ink = [54, 50, 120];
+    ball(faces, [0, .08, 0], [.52, .44, .38], face, [0, .14, 0], 32);
+    ball(faces, [0, -.46, 0], [.3, .3, .25], blue, [0, -.2, 0], 22);
+    ball(faces, [-.28, .64, 0], [.16, .36, .13], blue, [-.2, .4, 0], 18);
+    ball(faces, [.28, .62, 0], [.16, .34, .13], face, [.2, .4, 0], 18);
+    for (let i = 0; i < 5; i++) {
+      const turn = i / 5 * Math.PI * 2;
+      ball(faces, [.46 + Math.cos(turn) * .1, .44 + Math.sin(turn) * .1, .2], [.085, .085, .05], pink, [.3, .3, .3], 10);
+    }
+    ball(faces, [.46, .44, .25], [.055, .055, .04], [250, 210, 60], [.35, .3, .45], 8);
+    for (const side of [-1, 1]) {
+      ball(faces, [side * .2, .14, .36], [.055, .07, .03], ink, [0, .14, .35], 10);
+      ball(faces, [side * .17, -.76, .06], [.15, .11, .15], side < 0 ? [242, 140, 40] : [96, 190, 110], [side * .1, -.35, 0], 14);
+      ball(faces, [side * .32, -.42, .05], [.1, .14, .1], face, [side * .28, -.15, 0], 12);
+      ball(faces, [side * .045, -.02, .38], [.05, .02, .015], pink, [0, .14, .4], 8);
+    }
+    torus(faces, [0, 1.02, 0], .13, .025, [190, 194, 204], { lift: [0, .65, 0] });
+    return faces;
+  },
+
+  gunplaMg: () => {
+    const faces = [], white = [236, 236, 232], blue = [46, 80, 176], red = [196, 40, 44], yellow = [242, 188, 36], dark = [58, 60, 68];
+    const add = (at, size, color, lift) => block(faces, at, size, color, { lift });
+    add([0, .74, .02], [.17, .16, .17], white, [0, .4, 0]);
+    add([0, .74, .115], [.11, .035, .02], [40, 44, 52], [0, .4, .2]);
+    add([0, .68, .115], [.05, .05, .03], red, [0, .4, .2]);
+    for (const side of [-1, 1]) {
+      const from = faces.length;
+      add([side * .09, 0, 0], [.17, .022, .02], yellow, [side * .1, .55, 0]);
+      place(faces, from, side * .5, [0, .83, .11]);
+    }
+    add([0, .5, 0], [.36, .27, .24], blue, [0, .2, 0]);
+    for (const side of [-1, 1]) add([side * .09, .54, .13], [.11, .07, .02], yellow, [0, .2, .35]);
+    add([0, .3, 0], [.2, .12, .17], white, [0, .05, 0]);
+    add([0, .17, 0], [.34, .13, .22], white, [0, -.05, 0]);
+    add([0, .13, .125], [.11, .13, .03], red, [0, -.05, .35]);
+    add([0, .5, -.2], [.24, .26, .13], dark, [0, .2, -.45]);
+    for (const side of [-1, 1]) {
+      add([side * .31, .55, 0], [.21, .2, .24], white, [side * .35, .2, 0]);
+      add([side * .34, .34, 0], [.12, .22, .13], white, [side * .45, .1, 0]);
+      add([side * .37, .1, .01], [.15, .24, .16], white, [side * .55, 0, 0]);
+      add([side * .38, -.07, .02], [.1, .09, .11], dark, [side * .65, -.05, 0]);
+      add([side * .13, -.1, 0], [.16, .33, .18], white, [side * .15, -.2, 0]);
+      add([side * .15, -.31, .03], [.17, .11, .2], [150, 154, 164], [side * .18, -.3, 0]);
+      add([side * .17, -.58, -.01], [.2, .42, .22], white, [side * .22, -.45, 0]);
+      add([side * .19, -.84, .06], [.23, .11, .34], red, [side * .25, -.6, 0]);
+      add([side * .19, -.76, .02], [.17, .06, .2], white, [side * .25, -.55, 0]);
+    }
+    // Shield on the left arm, beam rifle in the right hand.
+    add([.54, .16, .16], [.27, .86, .06], white, [.75, 0, .25]);
+    let from = faces.length;
+    add([.54, .16, .2], [.21, .78, .03], red, [.8, 0, .3]);
+    raise(faces, from, .14);
+    from = faces.length;
+    add([.54, .14, .22], [.045, .26, .015], yellow, [.85, 0, .4]);
+    add([.54, .15, .22], [.15, .045, .015], yellow, [.85, 0, .4]);
+    raise(faces, from, .24);
+    add([-.43, -.02, .16], [.07, .52, .09], dark, [-.8, -.1, .2]);
+    add([-.43, .3, .16], [.045, .16, .045], dark, [-.8, .05, .2]);
+    add([-.43, .02, .24], [.05, .09, .12], dark, [-.8, -.1, .35]);
+    return faces;
+  },
+
+  chiikawaClinic: () => plushModel({ skin: [250, 246, 240], ears: "round", coat: [236, 236, 232], cap: true, puff: [244, 184, 194] }),
+  usagiClinic: () => plushModel({ skin: [248, 220, 172], ears: "long", coat: [238, 236, 230], cap: true, puff: [246, 220, 96] }),
+  chiikawaWarm: () => plushModel({ skin: [250, 248, 244], ears: "round", scarf: [170, 56, 66], feet: [162, 44, 56] }),
+};
+
+function bookModel(id, { w, h, d, cover, spine, back, spiral, band }) {
+  const faces = [];
+  const pages = (u, v) => Math.floor((w > h ? u : v) * 40) % 2 ? [246, 240, 224] : [226, 218, 198];
+  const leaves = (u, v) => Math.floor(u * 6) % 2 ? [246, 240, 224] : [228, 220, 200];
+  let from = faces.length;
+  block(faces, [0, 0, d / 2 + .012], [w, h, .024], back, { uv: cover, side: spine, lift: [0, 0, .4] });
+  raise(faces, from, .22);
+  block(faces, [.012, 0, 0], [w - .05, h - .06, d], pages, { side: leaves, top: leaves });
+  from = faces.length;
+  block(faces, [0, 0, -d / 2 - .012], [w, h, .024], back, { side: spine, lift: [0, 0, -.4] });
+  raise(faces, from, -.22);
+  block(faces, [-w / 2 + .012, 0, 0], [.03, h, d + .045], spine, { lift: [-.3, 0, 0] });
+  from = faces.length;
+  block(faces, [0, h * .24, -d / 2 - .03], [w * .7, h * .045, .006], spine.map(value => value * .72), { lift: [0, 0, -.45] });
+  block(faces, [0, h * .14, -d / 2 - .03], [w * .5, h * .02, .006], spine.map(value => value * .72), { lift: [0, 0, -.45] });
+  raise(faces, from, -.3);
+  barcode(faces, [-w * .2, -h * .3, -d / 2 - .032], w * .36, h * .13);
+  if (spiral) {
+    for (let k = 0; k < 17; k++) torus(faces, [-w / 2 + .03, h / 2 - .09 - k * (h - .18) / 16, 0], d / 2 + .075, .016, spiral, { plane: "xz", lift: [-.55, 0, 0] });
+  }
+  if (band) {
+    from = faces.length;
+    block(faces, [w / 2 - .2, 0, d / 2 + .04], [.06, h + .01, .016], band, { lift: [0, 0, .75] });
+    raise(faces, from, .34);
+  }
+  faces.texture = textureOf(id);
+  return faces;
+}
+
+// A roll of tape standing on its side: outer band, two rims and the cardboard core.
+function rollModel(faces, x, radius, inner, width, look, region) {
+  const half = width / 2, core = [206, 170, 120], lift = [x * .45, 0, 0];
+  const print = region && ((along, turn) => {
+    const [x1, y1, x2, y2] = region, t = (turn + .25) % 1;
+    return [x1 + (along + half) / width * (x2 - x1), y1 + (t < .5 ? t * 2 : 2 - t * 2) * (y2 - y1)];
+  });
+  lathe(faces, "x", [x, 0, 0], [[-half, radius], [half, radius]], look, { around: 40, lift, print });
+  for (const side of [-1, 1]) lathe(faces, "x", [x, 0, 0], [[side * half, radius], [side * half, inner + .035], [side * half, inner]], (along, i, k) => k ? core : [244, 236, 214], { around: 36, lift });
+  lathe(faces, "x", [x, 0, 0], [[-half, inner], [half, inner]], [168, 130, 86], { around: 36, lift });
+}
+
+function plushModel({ skin, ears, coat, cap, puff, scarf, feet }) {
+  const faces = [], ink = [52, 30, 24], pink = [244, 144, 142];
+  ball(faces, [0, .16, 0], [.6, .5, .46], skin, [0, .15, 0], 34);
+  ball(faces, [0, -.42, 0], [.34, .34, .28], skin, [0, -.18, 0], 22);
+  if (coat) lathe(faces, "y", [0, 0, 0], [[-.68, .46], [-.5, .4], [-.24, .29]], coat, { lift: [0, -.18, 0] });
+  if (scarf) lathe(faces, "y", [0, 0, 0], [[-.38, .4], [-.3, .46], [-.2, .44], [-.14, .34]], scarf, { lift: [0, -.05, .25] });
+  for (const side of [-1, 1]) {
+    if (ears === "long") ball(faces, [side * .56, .44, -.04], [.3, .13, .11], skin, [side * .35, .3, 0], 18);
+    else ball(faces, [side * .36, .6, -.02], [.15, .16, .12], skin, [side * .15, .35, 0], 16);
+    ball(faces, [side * .38, -.4, .05], [.11, .17, .11], skin, [side * .32, -.18, 0], 14);
+    ball(faces, [side * .16, -.8, .07], [.14, .12, .17], feet ?? skin, [side * .1, -.38, 0], 14);
+    ball(faces, [side * .21, .18, .43], [.07, .085, .04], ink, [0, .15, .35], 12);
+    ball(faces, [side * .23, .215, .47], [.022, .027, .012], [255, 255, 255], [0, .15, .45], 8);
+    ball(faces, [side * .39, .02, .36], [.11, .07, .04], pink, [side * .08, .15, .32], 12);
+    ball(faces, [side * .22, .35, .4], [.05, .015, .014], ink, [0, .15, .38], 8);
+    ball(faces, [side * .036, .005, .46], [.042, .02, .014], ink, [0, .15, .42], 8);
+  }
+  if (cap) {
+    lathe(faces, "y", [0, .6, .06], [[0, .27], [.13, .24], [.14, .01]], [248, 246, 242], { lift: [0, .5, 0] });
+    ball(faces, [0, .67, .32], [.05, .045, .025], pink, [0, .5, .35], 10);
+    torus(faces, [0, .87, .04], .12, .028, [236, 148, 164], { lift: [0, .75, 0] });
+  }
+  if (puff) ball(faces, [.5, -.3, .14], [.2, .2, .18], puff, [.45, -.1, .2], 18);
+  return faces;
+}
+
 // Soft goods and keyrings: the product is cut out of its own listing photo and puffed into a solid.
 // outline = [x, y] pairs around the product, as fractions of the photo's centre square.
 const cutouts = {
@@ -1509,9 +2035,6 @@ const cutouts = {
   kaniAcrylic: { depth: .04, ring: true, back: [170, 176, 190], outline: [[.375, .31], [.44, .28], [.5, .325], [.6, .37], [.69, .36], [.73, .41], [.705, .49], [.725, .59], [.67, .655], [.625, .7], [.57, .775], [.46, .79], [.41, .74], [.34, .625], [.325, .525], [.36, .45], [.36, .36]] },
   rakkoAcrylic: { depth: .04, ring: true, back: [172, 168, 76], outline: [[.44, .35], [.49, .36], [.54, .43], [.64, .425], [.74, .54], [.765, .6], [.69, .64], [.675, .68], [.5, .665], [.4, .69], [.29, .66], [.26, .56], [.31, .5], [.34, .425]] },
   hachiwareRubber: { depth: .08, ring: true, back: [236, 236, 238], outline: [[.34, .54], [.375, .495], [.44, .54], [.54, .54], [.59, .495], [.64, .54], [.71, .65], [.72, .8], [.675, .9], [.64, .995], [.35, .995], [.295, .9], [.265, .75], [.28, .64]] },
-  chiikawaClinic: { depth: .4, ring: true, back: [236, 234, 232], outline: [[.2, .205], [.325, .17], [.41, .19], [.5, .27], [.56, .44], [.575, .54], [.5, .62], [.44, .67], [.35, .76], [.3, .69], [.15, .67], [.1, .54], [.14, .42], [.15, .29]] },
-  chiikawaWarm: { depth: .4, ring: true, back: [232, 232, 232], outline: [[.21, .22], [.35, .19], [.5, .2], [.625, .24], [.655, .37], [.64, .47], [.68, .57], [.6, .67], [.475, .67], [.425, .71], [.35, .67], [.25, .64], [.225, .54], [.2, .42]] },
-  usagiClinic: { depth: .38, ring: true, back: [234, 210, 166], outline: [[.34, .18], [.475, .16], [.6, .19], [.675, .24], [.8, .255], [.875, .39], [.79, .54], [.7, .605], [.71, .77], [.575, .84], [.475, .89], [.375, .855], [.2, .77], [.21, .59], [.125, .54], [.1, .37], [.19, .255]] },
   usagiChristmas: { depth: .08, ring: true, back: [226, 208, 156], outline: [[.125, .42], [.25, .44], [.41, .42], [.46, .27], [.5, .42], [.625, .42], [.8, .405], [.75, .47], [.65, .52], [.76, .67], [.775, .82], [.71, .89], [.69, .94], [.25, .94], [.21, .88], [.16, .79], [.19, .67], [.275, .54], [.15, .48]] },
 };
 
@@ -1533,7 +2056,10 @@ function textureOf(id) {
 }
 
 function cutoutMesh(id) {
-  const { outline, depth, back, ring } = cutouts[id];
+  const { outline, depth: thin, back, ring } = cutouts[id];
+  const zip = ["monogram", "pink", "cotton"].includes(id);
+  const cord = ["mustard", "character", "cat", "charcoal", "leather"].includes(id);
+  const depth = zip || cord ? thin * 1.8 : thin;
   const faces = [];
   // Round the traced points off with a curve through them.
   const smooth = outline.flatMap((from, index) => {
@@ -1569,12 +2095,44 @@ function cutoutMesh(id) {
   for (let i = 0; i < around2; i++) {
     for (let j = 0; j < rings; j++) {
       const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [a / around2, (b / rings) ** .7]);
-      faces.push({ points: corners.map(([u, v]) => point(u, v, 1)), uv: corners.map(([u, v]) => spot(u, v).map(value => value * 640)), color: back, lift: [0, 0, .3] });
-      faces.push({ points: corners.map(([u, v]) => point(u, v, -1)), color: back, lift: [0, 0, -.3] });
+      faces.push({ points: corners.map(([u, v]) => point(u, v, 1)), uv: corners.map(([u, v]) => spot(u, ring ? v : v * .92).map(value => value * 640)), color: back, lift: [0, 0, .3] });
+      faces.push({ points: corners.map(([u, v]) => point(u, v, -1)), color: back, lift: [0, 0, -.3],
+        uv: corners.map(([u, v]) => {
+          const [x, y] = spot(u, ring ? v * .96 : v * .9);
+          return [(middle[0] - (x - middle[0])) * 640, y * 640];
+        }) });
+    }
+  }
+  const width = (Math.max(...xs) - Math.min(...xs)) * scale, height = (Math.max(...ys) - Math.min(...ys)) * scale;
+  if (zip) {
+    const from = faces.length;
+    block(faces, [0, height / 2 - .025, 0], [width * .72, .05, .09], [180, 182, 188], { lift: [0, .35, 0] });
+    block(faces, [width * .3, height / 2 - .13, .1], [.05, .18, .03], [150, 152, 160], { lift: [0, .35, .2] });
+    raise(faces, from, .25);
+  }
+  if (cord) {
+    // The two ends of the drawstring hang from the gathered neck.
+    const string = back.map(value => value * .55);
+    for (const side of [-1, 1]) {
+      const from = faces.length;
+      block(faces, [0, -.17, 0], [.024, .36, .024], string, { lift: [side * .3, .2, 0] });
+      ball(faces, [0, -.37, 0], [.045, .06, .045], string, [side * .3, .2, 0], 10);
+      place(faces, from, side * .16, [side * width * .36, height * .31, depth * .75]);
+      raise(faces, from, .3);
     }
   }
   if (ring) {
+    const rim = [232, 238, 246];
+    for (let i = 0; i < around2; i++) {
+      const [a, b] = [i / around2, (i + 1) / around2];
+      for (const side of [1, -1]) {
+        const inner = [point(a, 1, side), point(b, 1, side)], outer = [point(a, 1.11, side), point(b, 1.11, side)];
+        faces.push({ points: [inner[0], inner[1], [...outer[1].slice(0, 2), side * .045], [...outer[0].slice(0, 2), side * .045]], color: rim, lift: [0, 0, side * .3] });
+      }
+      faces.push({ points: [[...point(a, 1.11, 1).slice(0, 2), .045], [...point(b, 1.11, 1).slice(0, 2), .045], [...point(b, 1.11, 1).slice(0, 2), -.045], [...point(a, 1.11, 1).slice(0, 2), -.045]], color: [196, 206, 222], lift: [0, 0, 0] });
+    }
     const top = (middle[1] - Math.min(...ys)) * scale;
+    torus(faces, [0, top + .09, 0], .065, .018, [170, 176, 188], { lift: [0, .3, 0] });
     surface(faces, 28, 8, (u, v) => {
       const big = u * Math.PI * 2, small = v * Math.PI * 2, thick = .035;
       return [(.17 + thick * Math.cos(small)) * Math.cos(big), top + .14 + (.17 + thick * Math.cos(small)) * Math.sin(big), thick * Math.sin(small)];
@@ -1607,6 +2165,7 @@ function paintPhoto(context, sheet, from, to) {
 }
 
 function meshFor(id) {
+  if (solidModels[id]) return solidModels[id];
   if (cutouts[id]) return () => cutoutMesh(id);
   if (sneakerColors[id]) return () => sneakerMesh(sneakerColors[id]);
   if (id === "hachiware") return hachiwareMesh;
@@ -1638,7 +2197,7 @@ function paintMesh(canvas, yaw, pitch, explode, scatter) {
       const turnedX = x * ca + z * sa, depth = z * ca - x * sa;
       return [turnedX, y * cb - depth * sb, y * sb + depth * cb];
     });
-    return { points, face, depth: points.reduce((sum, point) => sum + point[2], 0) / 4 };
+    return { points, face, depth: points.reduce((sum, point) => sum + point[2], 0) / 4 + (face.bias ?? 0) * ca * cb };
   }).sort((first, second) => first.depth - second.depth);
   context.globalAlpha = 1 - scatter * .85;
   for (const { points, face } of drawn) {
@@ -1656,6 +2215,13 @@ function paintMesh(canvas, yaw, pitch, explode, scatter) {
     if (face.uv && canvas.faces.texture?.ready) {
       for (const corners of [[0, 1, 2], [0, 2, 3]]) {
         paintPhoto(context, canvas.faces.texture.sheet, corners.map(i => face.uv[i]), corners.map(i => screenPoints[i]));
+      }
+      if (face.lit && shade < 1.02) {
+        context.fillStyle = `rgba(0,0,0,${Math.min(.5, (1.02 - shade) * .95)})`;
+        context.beginPath();
+        screenPoints.forEach(([x, y], index) => context[index ? "lineTo" : "moveTo"](x, y));
+        context.closePath();
+        context.fill();
       }
       continue;
     }
@@ -1731,10 +2297,18 @@ function rolling(text) {
 }
 // Demo sizes in mm [길이, 높이, 두께] (shoes: [길이, 높이, 폭]) for listings without a model spec.
 const demoSizes = {
+  sanrioCinnamoroll: [260, 200, 90], sanrioUsahana: [60, 90, 40], sanrioPompompurin: [90, 110, 40],
+  audioCassette: [110, 78, 22], audioCd: [140, 140, 25], audioMd: [72, 80, 18],
+  penPilot: [150, 18, 18], penSailor: [141, 18, 18], penPlatinum: [140, 15, 15],
+  mtWashi: [60, 50, 50], washiFloral: [62, 50, 50], washiMarks: [75, 140, 15],
+  midoriStickers: [190, 170, 10], stickerFlower: [180, 130, 20], stickerRetro: [120, 120, 5],
+  rollbahnMemo: [143, 182, 16], memoLittleTwin: [90, 100, 10], memoPrince: [147, 180, 19],
+  olympusFilm: [117, 63, 37], sonyCompact: [96, 55, 26], canonMirrorless: [108, 67, 60],
+  frierenSingle: [113, 176, 16], frierenSet: [240, 176, 113], frierenSpecial: [113, 176, 18],
   mexico66: [265, 105, 100], mexicoSlipOn: [240, 90, 92], mexico66Sd: [255, 100, 96],
   hachiware: [140, 190, 100], hachiwareAcrylic: [50, 60, 3], hachiwareRubber: [55, 65, 6],
   pikachu: [63, 88, 1], pikachuPsa: [80, 135, 7], pokemon151Pack: [65, 118, 5],
-  hguc: [300, 190, 70], gunplaRg: [310, 200, 80], gunplaMg: [390, 310, 90],
+  hguc: [300, 190, 70], gunplaRg: [310, 200, 80], gunplaMg: [110, 180, 70],
   monogram: [190, 115, 45], pink: [175, 115, 25], cotton: [130, 80, 45], mustard: [150, 140, 60],
   character: [200, 210, 20], cat: [170, 160, 20], charcoal: [150, 170, 20], leather: [180, 205, 15],
   kaniAcrylic: [60, 70, 3], rakkoAcrylic: [55, 60, 3], usagiChristmas: [55, 70, 6],
@@ -1839,7 +2413,7 @@ function fitModels() {
   const trueScale = models.every(model => model.dataset.real) && models[0].dataset.kind === models[1].dataset.kind;
   const longest = models.map((_, index) => Math.max(...(sizeOf(index ? comparedId() : state.productId) ?? [1])));
   models.forEach((model, index) => {
-    const ratio = trueScale ? 1 : Math.max(.45, longest[index] / Math.max(...longest));
+    const ratio = trueScale ? 1 : Math.max(.66, longest[index] / Math.max(...longest));
     model.style.setProperty("--mm", `${trueScale ? Math.min(...fits) : fits[index] * ratio}px`);
     if (model.dataset.kind === "mesh") model.style.scale = ratio;
   });
@@ -3119,7 +3693,7 @@ function setSearchResults({ query = "", ids, category = null, meaning = "all", l
   show("search");
   const result = screen.querySelector(".meaning-panel, .results, .empty-search");
   result?.classList.add("is-opening");
-  if (result) (result.querySelector("#results-title, .meaning-choice") ?? screen).focus({ preventScroll: true });
+  if (result) (result.querySelector("#results-title, .meaning-pick") ?? screen).focus({ preventScroll: true });
 }
 
 function browseCategory(category, query = category.label, meaning = "all") {
