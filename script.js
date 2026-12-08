@@ -987,7 +987,7 @@ function movingBoxes() {
 
 function playOrder() {
   if (orderTimer || !movingBoxes().length) return;
-  orderTimer = setTimeout(moveParcel, 9000 + Math.random() * 6000);
+  orderTimer = setTimeout(moveParcel, 6000);
 }
 
 function moveParcel() {
@@ -3339,6 +3339,14 @@ function render(update = {}) {
   disposeCompare = null;
   screen.innerHTML = views[state.screen](update);
   if (state.screen === "home") disposeSlider = mountSlider(screen.querySelector(".momentum-hero"));
+  const popular = screen.querySelector(".popular-categories");
+  if (popular) {
+    new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      popular.classList.add("is-seen");
+      observer.disconnect();
+    }, { threshold: .4 }).observe(popular);
+  }
   if (state.screen === "product") disposeCompare = mountCompare();
   movePill();
   showJourney(changed);
