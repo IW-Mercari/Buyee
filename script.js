@@ -2657,13 +2657,17 @@ const normalizeQuery = value => value.normalize("NFKC").toLowerCase()
 const listingTitles = { all: "전체 매물", new: "신규 매물" };
 
 function mixedNewListings() {
+  const pinned = ["sanrioUsahana", "gunplaMg", "mexicoSlipOn"]
+    .filter(id => Object.hasOwn(extraListings, id));
+  const excluded = new Set([...pinned, "penPlatinum", "audioMd", "sanrioPompompurin"]);
   const categories = new Map();
   for (const id of Object.keys(extraListings).reverse()) {
+    if (excluded.has(id)) continue;
     const category = categoryOf(id)?.id ?? "other";
     if (!categories.has(category)) categories.set(category, []);
     categories.get(category).push(id);
   }
-  const mixed = [];
+  const mixed = [...pinned];
   for (let index = 0; mixed.length < 20; index++) {
     const row = [...categories.values()].map(items => items[index]).filter(Boolean);
     if (!row.length) break;
