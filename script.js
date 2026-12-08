@@ -2,14 +2,12 @@
 
 const products = {
   monogram: ["페일러 코프레 드 쇼콜라 펜 파우치", 8900, "pouch-feiler-chocolat.webp", "フェイラー コフレドゥショコラ ペンケース チョコレート ポーチ", "판매자 정보 확인 필요", "초콜릿 무늬와 지퍼 주변 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m50091808499"],
-  floral: ["레스포트삭 플라워 파우치", 799, "pouch-lesportsac-floral.webp", "LeSportsac レスポートサック 花柄 ポーチ", "판매자 정보 확인 필요", "꽃무늬 표면과 지퍼 부분의 사용감이 궁금하면 위치를 선택하세요.", "https://jp.mercari.com/item/m30904572882"],
   pink: ["마리메꼬 카이카 미니 우니코 파우치", 3100, "pouch-marimekko-unikko.webp", "marimekko Kaika Mini Unikko ポーチ", "판매자 정보 확인 필요", "파우치 표면과 모서리를 살펴보고 태그 상태를 확인하세요.", "https://jp.mercari.com/item/m66874563213"],
   cotton: ["무인양품 재생 나일론 컴팩트 파우치 블랙", 399, "pouch-muji-black.webp", "MUJI 無印良品 再生ナイロンコンパクトポーチ ブラック", "판매자 정보 확인 필요", "지퍼와 검은색 나일론 표면의 사용감을 확인하세요.", "https://jp.mercari.com/item/m52900743793"],
   mustard: ["시나모롤 파우치 2종 세트", 699, "pouch-cinnamoroll-set.webp", "シナモロール ポーチ 2種セット", "판매자 정보 확인 필요", "두 파우치의 구성과 포장 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m60315615296"],
   character: ["치이카와 라이트 블루 조리개 주머니", 600, "pouch-chiikawa-drawstring.webp", "ちいかわ 巾着袋 ライトブルー", "판매자 정보 확인 필요", "그림과 조임 끈 주변에 궁금한 부분이 있으면 사진을 선택하세요.", "https://jp.mercari.com/item/m61854513837"],
   cat: ["미피 핑크 조리개 파우치", 300, "pouch-miffy-pink.webp", "miffy ミッフィー 巾着 ポーチ ピンク", "판매자 정보 확인 필요", "미피 그림과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m31123344235"],
   charcoal: ["이웃집 토토로 조리개 주머니 2개 세트", 1200, "pouch-totoro-set.webp", "となりのトトロ 巾着 ２枚組 小トトロ どんぐり", "판매자 정보 확인 필요", "두 주머니의 그림과 조임 끈 상태를 각각 살펴보세요.", "https://jp.mercari.com/item/m82209302050"],
-  canvas: ["리버티 플라워 핸드메이드 조리개 주머니", 1200, "pouch-liberty-drawstring.webp", "ハンドメイドリバティ 花柄 巾着袋", "판매자 정보 확인 필요", "꽃무늬 천과 끈, 바닥 부분의 마감을 확인하세요.", "https://jp.mercari.com/item/m77305987270"],
   leather: ["무인양품 그레이 조리개 주머니", 399, "pouch-muji-gray.webp", "無印良品 巾着袋 グレー", "판매자 정보 확인 필요", "원단과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m24491339246"],
 };
 
@@ -26,9 +24,9 @@ const catalog = [
     id: "chiikawa", label: "치이카와 키링", image: "chiikawa.png",
     aliases: ["치이카와", "키링", "하치와레", "치이카와 키홀더", "ちいかわ", "ハチワレ", "chiikawa"],
     types: [
-      { label: "인형형", japanese: "ぬいぐるみマスコット", aliases: ["인형 키링", "인형형 키링", "ぬいぐるみ", "マスコット"], ids: ["hachiware"] },
-      { label: "아크릴형", japanese: "アクリルキーホルダー", aliases: ["아크릴 키링", "아크릴"], ids: ["hachiwareAcrylic"] },
-      { label: "고무형", japanese: "ラバーキーホルダー", aliases: ["고무 키링", "러버 키링", "ラバーチャーム"], ids: ["hachiwareRubber"] },
+      { label: "인형형", japanese: "ぬいぐるみマスコット", aliases: ["인형 키링", "인형형 키링", "ぬいぐるみ", "マスコット"], ids: ["hachiware", "chiikawaClinic", "chiikawaWarm", "usagiClinic"] },
+      { label: "아크릴형", japanese: "アクリルキーホルダー", aliases: ["아크릴 키링", "아크릴"], ids: ["hachiwareAcrylic", "kaniAcrylic", "rakkoAcrylic"] },
+      { label: "고무형", japanese: "ラバーキーホルダー", aliases: ["고무 키링", "러버 키링", "ラバーチャーム"], ids: ["hachiwareRubber", "usagiChristmas"] },
     ],
   },
   {
@@ -78,20 +76,20 @@ const catalog = [
   },
   {
     id: "sanrio", label: "산리오 굿즈", image: "category-sanrio.webp",
-    aliases: ["산리오", "쿠로미", "마이멜로디", "サンリオ", "クロミ", "マイメロディ", "Sanrio", "Kuromi"],
+    aliases: ["산리오", "サンリオ", "Sanrio"],
     types: [
-      { label: "인형", japanese: "ぬいぐるみ", aliases: ["봉제인형", "산리오 인형"], ids: ["kuromiPlush"] },
-      { label: "아크릴 스탠드", japanese: "アクリルスタンド", aliases: ["아크릴 스탠드", "아크스타", "アクスタ"], ids: ["kuromiAcrylic"] },
-      { label: "캔 배지", japanese: "缶バッジ", aliases: ["캔뱃지", "배지", "뱃지"], ids: ["kuromiBadge"] },
+      { label: "시나모롤", japanese: "シナモロール", aliases: ["시나몬", "シナモン", "Cinnamoroll"], ids: ["sanrioCinnamoroll"] },
+      { label: "우사하나", japanese: "ウサハナ", aliases: ["우사하나 굿즈", "Usahana"], ids: ["sanrioUsahana"] },
+      { label: "폼폼푸린", japanese: "ポムポムプリン", aliases: ["폼푸린", "폼폼 푸린", "Pompompurin"], ids: ["sanrioPompompurin"] },
     ],
   },
   {
-    id: "stationery", label: "일본 문구", image: "category-stationery.webp",
+    id: "stationery", label: "일본 문구", image: "category-stationery.png",
     aliases: ["문구", "문구류", "文房具", "文具", "stationery"],
     types: [
-      { label: "마스킹테이프", japanese: "マスキングテープ", aliases: ["마테", "와시테이프", "マステ", "mt"], ids: ["mtWashi"] },
-      { label: "스티커", japanese: "シール", aliases: ["문구 스티커", "ステッカー", "미도리", "MIDORI"], ids: ["midoriStickers"] },
-      { label: "메모지", japanese: "メモ帳", aliases: ["메모장", "롤반", "ロルバーン", "Rollbahn"], ids: ["rollbahnMemo"] },
+      { label: "마스킹테이프", japanese: "マスキングテープ", aliases: ["마테", "와시테이프", "マステ", "mt"], ids: ["mtWashi", "washiFloral", "washiMarks"] },
+      { label: "스티커", japanese: "シール", aliases: ["문구 스티커", "ステッカー", "미도리", "MIDORI"], ids: ["midoriStickers", "stickerFlower", "stickerRetro"] },
+      { label: "메모지", japanese: "メモ帳", aliases: ["메모장", "롤반", "ロルバーン", "Rollbahn"], ids: ["rollbahnMemo", "memoLittleTwin", "memoPrince"] },
     ],
   },
   {
@@ -101,6 +99,24 @@ const catalog = [
       { label: "필름 카메라", japanese: "フィルムカメラ", aliases: ["필카", "올림푸스", "OLYMPUS"], ids: ["olympusFilm"] },
       { label: "콤팩트 디지털카메라", japanese: "コンパクトデジタルカメラ", aliases: ["디카", "디지털카메라", "컴팩트 디카", "コンデジ", "DSC-WX350"], ids: ["sonyCompact"] },
       { label: "미러리스", japanese: "ミラーレス一眼", aliases: ["미러리스 카메라", "ミラーレス", "EOS M100"], ids: ["canonMirrorless"] },
+    ],
+  },
+  {
+    id: "portable-audio", label: "휴대용 오디오", image: "category-audio.png",
+    aliases: ["오디오", "휴대용 플레이어", "워크맨", "ウォークマン", "ポータブルプレーヤー", "walkman"],
+    types: [
+      { label: "카세트 플레이어", japanese: "カセットプレーヤー", aliases: ["카세트 워크맨", "カセット", "cassette"], ids: ["audioCassette"] },
+      { label: "CD 플레이어", japanese: "CDプレーヤー", aliases: ["CD 워크맨", "CDウォークマン", "시디플레이어"], ids: ["audioCd"] },
+      { label: "MD 플레이어", japanese: "MDプレーヤー", aliases: ["MD 워크맨", "MDウォークマン"], ids: ["audioMd"] },
+    ],
+  },
+  {
+    id: "fountain-pen", label: "만년필", image: "category-fountain-pen.png",
+    aliases: ["일본 만년필", "万年筆", "fountain pen"],
+    types: [
+      { label: "파일럿", japanese: "パイロット", aliases: ["PILOT", "파일럿 만년필"], ids: ["penPilot"] },
+      { label: "세일러", japanese: "セーラー", aliases: ["SAILOR", "세일러 만년필"], ids: ["penSailor"] },
+      { label: "플래티넘", japanese: "プラチナ", aliases: ["PLATINUM", "플래티넘 만년필"], ids: ["penPlatinum"] },
     ],
   },
   {
@@ -115,8 +131,8 @@ const catalog = [
     id: "pouch", label: "파우치", image: "category-pouch.webp",
     aliases: ["pouch"],
     types: [
-      { id: "mini", label: "미니 파우치", japanese: "ポーチ", aliases: ["포치", "minipouch"], ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
-      { id: "drawstring", label: "조리개 파우치", japanese: "巾着", aliases: ["조임 파우치", "조임 주머니", "주머니", "巾着ポーチ", "drawstring pouch"], ids: ["character", "cat", "charcoal", "canvas", "leather"] },
+      { id: "mini", label: "미니 파우치", japanese: "ポーチ", aliases: ["포치", "minipouch"], ids: ["monogram", "pink", "cotton", "mustard"] },
+      { id: "drawstring", label: "조리개 파우치", japanese: "巾着", aliases: ["조임 파우치", "조임 주머니", "주머니", "巾着ポーチ", "drawstring pouch"], ids: ["character", "cat", "charcoal", "leather"] },
     ],
   },
 ];
@@ -124,9 +140,9 @@ const catalog = [
 const popularCategoryIds = ["chiikawa", "sanrio", "pokemon", "game-boy", "stationery", "camera"];
 const categoryGroups = [
   { id: "hobby", label: "캐릭터 · 취미", ids: ["chiikawa", "sanrio", "pokemon", "gunpla"] },
-  { id: "electronics", label: "게임 · 전자기기", ids: ["game-boy", "camera"] },
+  { id: "electronics", label: "게임 · 전자기기", ids: ["game-boy", "camera", "portable-audio"] },
   { id: "fashion", label: "패션 · 잡화", ids: ["onitsuka", "casio", "pouch"] },
-  { id: "books", label: "문구 · 책", ids: ["stationery", "manga"] },
+  { id: "books", label: "문구 · 책", ids: ["stationery", "fountain-pen", "manga"] },
 ];
 const categoryById = new Map(catalog.map(category => [category.id, category]));
 const specialEditionIds = new Set(["frierenSpecial"]);
@@ -142,7 +158,13 @@ const featured = {
 
 const extraListings = {
   hachiwareAcrylic: ["하치와레 아크릴 키링", 1000, "hachiware-acrylic.webp", "ちいかわ アクリルキーホルダー ハチワレ", "아크릴형 키링", "고리와 아크릴 표면을 사진에서 확인하세요.", "https://jp.mercari.com/item/m12611860900"],
+  kaniAcrylic: ["카니 반짝이 아크릴 키링", 444, "kani-acrylic.webp", "ちいかわ ラメアクリルキーホルダー 古本屋", "판매자 정보 확인 필요", "아크릴 표면과 연결 고리의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m19924553529"],
+  rakkoAcrylic: ["랏코 반짝이 아크릴 키링", 666, "rakko-acrylic.webp", "ちいかわ ラッコ アクリルキーホルダー ラメ入り", "판매자 정보 확인 필요", "아크릴 테두리와 고리의 상태가 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m68382149543"],
   hachiwareRubber: ["하치와레 고무 키링", 980, "hachiware-rubber.webp", "ハチワレ ラバーキーホルダー", "중고 · 고무형 키링", "고무 면과 연결 고리 상태를 사진에서 확인하세요.", "https://jp.mercari.com/shops/product/2JWXhvCZaBbeFsXZqcE2Qu"],
+  chiikawaClinic: ["치이카와 클리닉 간호사 마스코트·아크릴 세트", 2900, "chiikawa-clinic-mascot.webp", "ちいかわクリニック おだいじにね。マスコット ナースなちいかわ アクスタ", "판매자 정보 확인 필요", "마스코트와 아크릴 구성, 연결 고리의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m77398383662"],
+  chiikawaWarm: ["치이카와 따뜻한 차림 마스코트", 1500, "chiikawa-warm-mascot.webp", "ちいかわ ぬくぬく装いマスコット", "판매자 정보 확인 필요", "인형과 포장, 연결 고리의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m95037101478"],
+  usagiClinic: ["우사기 치이카와 클리닉 마스코트", 2599, "usagi-clinic-mascot.webp", "うさぎ ちいかわクリニック おだいじにね。マスコット ぬいぐるみ キーホルダー", "판매자 정보 확인 필요", "마스코트의 얼굴과 연결 고리를 사진에서 살펴보세요.", "https://jp.mercari.com/item/m16129082408"],
+  usagiChristmas: ["우사기 크리스마스 마켓 고무 키홀더", 1200, "usagi-christmas-rubber.webp", "ちいかわ クリスマスマーケット ラバーキーホルダー ゲーム景品 うさぎ", "판매자 정보 확인 필요", "고무 표면과 고리의 상태가 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m42738408915"],
   pikachuPsa: ["피카츄 AR 173/165 · PSA 10", 12444, "pikachu-psa10.webp", "PSA10 ピカチュウ AR 173/165", "PSA 10 감정 카드", "감정 라벨과 케이스 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m45977766051"],
   pokemon151Pack: ["포켓몬 카드 151 미개봉 팩", 1800, "pokemon-151-pack.webp", "ポケモンカード151 未開封パック", "미개봉 팩", "밀봉 상태와 포장면을 사진에서 확인하세요.", "https://jp.mercari.com/item/m44402498810"],
   gunplaRg: ["RG 1/144 RX-78-2 Ver.2.0", 4700, "gunpla-rg.webp", "RG 1/144 RX-78-2 ガンダム Ver.2.0 未組立", "미조립 · 1/144", "조립 전 키트예요. 박스와 부품 보관 상태를 확인하세요.", "https://jp.mercari.com/item/m52109278735"],
@@ -153,12 +175,24 @@ const extraListings = {
   mexico66Sd: ["MEXICO 66 SD 오프화이트", 9800, "mexico-66-sd.webp", "メキシコ66 SD オフホワイト", "25.5 cm · 중고", "색상과 표면 사용감은 매물 사진을 확인하세요.", "https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc"],
   casioA158w: ["카시오 A158W 실버", 1800, "casio-a158w.webp", "CASIO A158W シルバー", "실버 메탈 밴드", "밴드와 버클의 사용감을 사진에서 확인하세요.", "https://jp.mercari.com/item/m91373327041"],
   casioDw5600: ["카시오 G-SHOCK DW-5600BB", 4000, "casio-dw5600.webp", "CASIO G-SHOCK DW-5600BB ブラック", "블랙 디지털 모델", "베젤, 액정, 스트랩은 사진에서 확인하세요.", "https://jp.mercari.com/item/m38821184309"],
-  kuromiPlush: ["해피쿠지 BIG 쿠로미 인형", 3800, "kuromi-plush.webp", "Happyくじ サンリオ 特賞 BIG! クロミ ぬいぐるみ", "해피쿠지 특상 · 봉제 인형", "얼굴이나 봉제선의 오염이 궁금하면 사진에서 해당 부분을 선택하세요.", "https://jp.mercari.com/item/m77664885062"],
-  kuromiAcrylic: ["쿠로미·마이멜로디 윈터 아크릴 스탠드", 2200, "kuromi-acrylic.webp", "サンリオ ウィンターアクリルスタンド クロミ マイメロディ 2種", "캐릭터 2종", "아크릴 표면과 받침대의 상태를 확인하세요.", "https://jp.mercari.com/item/m60626689136"],
-  kuromiBadge: ["쿠로미 자수 캔 배지", 680, "kuromi-badge.webp", "クロミ 刺繍缶バッジ", "자수 캔 배지", "앞면 자수의 사용감을 살펴보고, 보이지 않는 뒷면 핀 상태는 문의하세요.", "https://jp.mercari.com/item/m71784931228"],
+  sanrioCinnamoroll: ["시나모롤 인형 숄더백", 1750, "sanrio-cinnamoroll-bag.webp", "サンリオ シナモロール ぬいぐるみ ショルダーバッグ ポシェット", "판매자 정보 확인 필요", "얼굴과 손잡이의 사용감이 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m71476137639"],
+  sanrioUsahana: ["우사하나 미니미니 마스코트", 900, "sanrio-usahana-mascot.webp", "サンリオ ミニミニChibiぬいぐるみマスコット ウサハナ", "판매자 정보 확인 필요", "마스코트와 포장 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m52667317829"],
+  sanrioPompompurin: ["폼폼푸린 레트로 인형 키홀더", 5000, "sanrio-pompompurin-retro.webp", "ポムポムプリン ぬいぐるみ マスコット キーホルダー サンリオ レトロ", "판매자 정보 확인 필요", "인형 표면과 연결 고리의 상태를 사진에서 살펴보세요.", "https://jp.mercari.com/item/m31367666588"],
+  audioCassette: ["소니 워크맨 WM-EX511 카세트 플레이어", 10000, "audio-walkman-cassette.webp", "SONY カセットプレーヤー ウォークマン WM-EX511", "판매자 정보 확인 필요", "본체와 구성품 상태를 살펴보고 작동 여부는 판매자에게 확인하세요.", "https://jp.mercari.com/item/m38767424673"],
+  audioCd: ["소니 CD 워크맨 D-NE241", 6680, "audio-walkman-cd.webp", "SONY CDウォークマン D-NE241 ポータブルCDプレーヤー", "판매자 정보 확인 필요", "본체 표면과 구성품을 확인하고 재생 상태는 판매자에게 문의하세요.", "https://jp.mercari.com/item/m99254693063"],
+  audioMd: ["소니 MD 워크맨 MZ-E75", 15980, "audio-walkman-md.webp", "SONY MDウォークマン ポータブルプレーヤー MZ-E75", "판매자 정보 확인 필요", "본체와 상자, 구성품을 살펴보고 MD 재생 여부는 별도로 확인하세요.", "https://jp.mercari.com/item/m16670332656"],
+  penPilot: ["파일럿 커스텀 LE 만년필 F", 7300, "pen-pilot-custom.webp", "PILOT CUSTOM LE 万年筆 14K-585 5 F", "판매자 정보 확인 필요", "펜촉과 배럴 표면의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m75533988598"],
+  penSailor: ["세일러 프로핏 21 만년필 B", 35000, "pen-sailor-profit.webp", "プロフィット21 SAILOR セーラー万年筆 21K太字 ブラック", "판매자 정보 확인 필요", "펜촉과 캡의 상태를 확인하고 잉크 사용 여부를 문의하세요.", "https://jp.mercari.com/item/m98444232063"],
+  penPlatinum: ["플래티넘 3776 센추리 샤르트르 블루 EF", 23500, "pen-platinum-century.webp", "プラチナ万年筆 3776センチュリー シャルトルブルーロジウムEF", "판매자 정보 확인 필요", "배럴과 펜촉 상태가 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m56583953516"],
   mtWashi: ["mt 옐로 계열 마스킹테이프 4롤", 1250, "mt-washi.webp", "mt マスキングテープ 4巻セット イエロー系", "옐로 계열 4롤 세트", "각 롤의 남은 양과 테이프 가장자리의 상태를 확인하세요.", "https://jp.mercari.com/item/m94936050872"],
+  washiFloral: ["mt 꽃무늬 마스킹테이프 4개 세트", 555, "washi-floral-four.webp", "mt カモ井 1cm幅マスキングテープ 花柄 4個まとめ売り", "판매자 정보 확인 필요", "각 테이프의 무늬와 남은 양을 사진에서 확인하세요.", "https://jp.mercari.com/item/m10001734138"],
+  washiMarks: ["마크스·mt 마스킹테이프 2개 세트", 1111, "washi-marks-mt.webp", "MARK’S マステ＆mt ガチャ マスキングテープ 2点セット", "판매자 정보 확인 필요", "두 테이프의 구성과 포장 상태를 살펴보세요.", "https://jp.mercari.com/item/m33933062485"],
   midoriStickers: ["미도리 스티커 12종 세트", 2400, "midori-stickers.webp", "MIDORI ミドリ デザインフィル シール 12点 まとめ売り", "스티커 12종", "시트별 구성과 떼어 쓴 부분이 있는지 확인하세요.", "https://jp.mercari.com/item/m21752672678"],
+  stickerFlower: ["꽃무늬 플레이크 스티커 18종 세트", 1666, "sticker-flower-flakes.webp", "コラージュ素材 フレークシール 他 まとめ売り 花柄 PET素材他 18点セット", "판매자 정보 확인 필요", "스티커와 콜라주 소재의 구성과 사용 여부를 사진에서 확인하세요.", "https://jp.mercari.com/item/m43749130214"],
+  stickerRetro: ["레트로 플레이크 스티커 약 50장", 1650, "sticker-retro-flakes.webp", "平成レトロ 平成当時品 フレークシール 約50枚", "판매자 정보 확인 필요", "여러 그림과 시트의 상태를 사진에서 살펴보세요.", "https://jp.mercari.com/item/m21500662867"],
   rollbahnMemo: ["롤반 포켓 메모 L 페이브 · 라이트 퍼플", 1600, "rollbahn-memo.webp", "DELFONICS ロルバーン ポケット付メモL フェイブ ライトパープル", "포켓 메모 L", "표지 모서리와 링 상태를 살펴보세요. 내지 사용 여부는 판매자에게 확인하세요.", "https://jp.mercari.com/item/m16956254888"],
+  memoLittleTwin: ["리틀트윈스타 메모패드·클립 3종 세트", 899, "memo-littletwin-set.webp", "サンリオ ミニアルバムキーホルダー、クリップ、メモパッドキキララ3点セット", "판매자 정보 확인 필요", "메모패드와 클립, 미니 앨범 키홀더가 함께 포함된 구성입니다.", "https://jp.mercari.com/item/m70664393340"],
+  memoPrince: ["롤반 어린 왕자 포켓 메모 L", 3500, "memo-rollbahn-prince.webp", "Rollbahn ロルバーン 星の王子さま ポケット付メモL リングノート", "판매자 정보 확인 필요", "표지와 링의 상태를 확인하고 내지 사용 여부를 문의하세요.", "https://jp.mercari.com/item/m15419320979"],
   olympusFilm: ["올림푸스 뮤 줌 파노라마", 14200, "olympus-film.webp", "OLYMPUS μ[mju:] ZOOM PANORAMA 新品電池付", "필름 카메라 · 배터리 포함 표기", "렌즈와 본체 사용감을 살펴보세요. 셔터와 필름 감기 작동은 별도 확인이 필요해요.", "https://jp.mercari.com/item/m83585425500"],
   sonyCompact: ["소니 사이버샷 DSC-WX350 화이트", 26500, "sony-compact.webp", "SONY DSC-WX350 ホワイト デジカメ 20倍ズーム", "화이트 · 광학 20배 줌", "렌즈 테두리와 액정의 흠집을 확인하세요. 전원과 줌 작동은 별도 확인이 필요해요.", "https://jp.mercari.com/item/m75978790972"],
   canonMirrorless: ["캐논 EOS M100 화이트 · 더블 렌즈 키트", 54800, "canon-mirrorless.webp", "Canon EOS M100 ダブルレンズキット ホワイト 付属品あり", "화이트 · 렌즈 2종 구성", "렌즈와 부속품 구성을 사진과 대조하세요. 센서와 촬영 상태는 별도 확인이 필요해요.", "https://jp.mercari.com/item/m89680208007"],
@@ -171,6 +205,11 @@ Object.assign(products, featured, extraListings);
 const recommendedIds = Object.keys(featured);
 const catalogIds = catalog.flatMap(category => category.types.flatMap(type => type.ids));
 const pouchIds = categoryById.get("pouch").types.flatMap(type => type.ids);
+const referenceListingIds = new Set([
+  ...pouchIds,
+  ...["sanrio", "portable-audio", "fountain-pen", "stationery", "chiikawa"].flatMap(id =>
+    categoryById.get(id).types.flatMap(type => type.ids)),
+]);
 
 const recentStorageKey = "buyee-v3-recent-products";
 const recentLimit = 4;
@@ -285,7 +324,7 @@ const wonPerHundredYen = 950;
 const numberFormat = new Intl.NumberFormat("ko-KR");
 const money = yen => `${numberFormat.format(Math.round(yen * wonPerHundredYen / 100))}원`;
 const originalPrice = yen => `${numberFormat.format(yen)}엔`;
-const rateNote = `시연 환율 · 100엔 = ${numberFormat.format(wonPerHundredYen)}원`;
+const rateNote = `참고 환율 · 100엔 = ${numberFormat.format(wonPerHundredYen)}원`;
 const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
@@ -762,7 +801,7 @@ function renderLogin() {
         <div class="field"><label class="auth-agree"><input type="checkbox" name="agree" aria-describedby="auth-agree-error"> 이용약관과 개인정보 처리에 동의해요</label>
           <p id="auth-agree-error" class="field-error" role="alert"></p></div>`)}
       <button type="submit" class="primary full">${signup ? "가입하기" : "로그인"}</button>
-      <p class="auth-note">시연용 화면이에요. 비밀번호는 저장하거나 보내지 않아요.</p>
+      <p class="auth-note">비밀번호는 저장하거나 서버로 보내지 않아요.</p>
     </form>
   </section>`;
 }
@@ -943,16 +982,16 @@ function renderMeanings(choices) {
 const savedCount = id => 3 + [...id].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 181, 7) + Number(state.saved.has(id));
 
 function renderSave(id, css = "") {
-  return `<button type="button" class="save${css}" data-action="save" data-value="${id}" aria-pressed="${state.saved.has(id)}" aria-label="${products[id][0]} 찜, ${savedCount(id)}명" ${!css && state.purchased.has(id) && !state.saved.has(id) ? "disabled" : ""}><span class="save-glyph" aria-hidden="true">
+  return `<button type="button" class="save${css}" data-action="save" data-value="${id}" aria-pressed="${state.saved.has(id)}" aria-label="${products[id][0]} 찜, 예시 ${savedCount(id)}명" title="표시된 찜 수는 예시입니다." ${!css && state.purchased.has(id) && !state.saved.has(id) ? "disabled" : ""}><span class="save-glyph" aria-hidden="true">
       <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
-      <svg class="heart-icon"><use href="#heart-icon"/></svg></span><span class="save-count" aria-hidden="true">${savedCount(id)}</span>${css ? '<span aria-hidden="true">명이 찜</span>' : ""}</button>`;
+      <svg class="heart-icon"><use href="#heart-icon"/></svg></span><span class="save-count" aria-hidden="true">${savedCount(id)}</span>${css ? '<span aria-hidden="true">명이 찜 · 예시</span>' : ""}</button>`;
 }
 
 function renderProductCard(id, { featured = false } = {}) {
   const [name, price, image] = products[id];
   const inCart = state.cart.has(id);
   const purchased = state.purchased.has(id);
-  const caption = purchased ? "메루카리" : `메루카리 · ${pouchIds.includes(id) ? "시연 매물" : "즉시구매"}`;
+  const caption = purchased ? "메루카리" : "메루카리 · 즉시 구매";
   return `<article class="product-card${featured ? " discovery-card" : ""}${purchased ? " is-sold" : ""}">
     <button type="button" class="product-link" data-action="product" data-value="${id}" ${purchased ? "disabled" : ""}>
       ${cardPhoto(image, "")}${purchased ? `<span class="sold-badge"><b>구매 완료</b></span>` : ""}
@@ -1252,9 +1291,9 @@ function hachiwareMesh() {
 }
 
 const pouchLooks = {
-  monogram: [[87, 55, 49], [227, 190, 173]], floral: [[239, 231, 216], [64, 103, 80]], pink: [[187, 203, 185], [228, 230, 214]],
+  monogram: [[87, 55, 49], [227, 190, 173]], pink: [[187, 203, 185], [228, 230, 214]],
   cotton: [[42, 43, 45]], mustard: [[208, 226, 233], [247, 250, 249]], character: [[217, 228, 230], [201, 171, 160]],
-  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]], canvas: [[218, 203, 188], [185, 150, 165]],
+  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]],
   leather: [[145, 155, 165]],
 };
 
@@ -1455,7 +1494,7 @@ function renderCompare() {
   </div>`;
   return `<section class="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" tabindex="-1">비교하기</h2>
-    ${pouchIds.includes(currentId) ? `<p class="secondary">3D 모형은 시연용이며 실제 상품의 크기와 모습은 다를 수 있어요.</p>` : ""}
+    ${pouchIds.includes(currentId) ? `<p class="secondary">3D 모형은 참고용이며 실제 상품의 크기와 모습은 다를 수 있어요.</p>` : ""}
     <div class="ds-legend">
       <p class="legend-current">${legend(currentId, "지금 보는 상품")}</p>
       <p class="legend-previous">${legend(previousId, "전에 산 상품")}</p>
@@ -1740,8 +1779,8 @@ function renderProduct() {
         <p class="eyebrow">상품 가격</p>
         <strong class="large-price">약 ${money(price)}</strong>
         ${renderSave(state.productId, " save-inline")}
-        <p class="secondary exchange-note"><span>${pouchIds.includes(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
-        ${pouchIds.includes(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
+        <p class="secondary exchange-note"><span>${referenceListingIds.has(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        ${referenceListingIds.has(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
         ${comparedId() ? `<button type="button" class="compare-teaser" data-action="show-compare">
 3D로 비교하기 ↓</button>` : ""}
         <dl class="data-list">
@@ -1811,7 +1850,7 @@ function renderPurchaseConfirmed() {
     <div class="panel complete-card">
       ${mascot("parcel", "complete-mascot")}
       <h1 tabindex="-1">구매 완료</h1>
-      <p class="secondary">실제 이용 시 일본 창고에 상품이 도착하면 배송을 신청할 수 있어요. 시연에서는 바로 이어서 체험할 수 있어요.</p>
+      <p class="secondary">주문 과정을 바로 확인할 수 있어요. 실제 서비스에서는 일본 창고 도착 후 배송을 신청해요.</p>
       <div class="actions">
         ${action("delivery-screen", "내 주문 보기", "outline")}
         ${action("start-shipping", "배송 구성하기", "primary")}
@@ -1856,7 +1895,7 @@ function renderInquiry() {
 }
 
 // Demo inventory: these products need three additional preparation days.
-const preparationDays = { floral: 3, cotton: 3, character: 3, leather: 3, gameBoySp: 3, gunplaMg: 3 };
+const preparationDays = { cotton: 3, character: 3, leather: 3, gameBoySp: 3, gunplaMg: 3 };
 function arrivalWindow(type, items) {
   const preparation = Math.max(0, ...items.map(item => preparationDays[item.id] ?? 0));
   const first = preparation + (type === "together" ? 10 : 4);
@@ -2617,6 +2656,26 @@ const normalizeQuery = value => value.normalize("NFKC").toLowerCase()
   .replace(/[\s\p{Dash_Punctuation}·・]/gu, "");
 const listingTitles = { all: "전체 매물", new: "신규 매물" };
 
+function mixedNewListings() {
+  const pinned = ["sanrioUsahana", "gunplaMg", "mexicoSlipOn"]
+    .filter(id => Object.hasOwn(extraListings, id));
+  const excluded = new Set([...pinned, "penPlatinum", "audioMd", "sanrioPompompurin"]);
+  const categories = new Map();
+  for (const id of Object.keys(extraListings).reverse()) {
+    if (excluded.has(id)) continue;
+    const category = categoryOf(id)?.id ?? "other";
+    if (!categories.has(category)) categories.set(category, []);
+    categories.get(category).push(id);
+  }
+  const mixed = [...pinned];
+  for (let index = 0; mixed.length < 20; index++) {
+    const row = [...categories.values()].map(items => items[index]).filter(Boolean);
+    if (!row.length) break;
+    mixed.push(...row.slice(0, 20 - mixed.length));
+  }
+  return mixed;
+}
+
 function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null, mangaEdition = "all" }) {
   state.query = query;
   state.submittedQuery = query;
@@ -2714,7 +2773,7 @@ const footerDocuments = {
   notices: ["공지사항", `
     <article><h3>예상 도착일 표시 변경</h3><p>배송 예상 결과에서 상자별 도착 날짜 범위를 타임라인으로 확인할 수 있습니다.</p></article>
     <article><h3>고객센터 메뉴 추가</h3><p>자주 묻는 질문, 공지사항, 1:1 문의를 고객센터에서 확인할 수 있습니다.</p></article>`],
-  privacy: ["개인정보처리방침", `<p>최근 본 상품, 장바구니와 시연 주문은 이 브라우저에 저장됩니다. 고객센터 입력 내용은 서버에 전송되지 않습니다. 최근 본 상품 목록은 브라우저의 사이트 데이터를 삭제하면 지울 수 있습니다.</p>`],
+  privacy: ["개인정보처리방침", `<p>최근 본 상품, 장바구니와 주문 내역은 이 브라우저에 저장됩니다. 고객센터 입력 내용은 서버에 전송되지 않습니다. 최근 본 상품 목록은 브라우저의 사이트 데이터를 삭제하면 지울 수 있습니다.</p>`],
   terms: ["이용약관", `<p>상품 금액과 국제 배송료는 결제 단계에서 각각 확인할 수 있습니다. 배송 신청 전에 상자 구성과 예상 도착일을 확인해 주세요.</p>`],
   disputes: ["분쟁 처리 절차", `<p>상품 또는 배송에 문제가 있다면 고객센터의 ‘1:1 문의’에 상황을 적어 주세요. 배송 구성과 도착 예정일은 내 주문에서 확인할 수 있습니다.</p>`],
   youth: ["청소년 보호 안내", `<p>문의 내용에 이름, 연락처, 주소 등 개인정보를 입력하지 마세요.</p>`],
@@ -2895,7 +2954,7 @@ const handlers = {
   },
   "browse-listings": (_, button) => {
     const listingView = button.dataset.value;
-    const ids = listingView === "new" ? Object.keys(extraListings).reverse() : catalogIds;
+    const ids = listingView === "new" ? mixedNewListings() : catalogIds;
     setSearchResults({ ids, listingView });
   },
   "delivery-screen": () => show("delivery"),
@@ -2957,7 +3016,7 @@ const handlers = {
     } else {
       screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control => {
         control.setAttribute("aria-pressed", String(state.saved.has(id)));
-        control.setAttribute("aria-label", `${products[id][0]} 찜, ${savedCount(id)}명`);
+        control.setAttribute("aria-label", `${products[id][0]} 찜, 예시 ${savedCount(id)}명`);
         const count = control.querySelector(".save-count");
         count.textContent = savedCount(id);
         // The number rolls the way it changed.
@@ -3360,18 +3419,24 @@ screen.addEventListener("dragstart", event => {
   if (event.target.closest(".pack")) event.preventDefault();
 });
 
-// Pointing at a category shows what is in it before choosing.
+// The category menu opens with broad groups and previews their categories.
 const categoryMenu = document.querySelector("#category-menu");
 
-function previewCategory(id) {
-  const category = categoryById.get(id);
-  categoryMenu.querySelectorAll(".menu-tabs button").forEach(button =>
-    button.classList.toggle("is-active", button.dataset.value === id));
-  categoryMenu.querySelector(".menu-preview").innerHTML = category.types.flatMap(type => type.ids).slice(0, 3).map((item, index) => {
-    const [name, price, image] = products[item];
-    return `<button type="button" data-action="product" data-value="${item}" style="--i:${index}">
-      <span>${photo(image, "")}</span><em>${name}</em><strong>${money(price)}</strong></button>`;
-  }).join("");
+function previewCategoryGroup(id) {
+  const group = categoryGroups.find(item => item.id === id);
+  if (!group) return;
+  categoryMenu.querySelectorAll(".menu-tabs button").forEach(button => {
+    const active = button.dataset.group === id;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  categoryMenu.querySelector(".menu-preview").innerHTML = `
+    <div class="menu-preview-heading"><strong>${group.label}</strong><span>${group.ids.length}개 카테고리</span></div>
+    <div class="menu-categories">${group.ids.map((categoryId, index) => {
+      const { image, label } = categoryById.get(categoryId);
+      return `<button type="button" data-action="browse-category" data-value="${categoryId}" style="--i:${index}">
+        <span class="menu-category-image">${photo(image, "")}</span><span>${label}</span></button>`;
+    }).join("")}</div>`;
 }
 
 categoryMenu.addEventListener("toggle", () => movePill());
@@ -3379,9 +3444,14 @@ categoryMenu.addEventListener("toggle", () => movePill());
 for (const type of ["pointerover", "focusin"]) {
   categoryMenu.addEventListener(type, event => {
     const tab = event.target.closest(".menu-tabs button");
-    if (tab && !tab.classList.contains("is-active")) previewCategory(tab.dataset.value);
+    if (tab && !tab.classList.contains("is-active")) previewCategoryGroup(tab.dataset.group);
   });
 }
+
+categoryMenu.addEventListener("click", event => {
+  const tab = event.target.closest(".menu-tabs button");
+  if (tab) previewCategoryGroup(tab.dataset.group);
+});
 
 // Header dropdowns use the native popover, so Escape and outside clicks close them.
 for (const menu of document.querySelectorAll(".dropdown")) {
@@ -3390,17 +3460,17 @@ for (const menu of document.querySelectorAll(".dropdown")) {
     const anchor = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
     const width = document.body.clientWidth;
     if (menu === categoryMenu) {
-      menu.querySelector(".menu-tabs").innerHTML = popularCategoryIds.map((id, index) => {
-        const { image, label } = categoryById.get(id);
-        return `<button type="button" data-action="browse-category" data-value="${id}" style="--i:${index}">
-          <span>${photo(image, "")}</span><span>${label}</span></button>`;
-      }).join("");
-      previewCategory(popularCategoryIds[0]);
+      menu.querySelector(".menu-tabs").innerHTML = categoryGroups.map(({ id, label }, index) =>
+        `<button type="button" data-group="${id}" aria-controls="category-subcategories" aria-pressed="false" style="--i:${index}">${label}</button>`
+      ).join("");
+      previewCategoryGroup(categoryGroups[0].id);
       // Drop straight down from the button that opened it, staying inside the window.
       const size = Math.min(width - 24, 624);
       menu.style.width = `${size}px`;
       menu.style.left = `${Math.max(12, Math.min(anchor.left, width - size - 12))}px`;
-      menu.style.top = `${document.querySelector(".topbar").getBoundingClientRect().bottom + 8}px`;
+      const top = document.querySelector(".topbar").getBoundingClientRect().bottom + 8;
+      menu.style.top = `${top}px`;
+      menu.style.maxHeight = `${Math.max(120, window.innerHeight - top - 12)}px`;
     } else {
       menu.style.top = `${anchor.bottom + 10}px`;
       menu.style.right = `${Math.max(12, width - anchor.right)}px`;
@@ -3487,7 +3557,7 @@ screen.addEventListener("keydown", event => {
 });
 
 if (shippingDemo) {
-  state.warehouse = new Set(["monogram", "floral"]);
+  state.warehouse = new Set(["monogram", "pink"]);
   state.purchased = new Set(state.warehouse);
   beginShipping();
 } else {

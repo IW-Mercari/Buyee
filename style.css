@@ -1218,30 +1218,37 @@ h1, h2, h3, .ds-legend strong, .product-copy strong, .secondary, .momentum-card 
 /* The bag sits in the middle of its round button. */
 .cart-glyph { grid-template: 20px / 20px; width: 20px; height: 20px; }
 
-/* Category dropdown: as wide as the page's search box, with a live preview. */
-#category-menu { padding: 16px 14px 8px; border-radius: 24px; }
-.menu-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-.menu-tabs button { display: grid; justify-items: center; align-content: start; gap: 7px; padding: 4px 0; text-align: center; color: var(--muted); font-size: .72rem; line-height: 1.3; }
-.menu-tabs span:first-child { position: relative; display: block; width: min(100%, 60px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: #f5f4f1; transition: background .25s, scale .3s var(--motion-out), box-shadow .25s; }
-.menu-tabs img { position: absolute; inset: 17%; width: 66%; height: 66%; object-fit: contain; transition: scale .3s var(--motion-out), rotate .3s var(--motion-out); }
-.menu-tabs button.is-active { color: #161616; font-weight: 700; }
-.menu-tabs button.is-active span:first-child { background: #fff; box-shadow: 0 0 0 1.5px #161616, 0 10px 20px #0000001a; scale: 1.06; }
-.menu-tabs button.is-active img { scale: 1.15; rotate: -6deg; }
-.menu-preview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #ebe8e2; }
-.menu-preview button { display: grid; gap: 6px; min-width: 0; padding: 0; font-size: .74rem; }
-.menu-preview span { overflow: hidden; border-radius: 14px; }
-.menu-preview img { display: block; width: 100%; height: 118px; object-fit: cover; transition: scale .45s var(--motion-out); }
-.menu-preview button:hover img, .menu-preview button:focus-visible img { scale: 1.1; }
-.menu-preview em { overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.menu-preview strong { font-size: .84rem; }
-#category-menu .menu-all { margin-top: 12px; }
+/* Category dropdown: broad groups lead to their categories. */
+#category-menu { padding: 20px 18px 8px; border-radius: 24px; overflow-y: auto; overscroll-behavior: contain; }
+.menu-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 14px; }
+.menu-heading strong { font-size: 1rem; }
+.menu-heading span { color: var(--muted); font-size: .75rem; }
+.menu-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.menu-tabs button { min-height: 44px; padding: 8px 6px; border: 1px solid transparent; border-radius: 12px; background: #f6f5f3; color: var(--muted); font-size: .79rem; font-weight: 700; line-height: 1.3; text-align: center; word-break: keep-all; transition: background .2s, border-color .2s, color .2s; }
+.menu-tabs button:hover { background: #eeedeb; color: #161616; }
+.menu-tabs button.is-active { border-color: #161616; background: #fff; color: #161616; }
+.menu-preview { margin-top: 20px; }
+.menu-preview-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 12px; }
+.menu-preview-heading strong { font-size: .9rem; }
+.menu-preview-heading > span { color: var(--muted); font-size: .72rem; }
+.menu-categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.menu-categories button { display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; padding: 6px 2px; border-radius: 12px; font-size: .76rem; font-weight: 700; line-height: 1.35; text-align: center; word-break: keep-all; }
+.menu-category-image { position: relative; display: block; width: min(100%, 78px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: #f5f4f1; transition: background .2s; }
+.menu-category-image img { position: absolute; inset: 17%; width: 66%; height: 66%; object-fit: contain; transition: scale .3s var(--motion-out); }
+.menu-categories button:hover .menu-category-image, .menu-categories button:focus-visible .menu-category-image { background: #fff0e1; }
+.menu-categories button:hover img, .menu-categories button:focus-visible img { scale: 1.08; }
+#category-menu .menu-all { margin-top: 16px; }
 @media (max-width: 480px) {
-  .menu-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
-  .menu-preview img { height: 88px; }
+  #category-menu { padding: 16px 14px 8px; }
+  .menu-heading span { font-size: .7rem; }
+  .menu-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-categories { gap: 4px; }
+  .menu-category-image { width: min(100%, 62px); }
+  .menu-categories button { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .menu-tabs button { animation: menu-in .35s calc(var(--i) * .03s) var(--motion-out) backwards; }
-  .menu-preview button { animation: menu-in .35s calc(var(--i) * .06s) var(--motion-out) backwards; }
+  .menu-categories button { animation: menu-in .35s calc(var(--i) * .06s) var(--motion-out) backwards; }
 }
 @keyframes menu-in { from { opacity: 0; translate: 0 10px; } }
 
