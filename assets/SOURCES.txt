@@ -32,7 +32,7 @@ featured-mexico-66.webp
 featured-f91w.webp
 홈 아이콘 | home-search.svg, home-heart.svg, home-bag.svg, home-grid.svg, home-arrow.svg, home-save.svg
 
-추가 시연 매물 사진 | 사진 출처만 표시합니다. 시연 가격과 판매 상태는 원본의 현재 정보와 다를 수 있습니다.
+추가 참고 매물 사진 | 사진 출처만 표시합니다. 예시 가격과 판매 상태는 원본의 현재 정보와 다를 수 있습니다.
 hachiware-acrylic.webp | https://jp.mercari.com/item/m12611860900
 hachiware-rubber.webp | https://jp.mercari.com/shops/product/2JWXhvCZaBbeFsXZqcE2Qu
 pikachu-psa10.webp | https://jp.mercari.com/item/m45977766051
@@ -46,16 +46,16 @@ mexico-66-sd.webp | https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc
 casio-a158w.webp | https://jp.mercari.com/item/m91373327041
 casio-dw5600.webp | https://jp.mercari.com/item/m38821184309
 
-카테고리 대표 썸네일 | 아래 시연 매물 사진과 별도로 선정한 이미지입니다.
+카테고리 대표 썸네일 | 아래 매물 사진과 별도로 선정한 이미지입니다.
 category-sanrio.webp | Sanrio 시나모롤 캐릭터 이미지 | https://www.sanrio.co.jp/characters/cinnamon/
-category-stationery.webp | MIDORI Journal Sticker 제품 이미지 | https://www.midori-japan.co.jp/english/products/journal-sticker/
+category-stationery.png | Tombow MONO 지우개 제품 사진 | https://www.tombow.com/products/mono/
 category-camera.webp | Canon Camera Museum EOS 620 제품 사진 | https://global.canon/en/c-museum/product/film123.html
 category-manga.webp | 쇼가쿠칸 장송의 프리렌 1권 공식 표지 | https://www.shogakukan.co.jp/books/09850180
 category-pouch.webp | 페일러 플라워 조리개 파우치 참고 매물 사진 | https://jp.mercari.com/item/m29009965625
-category-audio.webp | 소니 워크맨 WM-51 참고 매물 사진 | https://jp.mercari.com/item/m17030661930
-category-fountain-pen.webp | 파일럿 카쿠노 참고 매물 사진 | https://jp.mercari.com/item/m90918139234
+category-audio.png | 소니 워크맨 NW-A300 공식 제품 사진 | https://www.sony.jp/walkman/products/NW-A300_series/
+category-fountain-pen.png | 파일럿 커스텀 74 참고 매물 사진 | https://jp.mercari.com/item/m75466896017
 
-신규 카테고리 시연 매물 사진 | 원본 메루카리 매물 사진이며, 가격 및 구매·배송 상태는 데모입니다.
+신규 카테고리 참고 매물 사진 | 원본 메루카리 매물 사진이며, 가격 및 구매·배송 상태는 데모입니다.
 mt-washi.webp | https://jp.mercari.com/item/m94936050872
 midori-stickers.webp | https://jp.mercari.com/item/m21752672678
 rollbahn-memo.webp | https://jp.mercari.com/item/m16956254888
@@ -66,7 +66,7 @@ frieren-single.webp | https://jp.mercari.com/item/m39928941033
 frieren-set.webp | https://jp.mercari.com/item/m59418583815
 frieren-special.webp | https://jp.mercari.com/item/m61703000394
 
-파우치 시연 매물 사진 | 메루카리 상품명을 바탕으로 하며 참고 가격과 판매 상태는 변동될 수 있습니다.
+파우치 참고 매물 사진 | 메루카리 상품명을 바탕으로 하며 참고 가격과 판매 상태는 변동될 수 있습니다.
 pouch-feiler-chocolat.webp | https://jp.mercari.com/item/m50091808499
 pouch-marimekko-unikko.webp | https://jp.mercari.com/item/m66874563213
 pouch-muji-black.webp | https://jp.mercari.com/item/m52900743793
@@ -77,7 +77,7 @@ pouch-totoro-set.webp | https://jp.mercari.com/item/m82209302050
 pouch-muji-gray.webp | https://jp.mercari.com/item/m24491339246
 
 좋아요순으로 찾은 참고 매물 사진 | 각 검색어의 메루카리 'いいね！順' 결과를 기준으로 선정했습니다.
-산리오 굿즈, 휴대용 오디오, 만년필 가격은 조사 당시 참고 가격입니다. 실제 판매 여부와 좋아요 수는 변할 수 있으며 화면의 찜 수는 시연용입니다.
+산리오 굿즈, 휴대용 오디오, 만년필 가격은 조사 당시 참고 가격입니다. 실제 판매 여부와 좋아요 수는 변할 수 있으며 화면의 찜 수는 예시입니다.
 sanrio-cinnamoroll-bag.webp | https://jp.mercari.com/item/m71476137639 | 검색: シナモロール ぬいぐるみ サンリオ
 sanrio-usahana-mascot.webp | https://jp.mercari.com/item/m52667317829 | 검색: ウサハナ マスコット サンリオ
 sanrio-pompompurin-retro.webp | https://jp.mercari.com/item/m31367666588 | 검색: ポムポムプリン サンリオ ぬいぐるみ マスコット キーホルダー
@@ -87,6 +87,16 @@ audio-walkman-md.webp | https://jp.mercari.com/item/m16670332656 | 검색: ソ�
 pen-pilot-custom.webp | https://jp.mercari.com/item/m75533988598 | 검색: PILOT 万年筆 カスタム
 pen-sailor-profit.webp | https://jp.mercari.com/item/m98444232063 | 검색: SAILOR 万年筆 プロフィット 21K
 pen-platinum-century.webp | https://jp.mercari.com/item/m56583953516 | 검색: プラチナ 万年筆 センチュリー シャルトルブルー
+washi-floral-four.webp | https://jp.mercari.com/item/m10001734138 | 검색: mt マスキングテープ 花柄 カモ井
+washi-marks-mt.webp | https://jp.mercari.com/item/m33933062485 | 검색: マスキングテープ マークス mt
+sticker-flower-flakes.webp | https://jp.mercari.com/item/m43749130214 | 검색: フレークシール 花柄 ステッカー セット
+sticker-retro-flakes.webp | https://jp.mercari.com/item/m21500662867 | 검색: フレークシール 星 動物 シール セット
+memo-littletwin-set.webp | https://jp.mercari.com/item/m70664393340 | 검색: サンリオ メモ帳 メモパッド
+memo-rollbahn-prince.webp | https://jp.mercari.com/item/m15419320979 | 검색: ロルバーン ポケット付メモ L ノート
+chiikawa-clinic-mascot.webp | https://jp.mercari.com/item/m77398383662 | 검색: ちいかわ ちいかわクリニック おだいじにね ちいかわ マスコット
+chiikawa-warm-mascot.webp | https://jp.mercari.com/item/m95037101478 | 검색: ちいかわ ちいかわ ぬくぬく装い マスコット
+usagi-clinic-mascot.webp | https://jp.mercari.com/item/m16129082408 | 검색: ちいかわ うさぎ マスコット ぬいぐるみ キーホルダー
+usagi-christmas-rubber.webp | https://jp.mercari.com/item/m42738408915 | 검색: ちいかわ うさぎ ラバー キーホルダー
 
 Momentum Slider collection
 Reference and preview photography: https://motionin.design/gallery/momentum-slider
