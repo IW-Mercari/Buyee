@@ -2656,6 +2656,22 @@ const normalizeQuery = value => value.normalize("NFKC").toLowerCase()
   .replace(/[\s\p{Dash_Punctuation}·・]/gu, "");
 const listingTitles = { all: "전체 매물", new: "신규 매물" };
 
+function mixedNewListings() {
+  const categories = new Map();
+  for (const id of Object.keys(extraListings).reverse()) {
+    const category = categoryOf(id)?.id ?? "other";
+    if (!categories.has(category)) categories.set(category, []);
+    categories.get(category).push(id);
+  }
+  const mixed = [];
+  for (let index = 0; mixed.length < 20; index++) {
+    const row = [...categories.values()].map(items => items[index]).filter(Boolean);
+    if (!row.length) break;
+    mixed.push(...row.slice(0, 20 - mixed.length));
+  }
+  return mixed;
+}
+
 function setSearchResults({ query = "", ids, category = null, meaning = "all", listingView = null, mangaEdition = "all" }) {
   state.query = query;
   state.submittedQuery = query;
@@ -2934,7 +2950,7 @@ const handlers = {
   },
   "browse-listings": (_, button) => {
     const listingView = button.dataset.value;
-    const ids = listingView === "new" ? Object.keys(extraListings).reverse() : catalogIds;
+    const ids = listingView === "new" ? mixedNewListings() : catalogIds;
     setSearchResults({ ids, listingView });
   },
   "delivery-screen": () => show("delivery"),
