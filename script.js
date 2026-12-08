@@ -2,14 +2,12 @@
 
 const products = {
   monogram: ["페일러 코프레 드 쇼콜라 펜 파우치", 8900, "pouch-feiler-chocolat.webp", "フェイラー コフレドゥショコラ ペンケース チョコレート ポーチ", "판매자 정보 확인 필요", "초콜릿 무늬와 지퍼 주변 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m50091808499"],
-  floral: ["레스포트삭 플라워 파우치", 799, "pouch-lesportsac-floral.webp", "LeSportsac レスポートサック 花柄 ポーチ", "판매자 정보 확인 필요", "꽃무늬 표면과 지퍼 부분의 사용감이 궁금하면 위치를 선택하세요.", "https://jp.mercari.com/item/m30904572882"],
   pink: ["마리메꼬 카이카 미니 우니코 파우치", 3100, "pouch-marimekko-unikko.webp", "marimekko Kaika Mini Unikko ポーチ", "판매자 정보 확인 필요", "파우치 표면과 모서리를 살펴보고 태그 상태를 확인하세요.", "https://jp.mercari.com/item/m66874563213"],
   cotton: ["무인양품 재생 나일론 컴팩트 파우치 블랙", 399, "pouch-muji-black.webp", "MUJI 無印良品 再生ナイロンコンパクトポーチ ブラック", "판매자 정보 확인 필요", "지퍼와 검은색 나일론 표면의 사용감을 확인하세요.", "https://jp.mercari.com/item/m52900743793"],
   mustard: ["시나모롤 파우치 2종 세트", 699, "pouch-cinnamoroll-set.webp", "シナモロール ポーチ 2種セット", "판매자 정보 확인 필요", "두 파우치의 구성과 포장 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m60315615296"],
   character: ["치이카와 라이트 블루 조리개 주머니", 600, "pouch-chiikawa-drawstring.webp", "ちいかわ 巾着袋 ライトブルー", "판매자 정보 확인 필요", "그림과 조임 끈 주변에 궁금한 부분이 있으면 사진을 선택하세요.", "https://jp.mercari.com/item/m61854513837"],
   cat: ["미피 핑크 조리개 파우치", 300, "pouch-miffy-pink.webp", "miffy ミッフィー 巾着 ポーチ ピンク", "판매자 정보 확인 필요", "미피 그림과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m31123344235"],
   charcoal: ["이웃집 토토로 조리개 주머니 2개 세트", 1200, "pouch-totoro-set.webp", "となりのトトロ 巾着 ２枚組 小トトロ どんぐり", "판매자 정보 확인 필요", "두 주머니의 그림과 조임 끈 상태를 각각 살펴보세요.", "https://jp.mercari.com/item/m82209302050"],
-  canvas: ["리버티 플라워 핸드메이드 조리개 주머니", 1200, "pouch-liberty-drawstring.webp", "ハンドメイドリバティ 花柄 巾着袋", "판매자 정보 확인 필요", "꽃무늬 천과 끈, 바닥 부분의 마감을 확인하세요.", "https://jp.mercari.com/item/m77305987270"],
   leather: ["무인양품 그레이 조리개 주머니", 399, "pouch-muji-gray.webp", "無印良品 巾着袋 グレー", "판매자 정보 확인 필요", "원단과 조임 끈의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m24491339246"],
 };
 
@@ -78,11 +76,11 @@ const catalog = [
   },
   {
     id: "sanrio", label: "산리오 굿즈", image: "category-sanrio.webp",
-    aliases: ["산리오", "쿠로미", "마이멜로디", "サンリオ", "クロミ", "マイメロディ", "Sanrio", "Kuromi"],
+    aliases: ["산리오", "サンリオ", "Sanrio"],
     types: [
-      { label: "인형", japanese: "ぬいぐるみ", aliases: ["봉제인형", "산리오 인형"], ids: ["kuromiPlush"] },
-      { label: "아크릴 스탠드", japanese: "アクリルスタンド", aliases: ["아크릴 스탠드", "아크스타", "アクスタ"], ids: ["kuromiAcrylic"] },
-      { label: "캔 배지", japanese: "缶バッジ", aliases: ["캔뱃지", "배지", "뱃지"], ids: ["kuromiBadge"] },
+      { label: "시나모롤", japanese: "シナモロール", aliases: ["시나몬", "シナモン", "Cinnamoroll"], ids: ["sanrioCinnamoroll"] },
+      { label: "우사하나", japanese: "ウサハナ", aliases: ["우사하나 굿즈", "Usahana"], ids: ["sanrioUsahana"] },
+      { label: "폼폼푸린", japanese: "ポムポムプリン", aliases: ["폼푸린", "폼폼 푸린", "Pompompurin"], ids: ["sanrioPompompurin"] },
     ],
   },
   {
@@ -104,6 +102,24 @@ const catalog = [
     ],
   },
   {
+    id: "portable-audio", label: "휴대용 오디오", image: "category-audio.webp",
+    aliases: ["오디오", "휴대용 플레이어", "워크맨", "ウォークマン", "ポータブルプレーヤー", "walkman"],
+    types: [
+      { label: "카세트 플레이어", japanese: "カセットプレーヤー", aliases: ["카세트 워크맨", "カセット", "cassette"], ids: ["audioCassette"] },
+      { label: "CD 플레이어", japanese: "CDプレーヤー", aliases: ["CD 워크맨", "CDウォークマン", "시디플레이어"], ids: ["audioCd"] },
+      { label: "MD 플레이어", japanese: "MDプレーヤー", aliases: ["MD 워크맨", "MDウォークマン"], ids: ["audioMd"] },
+    ],
+  },
+  {
+    id: "fountain-pen", label: "만년필", image: "category-fountain-pen.webp",
+    aliases: ["일본 만년필", "万年筆", "fountain pen"],
+    types: [
+      { label: "파일럿", japanese: "パイロット", aliases: ["PILOT", "파일럿 만년필"], ids: ["penPilot"] },
+      { label: "세일러", japanese: "セーラー", aliases: ["SAILOR", "세일러 만년필"], ids: ["penSailor"] },
+      { label: "플래티넘", japanese: "プラチナ", aliases: ["PLATINUM", "플래티넘 만년필"], ids: ["penPlatinum"] },
+    ],
+  },
+  {
     id: "manga", label: "일본 만화책", image: "category-manga.webp",
     aliases: ["만화", "만화책", "漫画", "マンガ", "manga", "장송의 프리렌", "프리렌", "葬送のフリーレン"],
     types: [
@@ -115,8 +131,8 @@ const catalog = [
     id: "pouch", label: "파우치", image: "category-pouch.webp",
     aliases: ["pouch"],
     types: [
-      { id: "mini", label: "미니 파우치", japanese: "ポーチ", aliases: ["포치", "minipouch"], ids: ["monogram", "floral", "pink", "cotton", "mustard"] },
-      { id: "drawstring", label: "조리개 파우치", japanese: "巾着", aliases: ["조임 파우치", "조임 주머니", "주머니", "巾着ポーチ", "drawstring pouch"], ids: ["character", "cat", "charcoal", "canvas", "leather"] },
+      { id: "mini", label: "미니 파우치", japanese: "ポーチ", aliases: ["포치", "minipouch"], ids: ["monogram", "pink", "cotton", "mustard"] },
+      { id: "drawstring", label: "조리개 파우치", japanese: "巾着", aliases: ["조임 파우치", "조임 주머니", "주머니", "巾着ポーチ", "drawstring pouch"], ids: ["character", "cat", "charcoal", "leather"] },
     ],
   },
 ];
@@ -124,9 +140,9 @@ const catalog = [
 const popularCategoryIds = ["chiikawa", "sanrio", "pokemon", "game-boy", "stationery", "camera"];
 const categoryGroups = [
   { id: "hobby", label: "캐릭터 · 취미", ids: ["chiikawa", "sanrio", "pokemon", "gunpla"] },
-  { id: "electronics", label: "게임 · 전자기기", ids: ["game-boy", "camera"] },
+  { id: "electronics", label: "게임 · 전자기기", ids: ["game-boy", "camera", "portable-audio"] },
   { id: "fashion", label: "패션 · 잡화", ids: ["onitsuka", "casio", "pouch"] },
-  { id: "books", label: "문구 · 책", ids: ["stationery", "manga"] },
+  { id: "books", label: "문구 · 책", ids: ["stationery", "fountain-pen", "manga"] },
 ];
 const categoryById = new Map(catalog.map(category => [category.id, category]));
 const specialEditionIds = new Set(["frierenSpecial"]);
@@ -153,9 +169,15 @@ const extraListings = {
   mexico66Sd: ["MEXICO 66 SD 오프화이트", 9800, "mexico-66-sd.webp", "メキシコ66 SD オフホワイト", "25.5 cm · 중고", "색상과 표면 사용감은 매물 사진을 확인하세요.", "https://jp.mercari.com/shops/product/tkTiYAANYjzjWJNC9Cg4jc"],
   casioA158w: ["카시오 A158W 실버", 1800, "casio-a158w.webp", "CASIO A158W シルバー", "실버 메탈 밴드", "밴드와 버클의 사용감을 사진에서 확인하세요.", "https://jp.mercari.com/item/m91373327041"],
   casioDw5600: ["카시오 G-SHOCK DW-5600BB", 4000, "casio-dw5600.webp", "CASIO G-SHOCK DW-5600BB ブラック", "블랙 디지털 모델", "베젤, 액정, 스트랩은 사진에서 확인하세요.", "https://jp.mercari.com/item/m38821184309"],
-  kuromiPlush: ["해피쿠지 BIG 쿠로미 인형", 3800, "kuromi-plush.webp", "Happyくじ サンリオ 特賞 BIG! クロミ ぬいぐるみ", "해피쿠지 특상 · 봉제 인형", "얼굴이나 봉제선의 오염이 궁금하면 사진에서 해당 부분을 선택하세요.", "https://jp.mercari.com/item/m77664885062"],
-  kuromiAcrylic: ["쿠로미·마이멜로디 윈터 아크릴 스탠드", 2200, "kuromi-acrylic.webp", "サンリオ ウィンターアクリルスタンド クロミ マイメロディ 2種", "캐릭터 2종", "아크릴 표면과 받침대의 상태를 확인하세요.", "https://jp.mercari.com/item/m60626689136"],
-  kuromiBadge: ["쿠로미 자수 캔 배지", 680, "kuromi-badge.webp", "クロミ 刺繍缶バッジ", "자수 캔 배지", "앞면 자수의 사용감을 살펴보고, 보이지 않는 뒷면 핀 상태는 문의하세요.", "https://jp.mercari.com/item/m71784931228"],
+  sanrioCinnamoroll: ["시나모롤 인형 숄더백", 1750, "sanrio-cinnamoroll-bag.webp", "サンリオ シナモロール ぬいぐるみ ショルダーバッグ ポシェット", "판매자 정보 확인 필요", "얼굴과 손잡이의 사용감이 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m71476137639"],
+  sanrioUsahana: ["우사하나 미니미니 마스코트", 900, "sanrio-usahana-mascot.webp", "サンリオ ミニミニChibiぬいぐるみマスコット ウサハナ", "판매자 정보 확인 필요", "마스코트와 포장 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m52667317829"],
+  sanrioPompompurin: ["폼폼푸린 레트로 인형 키홀더", 5000, "sanrio-pompompurin-retro.webp", "ポムポムプリン ぬいぐるみ マスコット キーホルダー サンリオ レトロ", "판매자 정보 확인 필요", "인형 표면과 연결 고리의 상태를 사진에서 살펴보세요.", "https://jp.mercari.com/item/m31367666588"],
+  audioCassette: ["소니 워크맨 WM-EX511 카세트 플레이어", 10000, "audio-walkman-cassette.webp", "SONY カセットプレーヤー ウォークマン WM-EX511", "판매자 정보 확인 필요", "본체와 구성품 상태를 살펴보고 작동 여부는 판매자에게 확인하세요.", "https://jp.mercari.com/item/m38767424673"],
+  audioCd: ["소니 CD 워크맨 D-NE241", 6680, "audio-walkman-cd.webp", "SONY CDウォークマン D-NE241 ポータブルCDプレーヤー", "판매자 정보 확인 필요", "본체 표면과 구성품을 확인하고 재생 상태는 판매자에게 문의하세요.", "https://jp.mercari.com/item/m99254693063"],
+  audioMd: ["소니 MD 워크맨 MZ-E75", 15980, "audio-walkman-md.webp", "SONY MDウォークマン ポータブルプレーヤー MZ-E75", "판매자 정보 확인 필요", "본체와 상자, 구성품을 살펴보고 MD 재생 여부는 별도로 확인하세요.", "https://jp.mercari.com/item/m16670332656"],
+  penPilot: ["파일럿 커스텀 LE 만년필 F", 7300, "pen-pilot-custom.webp", "PILOT CUSTOM LE 万年筆 14K-585 5 F", "판매자 정보 확인 필요", "펜촉과 배럴 표면의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m75533988598"],
+  penSailor: ["세일러 프로핏 21 만년필 B", 35000, "pen-sailor-profit.webp", "プロフィット21 SAILOR セーラー万年筆 21K太字 ブラック", "판매자 정보 확인 필요", "펜촉과 캡의 상태를 확인하고 잉크 사용 여부를 문의하세요.", "https://jp.mercari.com/item/m98444232063"],
+  penPlatinum: ["플래티넘 3776 센추리 샤르트르 블루 EF", 23500, "pen-platinum-century.webp", "プラチナ万年筆 3776センチュリー シャルトルブルーロジウムEF", "판매자 정보 확인 필요", "배럴과 펜촉 상태가 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m56583953516"],
   mtWashi: ["mt 옐로 계열 마스킹테이프 4롤", 1250, "mt-washi.webp", "mt マスキングテープ 4巻セット イエロー系", "옐로 계열 4롤 세트", "각 롤의 남은 양과 테이프 가장자리의 상태를 확인하세요.", "https://jp.mercari.com/item/m94936050872"],
   midoriStickers: ["미도리 스티커 12종 세트", 2400, "midori-stickers.webp", "MIDORI ミドリ デザインフィル シール 12点 まとめ売り", "스티커 12종", "시트별 구성과 떼어 쓴 부분이 있는지 확인하세요.", "https://jp.mercari.com/item/m21752672678"],
   rollbahnMemo: ["롤반 포켓 메모 L 페이브 · 라이트 퍼플", 1600, "rollbahn-memo.webp", "DELFONICS ロルバーン ポケット付メモL フェイブ ライトパープル", "포켓 메모 L", "표지 모서리와 링 상태를 살펴보세요. 내지 사용 여부는 판매자에게 확인하세요.", "https://jp.mercari.com/item/m16956254888"],
@@ -171,6 +193,11 @@ Object.assign(products, featured, extraListings);
 const recommendedIds = Object.keys(featured);
 const catalogIds = catalog.flatMap(category => category.types.flatMap(type => type.ids));
 const pouchIds = categoryById.get("pouch").types.flatMap(type => type.ids);
+const referenceListingIds = new Set([
+  ...pouchIds,
+  ...["sanrio", "portable-audio", "fountain-pen"].flatMap(id =>
+    categoryById.get(id).types.flatMap(type => type.ids)),
+]);
 
 const recentStorageKey = "buyee-v3-recent-products";
 const recentLimit = 4;
@@ -943,16 +970,16 @@ function renderMeanings(choices) {
 const savedCount = id => 3 + [...id].reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % 181, 7) + Number(state.saved.has(id));
 
 function renderSave(id, css = "") {
-  return `<button type="button" class="save${css}" data-action="save" data-value="${id}" aria-pressed="${state.saved.has(id)}" aria-label="${products[id][0]} 찜, ${savedCount(id)}명" ${!css && state.purchased.has(id) && !state.saved.has(id) ? "disabled" : ""}><span class="save-glyph" aria-hidden="true">
+  return `<button type="button" class="save${css}" data-action="save" data-value="${id}" aria-pressed="${state.saved.has(id)}" aria-label="${products[id][0]} 찜, 시연용 ${savedCount(id)}명" title="표시된 찜 수는 시연용입니다." ${!css && state.purchased.has(id) && !state.saved.has(id) ? "disabled" : ""}><span class="save-glyph" aria-hidden="true">
       <img class="home-icon" src="./assets/home-save.svg" width="17" height="17" alt="">
-      <svg class="heart-icon"><use href="#heart-icon"/></svg></span><span class="save-count" aria-hidden="true">${savedCount(id)}</span>${css ? '<span aria-hidden="true">명이 찜</span>' : ""}</button>`;
+      <svg class="heart-icon"><use href="#heart-icon"/></svg></span><span class="save-count" aria-hidden="true">${savedCount(id)}</span>${css ? '<span aria-hidden="true">명이 찜 · 시연</span>' : ""}</button>`;
 }
 
 function renderProductCard(id, { featured = false } = {}) {
   const [name, price, image] = products[id];
   const inCart = state.cart.has(id);
   const purchased = state.purchased.has(id);
-  const caption = purchased ? "메루카리" : `메루카리 · ${pouchIds.includes(id) ? "시연 매물" : "즉시구매"}`;
+  const caption = purchased ? "메루카리" : `메루카리 · ${referenceListingIds.has(id) ? "시연 매물" : "즉시구매"}`;
   return `<article class="product-card${featured ? " discovery-card" : ""}${purchased ? " is-sold" : ""}">
     <button type="button" class="product-link" data-action="product" data-value="${id}" ${purchased ? "disabled" : ""}>
       ${cardPhoto(image, "")}${purchased ? `<span class="sold-badge"><b>구매 완료</b></span>` : ""}
@@ -1252,9 +1279,9 @@ function hachiwareMesh() {
 }
 
 const pouchLooks = {
-  monogram: [[87, 55, 49], [227, 190, 173]], floral: [[239, 231, 216], [64, 103, 80]], pink: [[187, 203, 185], [228, 230, 214]],
+  monogram: [[87, 55, 49], [227, 190, 173]], pink: [[187, 203, 185], [228, 230, 214]],
   cotton: [[42, 43, 45]], mustard: [[208, 226, 233], [247, 250, 249]], character: [[217, 228, 230], [201, 171, 160]],
-  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]], canvas: [[218, 203, 188], [185, 150, 165]],
+  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]],
   leather: [[145, 155, 165]],
 };
 
@@ -1740,8 +1767,8 @@ function renderProduct() {
         <p class="eyebrow">상품 가격</p>
         <strong class="large-price">약 ${money(price)}</strong>
         ${renderSave(state.productId, " save-inline")}
-        <p class="secondary exchange-note"><span>${pouchIds.includes(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
-        ${pouchIds.includes(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
+        <p class="secondary exchange-note"><span>${referenceListingIds.has(state.productId) ? "참고 매물가" : "원본 가격"} ${originalPrice(price)}</span><span>${rateNote}</span></p>
+        ${referenceListingIds.has(state.productId) ? `<p class="secondary listing-note">참고 매물 가격과 판매 여부는 변동될 수 있어요.</p>` : ""}
         ${comparedId() ? `<button type="button" class="compare-teaser" data-action="show-compare">
 3D로 비교하기 ↓</button>` : ""}
         <dl class="data-list">
@@ -1856,7 +1883,7 @@ function renderInquiry() {
 }
 
 // Demo inventory: these products need three additional preparation days.
-const preparationDays = { floral: 3, cotton: 3, character: 3, leather: 3, gameBoySp: 3, gunplaMg: 3 };
+const preparationDays = { cotton: 3, character: 3, leather: 3, gameBoySp: 3, gunplaMg: 3 };
 function arrivalWindow(type, items) {
   const preparation = Math.max(0, ...items.map(item => preparationDays[item.id] ?? 0));
   const first = preparation + (type === "together" ? 10 : 4);
@@ -2957,7 +2984,7 @@ const handlers = {
     } else {
       screen.querySelectorAll(`[data-action="save"][data-value="${id}"]`).forEach(control => {
         control.setAttribute("aria-pressed", String(state.saved.has(id)));
-        control.setAttribute("aria-label", `${products[id][0]} 찜, ${savedCount(id)}명`);
+        control.setAttribute("aria-label", `${products[id][0]} 찜, 시연용 ${savedCount(id)}명`);
         const count = control.querySelector(".save-count");
         count.textContent = savedCount(id);
         // The number rolls the way it changed.
@@ -3487,7 +3514,7 @@ screen.addEventListener("keydown", event => {
 });
 
 if (shippingDemo) {
-  state.warehouse = new Set(["monogram", "floral"]);
+  state.warehouse = new Set(["monogram", "pink"]);
   state.purchased = new Set(state.warehouse);
   beginShipping();
 } else {
