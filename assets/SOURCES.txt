@@ -48,11 +48,11 @@ casio-dw5600.webp | https://jp.mercari.com/item/m38821184309
 
 카테고리 대표 썸네일 | 아래 매물 사진과 별도로 선정한 이미지입니다.
 category-sanrio.webp | Sanrio 시나모롤 캐릭터 이미지 | https://www.sanrio.co.jp/characters/cinnamon/
-category-stationery.png | Tombow MONO 지우개 제품 사진 | https://www.tombow.com/products/mono/
+category-stationery.png | 치이카와 다이컷 스티커 참고 매물 사진, 배경 제거 | https://jp.mercari.com/item/m33846210253
 category-camera.webp | Canon Camera Museum EOS 620 제품 사진 | https://global.canon/en/c-museum/product/film123.html
 category-manga.webp | 쇼가쿠칸 장송의 프리렌 1권 공식 표지 | https://www.shogakukan.co.jp/books/09850180
 category-pouch.webp | 페일러 플라워 조리개 파우치 참고 매물 사진 | https://jp.mercari.com/item/m29009965625
-category-audio.png | 소니 워크맨 NW-A300 공식 제품 사진 | https://www.sony.jp/walkman/products/NW-A300_series/
+category-audio.png | Binarysequence, Sony Walkman TPS-L2, 배경 제거 및 크기 변경 | https://commons.wikimedia.org/wiki/File:Original_Sony_Walkman_TPS-L2.JPG | CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 category-fountain-pen.png | 파일럿 커스텀 74 참고 매물 사진 | https://jp.mercari.com/item/m75466896017
 
 신규 카테고리 참고 매물 사진 | 원본 메루카리 매물 사진이며, 가격 및 구매·배송 상태는 데모입니다.
@@ -97,6 +97,8 @@ chiikawa-clinic-mascot.webp | https://jp.mercari.com/item/m77398383662 | 검색:
 chiikawa-warm-mascot.webp | https://jp.mercari.com/item/m95037101478 | 검색: ちいかわ ちいかわ ぬくぬく装い マスコット
 usagi-clinic-mascot.webp | https://jp.mercari.com/item/m16129082408 | 검색: ちいかわ うさぎ マスコット ぬいぐるみ キーホルダー
 usagi-christmas-rubber.webp | https://jp.mercari.com/item/m42738408915 | 검색: ちいかわ うさぎ ラバー キーホルダー
+kani-acrylic.webp | https://jp.mercari.com/item/m19924553529 | 검색: ちいかわ 古本屋 アクリル キーホルダー
+rakko-acrylic.webp | https://jp.mercari.com/item/m68382149543 | 검색: ラッコ ちいかわ アクリルキーホルダー ラメ
 
 Momentum Slider collection
 Reference and preview photography: https://motionin.design/gallery/momentum-slider

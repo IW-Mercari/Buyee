@@ -25,7 +25,7 @@ const catalog = [
     aliases: ["치이카와", "키링", "하치와레", "치이카와 키홀더", "ちいかわ", "ハチワレ", "chiikawa"],
     types: [
       { label: "인형형", japanese: "ぬいぐるみマスコット", aliases: ["인형 키링", "인형형 키링", "ぬいぐるみ", "マスコット"], ids: ["hachiware", "chiikawaClinic", "chiikawaWarm", "usagiClinic"] },
-      { label: "아크릴형", japanese: "アクリルキーホルダー", aliases: ["아크릴 키링", "아크릴"], ids: ["hachiwareAcrylic"] },
+      { label: "아크릴형", japanese: "アクリルキーホルダー", aliases: ["아크릴 키링", "아크릴"], ids: ["hachiwareAcrylic", "kaniAcrylic", "rakkoAcrylic"] },
       { label: "고무형", japanese: "ラバーキーホルダー", aliases: ["고무 키링", "러버 키링", "ラバーチャーム"], ids: ["hachiwareRubber", "usagiChristmas"] },
     ],
   },
@@ -158,6 +158,8 @@ const featured = {
 
 const extraListings = {
   hachiwareAcrylic: ["하치와레 아크릴 키링", 1000, "hachiware-acrylic.webp", "ちいかわ アクリルキーホルダー ハチワレ", "아크릴형 키링", "고리와 아크릴 표면을 사진에서 확인하세요.", "https://jp.mercari.com/item/m12611860900"],
+  kaniAcrylic: ["카니 반짝이 아크릴 키링", 444, "kani-acrylic.webp", "ちいかわ ラメアクリルキーホルダー 古本屋", "판매자 정보 확인 필요", "아크릴 표면과 연결 고리의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m19924553529"],
+  rakkoAcrylic: ["랏코 반짝이 아크릴 키링", 666, "rakko-acrylic.webp", "ちいかわ ラッコ アクリルキーホルダー ラメ入り", "판매자 정보 확인 필요", "아크릴 테두리와 고리의 상태가 궁금하면 사진에서 위치를 선택하세요.", "https://jp.mercari.com/item/m68382149543"],
   hachiwareRubber: ["하치와레 고무 키링", 980, "hachiware-rubber.webp", "ハチワレ ラバーキーホルダー", "중고 · 고무형 키링", "고무 면과 연결 고리 상태를 사진에서 확인하세요.", "https://jp.mercari.com/shops/product/2JWXhvCZaBbeFsXZqcE2Qu"],
   chiikawaClinic: ["치이카와 클리닉 간호사 마스코트·아크릴 세트", 2900, "chiikawa-clinic-mascot.webp", "ちいかわクリニック おだいじにね。マスコット ナースなちいかわ アクスタ", "판매자 정보 확인 필요", "마스코트와 아크릴 구성, 연결 고리의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m77398383662"],
   chiikawaWarm: ["치이카와 따뜻한 차림 마스코트", 1500, "chiikawa-warm-mascot.webp", "ちいかわ ぬくぬく装いマスコット", "판매자 정보 확인 필요", "인형과 포장, 연결 고리의 상태를 사진에서 확인하세요.", "https://jp.mercari.com/item/m95037101478"],
