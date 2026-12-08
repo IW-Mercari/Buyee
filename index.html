@@ -28,6 +28,7 @@
         <nav class="utility-nav" aria-label="내 쇼핑">
           <button type="button" class="icon-only" data-action="saved-screen" title="찜"><img class="home-icon" src="./assets/home-heart.svg" width="17" height="17" alt=""><span class="nav-utility-label">찜</span></button>
           <button type="button" class="icon-only" data-action="cart-screen" title="장바구니"><img class="home-icon cart-bag-icon" src="./assets/home-bag.svg" width="20" height="20" alt=""><span class="nav-utility-label">장바구니</span><span id="cart-count" hidden></span></button>
+          <button type="button" class="icon-only notice-button" popovertarget="notice-menu" aria-label="배송 현황" title="배송 현황"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10ZM10 20a2.2 2.2 0 0 0 4 0"/></svg><span id="notice-count" hidden></span></button>
           <button type="button" data-action="delivery-screen"><span class="nav-icon nav-package" aria-hidden="true"></span><span class="nav-utility-label">내 주문</span></button>
           <button type="button" class="more-button" popovertarget="more-menu" aria-label="더보기"><i aria-hidden="true"></i></button>
         </nav>
@@ -38,6 +39,7 @@
         <div id="category-subcategories" class="menu-preview" aria-live="polite"></div>
         <button type="button" class="menu-all" data-action="catalog-screen">전체 카테고리 보기 <span aria-hidden="true">→</span></button>
       </div>
+      <div id="notice-menu" class="dropdown" popover aria-label="배송 현황"><strong class="notice-head">배송 현황</strong><div class="notice-list"></div></div>
       <div id="more-menu" class="dropdown menu-list" popover aria-label="더보기">
         <button type="button" data-action="guide-screen">구매 가이드<small>처음이신가요?</small></button>
         <button type="button" data-action="footer-dialog" data-value="faq" aria-haspopup="dialog">자주 묻는 질문</button>
@@ -64,7 +66,7 @@
           </dl></details>
         </div>
         <section class="footer-column"><h2>이용 안내</h2>
-          <div class="footer-links"><button type="button" data-action="login-screen" id="account-label">로그인</button><button type="button" data-action="guide-screen">구매가이드</button>
+          <div class="footer-links"><button type="button" data-action="login-screen" id="account-label">로그인</button><button type="button" data-action="guide-screen">구매 가이드</button>
             <button type="button" class="" data-action="footer-dialog" data-value="faq" aria-haspopup="dialog">자주 묻는 질문</button><button type="button" class="" data-action="footer-dialog" data-value="notices" aria-haspopup="dialog">공지사항</button><button type="button" class="" data-action="footer-dialog" data-value="seller" aria-haspopup="dialog">판매자 입점 신청</button><button type="button" class="" data-action="footer-dialog" data-value="partner" aria-haspopup="dialog">제휴·광고 문의</button>
           </div>
         </section>

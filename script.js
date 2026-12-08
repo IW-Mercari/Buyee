@@ -242,6 +242,7 @@ const state = {
   cartExcluded: new Set(),
   signedIn: false,
   account: null,
+  afterLogin: null,
   authMode: "login",
   recent: readRecentProducts(),
   productId: null,
@@ -256,7 +257,9 @@ const state = {
   included: new Set(),
   previousConfig: null,
   deliveries: [],
+  news: false,
   point: null,
+  photo: 0,
   question: "",
   separate: new Set(),
 };
@@ -267,15 +270,37 @@ function storedProductIds(value) {
     : [];
 }
 
-function restoreOrders() {
-  let stored;
-  try {
-    stored = JSON.parse(localStorage.getItem(orderStorageKey));
-  } catch {
-    return;
-  }
-  if (!stored) return;
+// The cart belongs to the browser; orders belong to the signed-in account and are hidden without one.
+const sessionKey = "buyee-session-v1";
+const accountKey = () => orderStorageKey + ":" + state.account.email.toLowerCase();
 
+function readStored(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function clearAccountOrders() {
+  clearTimeout(orderTimer);
+  orderTimer = 0;
+  state.deliveries = [];
+  state.warehouse = new Set();
+  state.purchased = new Set();
+  state.paymentIds = [];
+  state.included = new Set();
+  state.separate = new Set();
+  state.previousConfig = null;
+  state.firstPaymentIds = [];
+  state.orderTab = null;
+  state.news = false;
+}
+
+function restoreAccount() {
+  if (!orderStorageKey) return;
+  const stored = readStored(accountKey());
+  if (!stored) return;
   if (Array.isArray(stored.deliveries)) {
     for (const entry of stored.deliveries) {
       const ids = storedProductIds(entry?.ids);
@@ -283,14 +308,15 @@ function restoreOrders() {
       if (!ids.length || !Number.isFinite(+requestedAt)) continue;
       const plan = currentPlan(new Set(storedProductIds(entry.separate)), ids.map(shippingItem));
       if (Number.isSafeInteger(entry.shippingFee) && entry.shippingFee >= 0) plan.shippingFee = entry.shippingFee;
-      state.deliveries.push({ ...plan, requestedAt });
+      const goal = entry.goal ?? planRoute(plan);
+      state.deliveries.push({ ...plan, requestedAt, goal, reached: entry.reached ?? {} });
       ids.forEach(id => state.purchased.add(id));
     }
   }
+  state.news = stored.news === true;
   state.warehouse = new Set(storedProductIds(stored.warehouse).filter(id => !state.purchased.has(id)));
   state.warehouse.forEach(id => state.purchased.add(id));
-  state.cart = new Set(storedProductIds(stored.cart).filter(id => !state.purchased.has(id)));
-  state.cartExcluded = new Set(storedProductIds(stored.cartExcluded).filter(id => state.cart.has(id)));
+  state.purchased.forEach(id => { state.cart.delete(id); state.cartExcluded.delete(id); });
 
   if (stored.shipping && state.warehouse.size) {
     state.paymentIds = [...state.warehouse];
@@ -298,23 +324,48 @@ function restoreOrders() {
   }
 }
 
+function restoreOrders() {
+  const stored = readStored(orderStorageKey);
+  state.cart = new Set(storedProductIds(stored?.cart));
+  state.cartExcluded = new Set(storedProductIds(stored?.cartExcluded).filter(id => state.cart.has(id)));
+  const session = readStored(sessionKey);
+  if (typeof session?.email !== "string" || typeof session.name !== "string") return;
+  state.account = { name: session.name, email: session.email };
+  state.signedIn = true;
+  restoreAccount();
+}
+
 function saveOrders() {
   if (!orderStorageKey) return;
   try {
-    localStorage.setItem(orderStorageKey, JSON.stringify({
-      cart: [...state.cart],
-      cartExcluded: [...state.cartExcluded],
+    localStorage.setItem(orderStorageKey, JSON.stringify({ cart: [...state.cart], cartExcluded: [...state.cartExcluded] }));
+    if (!state.signedIn) return;
+    localStorage.setItem(accountKey(), JSON.stringify({
+      name: state.account.name,
       warehouse: [...state.warehouse],
       deliveries: state.deliveries.map(plan => ({
         ids: plan.items.map(item => item.id),
         separate: plan.separate.map(item => item.id),
         requestedAt: +plan.requestedAt,
         shippingFee: plan.shippingFee,
+        goal: plan.goal,
+        reached: plan.reached,
       })),
+      news: state.news,
       shipping: state.paymentIds.length ? { included: [...state.included], separate: [...state.separate] } : null,
     }));
   } catch {
     // Continue with in-memory orders when browser storage is unavailable.
+  }
+}
+
+// Signing in or out is remembered (name and email only, never the password).
+function saveSession() {
+  try {
+    if (state.signedIn) localStorage.setItem(sessionKey, JSON.stringify(state.account));
+    else localStorage.removeItem(sessionKey);
+  } catch {
+    // The session then lasts until the page is closed.
   }
 }
 
@@ -329,6 +380,11 @@ const escaped = value => String(value).replace(/[&<>"']/g, char =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
 );
 const photo = (image, alt) => `<img src="./assets/${image}" alt="${escaped(alt)}">`;
+// Photos the seller registered on the original listing: the card photo first, then assets/gallery.
+const galleryCounts = { monogram: 2, pink: 3, cotton: 3, mustard: 2, character: 2, cat: 2, charcoal: 5, leather: 2, hachiwareAcrylic: 2, rakkoAcrylic: 2, chiikawaClinic: 2, gunplaRg: 5, gunplaMg: 5, gameBoyPocket: 5, gameBoySp: 5, mexicoSlipOn: 5, casioA158w: 3, casioDw5600: 5, sanrioCinnamoroll: 5, sanrioPompompurin: 2, audioCassette: 3, audioCd: 5, audioMd: 5, penPilot: 5, penSailor: 5, penPlatinum: 5, mtWashi: 2, washiFloral: 2, washiMarks: 5, midoriStickers: 5, stickerFlower: 5, rollbahnMemo: 2, memoPrince: 5, olympusFilm: 5, sonyCompact: 5, canonMirrorless: 5, frierenSingle: 5, frierenSet: 2, frierenSpecial: 2 };
+const galleryOf = id => [products[id][2], ...Array.from({ length: (galleryCounts[id] ?? 1) - 1 },
+  (_, index) => `gallery/${products[id][2].replace(".webp", "")}-${index + 2}.jpg`)];
+const shownPhoto = () => galleryOf(state.productId)[state.photo] ?? products[state.productId][2];
 const cartBagIcon = '<img class="home-icon cart-bag-icon" src="./assets/home-bag.svg" width="20" height="20" alt="">';
 const cardPhoto = (image, alt) => `<span class="product-image listing-image">${photo(image, alt)}</span>`;
 const mascot = (pose, style = "") => `<img class="${style ? `mascot ${style}` : "mascot"}" src="${mascotUrls[pose]}" width="1254" height="1254" alt="">`;
@@ -715,10 +771,10 @@ function renderGuide() {
   const steps = [
     ["search", "상품 찾기", "상품명으로 검색하고 사진과 상태를 확인하세요. 궁금한 부분은 사진에서 위치를 표시해 문의할 수 있어요."],
     ["parcel", "상품 구매하기", "바로 구매하거나 장바구니에서 상품을 골라 결제하세요. Buyee가 상품을 대신 구매해 일본 창고에서 받아요."],
-    ["shipping", "배송 상자 구성하기", "배송 구성 화면에서 상품을 함께 받을지, 나눠 받을지 정하세요. 배송료와 도착 예정일을 비교한 뒤 신청할 수 있어요."],
+    ["shipping", "창고에서 모아 받기", "내 주문에서 창고 도착을 확인하고 배송 구성을 열어요. 모아서 받으면 가장 저렴하고, 급한 상품은 먼저 받을 수 있어요. 국제 배송비는 이때 결제해요."],
   ];
   return `<section class="shell page guide-page">
-    ${heading("", "구매가이드")}
+    ${heading("", "구매 가이드")}
     <ol class="guide-steps" role="list">
       ${steps.map(([pose, title, description], index) => `<li>
         ${mascot(pose)}
@@ -790,7 +846,7 @@ function renderLogin() {
   // Fields used only for signing up fold open, so what was already typed stays.
   const extra = content => `<div class="auth-extra" ${signup ? "" : "inert"}><div>${content}</div></div>`;
   return `<section class="shell page account-page">
-    ${heading("", signup ? "회원가입" : "로그인")}
+    ${heading("", signup ? "회원가입" : "로그인", state.afterLogin?.ids ? "로그인하면 구매를 이어서 할 수 있어요." : "")}
     <div class="auth-tabs" role="group" aria-label="계정" data-mode="${state.authMode}">${tab("login", "로그인")}${tab("signup", "회원가입")}</div>
     <form id="auth" data-mode="${state.authMode}" novalidate>
       ${extra(authField("name", "이름", "text", "name"))}
@@ -854,9 +910,9 @@ function renderCart() {
           <dl class="data-list">
             <div><dt>상품 금액</dt><dd>${money(total)}</dd></div>
             <div><dt>구매 수수료</dt><dd>${money(fees)}</dd></div>
-            <div class="total-row"><dt>예상 결제 금액</dt><dd>${money(total + fees)}</dd></div>
+            <div class="total-row"><dt>상품 결제 금액</dt><dd>${money(total + fees)}</dd></div>
           </dl>
-          <p class="secondary exchange-note">${rateNote} · 국제 배송비 별도</p>
+          <p class="secondary exchange-note">${rateNote} · 국제 배송비는 창고 도착 후 결제</p>
           <button type="button" data-action="pay-cart" class="primary full" ${selected.length ? "" : "disabled"}>선택 상품 구매</button>
         </aside>
       </div>
@@ -872,29 +928,32 @@ const orderSteps = [
   ["신청 완료", "배송 신청을 받았어요."],
   ["일본 출고", "창고에서 포장해 내보내요."],
   ["국제 배송", "한국으로 이동해요."],
-  ["도착", ""],
+  ["도착", "문 앞에 도착했어요."],
 ];
 
 // One box of a requested shipment: when it arrives, where it is, what is inside.
-function renderOrderBox(plan, { type, items }) {
+function renderOrderBox(plan, { type, items }, order) {
+  const step = reachedStep(plan, type);
+  const arrived = step === orderSteps.length - 1;
   const [first, last] = arrivalWindow(type, items);
   const from = deliveryDate(plan.requestedAt, first), to = deliveryDate(plan.requestedAt, last);
   const left = Math.round((from - deliveryDate(new Date(), 0)) / 86400000);
   const arrival = `${deliveryRange(plan.requestedAt, [first, last])} 도착 예정`;
-  return `<section class="order-box ${type}">
+  return `<section class="order-box ${type}${arrived ? " is-arrived" : ""}" data-box="${order}-${type}">
     <header>
-      <b class="order-dday">${left > 0 ? `D-${left}` : "도착"}</b>
-      <div><h4>${from.getMonth() + 1}월 ${from.getDate()}일–${to.getMonth() === from.getMonth() ? "" : `${to.getMonth() + 1}월 `}${to.getDate()}일 도착</h4>
+      <b class="order-dday">${arrived ? icon("check") : left > 0 ? `D-${left}` : "도착"}</b>
+      <div><h4>${arrived ? "상품이 도착했어요" : `${from.getMonth() + 1}월 ${from.getDate()}일–${to.getMonth() === from.getMonth() ? "" : `${to.getMonth() + 1}월 `}${to.getDate()}일 도착`}</h4>
         <span>${deliveryLabels[type]} · ${items.length}개</span></div>
-    </header>
-    <ol class="order-track" style="--step:0;--look:0">
-      ${orderSteps.map(([label, note], index) => `<li><button type="button" data-action="order-step" data-value="${index}"
-        data-note="${note || arrival}" aria-pressed="${index === 0}" ${index === 0 ? 'aria-current="step"' : ""}>${label}</button></li>`).join("")}
-    </ol>
-    <p class="order-note" role="status">${orderSteps[0][1]}</p>
-    <ul class="order-thumbs">${items.map(item => `<li><button type="button" data-action="order-peek" data-value="${escaped(item.name)}"
+      <ul class="order-thumbs">${items.map(item => `<li><button type="button" data-action="order-peek" data-value="${escaped(item.name)}"
       aria-pressed="false" aria-label="${escaped(item.name)}">${photo(item.image, "")}</button></li>`).join("")}</ul>
+    </header>
     <p class="order-peek" role="status"></p>
+    <ol class="order-track" style="--look:${step}">
+      ${orderSteps.map(([label, note], index) => `<li><button type="button" data-action="order-step" data-value="${index}"
+        class="${index < step ? "is-passed" : ""}" data-note="${index === 3 && !arrived ? arrival : note}" aria-pressed="${index === step}" ${index === step ? 'aria-current="step"' : ""}><i>${icon(orderIcons[index])}</i>${label}</button></li>`).join("")}
+      <li class="order-runner" aria-hidden="true"><span>${icon(orderIcons[step])}</span></li>
+    </ol>
+    <p class="order-note" role="status">${orderSteps[step][1]}</p>
   </section>`;
 }
 
@@ -903,18 +962,162 @@ function renderShipment(plan, index) {
     ...(plan.separate.length ? [{ type: "separate", items: plan.separate }] : []),
     ...(plan.together.length ? [{ type: "together", items: plan.together }] : []),
   ].sort((a, b) => arrivalWindow(a.type, a.items)[0] - arrivalWindow(b.type, b.items)[0]);
+  const started = Object.values(plan.reached ?? {}).some(Boolean);
   return `<article class="shipment" style="--i:${index}">
     <header class="shipment-head">
       <div><h3>${orderDateFormat.format(plan.requestedAt)} 신청</h3>
         <span>상품 ${plan.items.length}개 · ${plan.boxes}상자 · ${money(plan.shippingFee)}</span></div>
-      ${action("cancel-delivery", "신청 취소", "order-link", index)}
+      ${started ? "" : action("cancel-delivery", "신청 취소", "order-link", index)}
     </header>
-    ${boxes.map(box => renderOrderBox(plan, box)).join("")}
-    <details class="shipment-calendar"><summary>달력으로 보기</summary>${renderBoxes(plan)}</details>
+    ${boxes.map(box => renderOrderBox(plan, box, index)).join("")}
+    ${boxes.length === 1 && reachedStep(plan, boxes[0].type) === 3 ? "" : `<details class="shipment-calendar"><summary>달력으로 보기</summary>${renderBoxes(plan)}</details>`}
   </article>`;
 }
 
+// Parcels of a several-item order travel on their own, at an uneven pace, whatever screen is open.
+let orderTimer = 0;
+const reachedStep = (plan, type) => plan.reached?.[type] ?? 0;
+
+// The early box always arrives; the other one stops somewhere along the way.
+function planRoute(plan) {
+  if (plan.items.length < 2) return {};
+  if (plan.separate.length && plan.together.length) return { separate: 3, together: 1 + Math.floor(Math.random() * 2) };
+  return { [plan.separate.length ? "separate" : "together"]: 3 };
+}
+
+function movingBoxes() {
+  return state.deliveries.flatMap(plan => Object.entries(plan.goal ?? {})
+    .filter(([type, goal]) => reachedStep(plan, type) < goal
+      // The later box never overtakes the early one.
+      && !(type === "together" && plan.goal.separate && reachedStep(plan, type) >= reachedStep(plan, "separate")))
+    .map(([type]) => ({ plan, type })));
+}
+
+function playOrder() {
+  if (orderTimer || !movingBoxes().length) return;
+  orderTimer = setTimeout(moveParcel, 9000 + Math.random() * 6000);
+}
+
+function moveParcel() {
+  orderTimer = 0;
+  if (document.hidden || orderCancelDialog.open) return playOrder();
+  const boxes = movingBoxes();
+  if (!boxes.length) return;
+  const { plan, type } = boxes[Math.floor(Math.random() * boxes.length)];
+  const step = reachedStep(plan, type) + 1;
+  plan.reached = { ...plan.reached, [type]: step };
+  flagNews();
+
+  const box = state.screen === "delivery"
+    ? screen.querySelector('.order-box[data-box="' + state.deliveries.indexOf(plan) + "-" + type + '"]') : null;
+  if (box) {
+    const buttons = box.querySelectorAll('[data-action="order-step"]');
+    buttons.forEach(button => button.removeAttribute("aria-current"));
+    buttons[step].setAttribute("aria-current", "step");
+    if (step === 3) buttons[step].dataset.note = orderSteps[step][1];
+    handlers["order-step"](null, buttons[step]);
+    box.closest(".shipment").querySelector('[data-action="cancel-delivery"]')?.remove();
+    if (step === 3) arriveOrder(box);
+  }
+  playOrder();
+}
+
+// Arrival: the date gives way to a check and the products pop.
+function arriveOrder(box) {
+  const land = () => {
+    if (!box.isConnected) return;
+    box.classList.add("is-arrived");
+    box.querySelector(".order-dday").innerHTML = icon("check");
+    box.querySelector("h4").textContent = "상품이 도착했어요";
+    const shipment = box.closest(".shipment");
+    if (shipment.querySelectorAll(".order-box").length === 1) shipment.querySelector(".shipment-calendar")?.remove();
+    if (reducedMotion.matches) return;
+    box.querySelectorAll(".order-thumbs li").forEach((item, index) => item.animate(
+      [{ translate: "0 0" }, { translate: "0 -14px", scale: "1.08", offset: .45 }, { translate: "0 0", scale: "1" }],
+      { duration: 520, delay: 160 + index * 90, easing: "ease-out" }));
+    burst(box.querySelector(".order-dday"), { color: "#ff920d", dots: 10 });
+  };
+  if (reducedMotion.matches) land();
+  else setTimeout(land, 560);
+}
+
+// The bell shows where everything is right now, one line each. A dot marks a change not yet seen.
+const noticeMenu = document.querySelector("#notice-menu");
+
+function parcelStatus() {
+  const shipped = state.deliveries.flatMap(plan => ["separate", "together"].filter(type => plan[type].length).map(type => {
+    const step = reachedStep(plan, type);
+    return {
+      items: plan[type], label: orderSteps[step][0], done: step === 3, tab: "shipping",
+      note: step === 3 ? "" : arrivalWindow(type, plan[type]).map(days => etaShortDate(deliveryDate(plan.requestedAt, days))).join("–") + " 도착",
+    };
+  }));
+  const stock = [...state.warehouse].map((id, index) => {
+    const wait = warehouseWait(index, state.warehouse.size);
+    return {
+      items: [{ name: products[id][0], image: products[id][2] }], label: wait ? "창고 이동 중" : "창고 보관", tab: "warehouse",
+      note: wait ? etaShortDate(deliveryDate(new Date(), wait)) + " 창고 도착 예정" : "배송 신청 전",
+    };
+  });
+  return [...shipped, ...stock];
+}
+
+function renderNotices() {
+  if (!state.signedIn) {
+    noticeMenu.querySelector(".notice-list").innerHTML =
+      '<p class="notice-empty">로그인하면 배송 현황이 보여요</p><button type="button" class="notice-login" data-action="login-screen">로그인</button>';
+    return;
+  }
+  const rows = parcelStatus();
+  noticeMenu.querySelector(".notice-list").innerHTML = rows.length
+    ? rows.map(({ items, label, note, done, tab }) =>
+      '<button type="button" data-action="notice" data-value="' + tab + '">' + photo(items[0].image, "")
+      + '<span class="notice-copy"><span>' + escaped(items[0].name) + "</span>"
+      + "<small>" + [items.length > 1 ? "외 " + (items.length - 1) + "개" : "", note].filter(Boolean).join(" · ") + "</small></span>"
+      + "<b" + (done ? ' class="is-done"' : "") + ">" + label + "</b></button>").join("")
+    : '<p class="notice-empty">주문한 상품이 없어요</p>';
+}
+
+function flagNews() {
+  state.news = !noticeMenu.matches(":popover-open");
+  saveOrders();
+  updateNoticeCount(true);
+  if (!state.news) renderNotices();
+}
+
+function updateNoticeCount(ring = false) {
+  const dot = document.querySelector("#notice-count");
+  dot.hidden = !state.news;
+  const button = dot.closest("button");
+  button.setAttribute("aria-label", state.news ? "배송 현황, 새 소식 있음" : "배송 현황");
+  if (ring && state.news && !reducedMotion.matches) button.querySelector("svg").animate(
+    [0, 14, -10, 6, 0].map(turn => ({ rotate: turn + "deg" })), { duration: 600, easing: "ease-in-out" });
+}
+
+noticeMenu.addEventListener("beforetoggle", event => {
+  if (event.newState !== "open") return;
+  renderNotices();
+  state.news = false;
+  saveOrders();
+  updateNoticeCount();
+});
+
+function warehouseSummary(count) {
+  const waits = Array.from({ length: count }, (_, index) => warehouseWait(index, count));
+  const coming = waits.filter(Boolean);
+  if (!coming.length) return "창고에 모두 도착했어요. 이제 배송을 신청할 수 있어요.";
+  return `${count}개 중 ${count - coming.length}개가 창고에 도착했어요. 나머지는 ${etaShortDate(deliveryDate(new Date(), Math.max(...coming)))} 도착 예정이에요.`;
+}
+
 function renderDeliveryStatus({ orderNotice = "" } = {}) {
+  if (!state.signedIn) return `<section class="shell page shopping-page delivery-page">
+    ${heading("", "내 주문")}
+    <div class="panel shopping-empty">
+      <h2>로그인이 필요해요</h2>
+      <p class="secondary">주문과 배송 현황은 로그인한 계정에서 볼 수 있어요.</p>
+      ${action("login-screen", "로그인", "primary")}
+    </div>
+  </section>`;
   const waiting = [...state.warehouse];
   const shipped = state.deliveries.length;
   let tab = state.orderTab ?? (waiting.length ? "warehouse" : "shipping");
@@ -927,20 +1130,21 @@ function renderDeliveryStatus({ orderNotice = "" } = {}) {
     ${orderNotice ? `<p id="order-notice" class="order-notice" role="status" tabindex="-1">${orderNotice}</p>` : ""}
     ${waiting.length || shipped ? `
       <div class="order-tabs" role="group" aria-label="주문 상태">
-        ${tabButton("warehouse", "창고 도착", waiting.length)}${tabButton("shipping", "배송 신청", shipped)}
+        ${tabButton("warehouse", "창고 보관", waiting.length)}${tabButton("shipping", "배송 신청", shipped)}
       </div>
       ${tab === "warehouse" ? `<div class="stock">
+        <p class="stock-summary">${warehouseSummary(waiting.length)}</p>
         <ul class="stock-grid">${waiting.map((id, index) => {
           const [name, price, image] = products[id];
-          return `<li style="--i:${index}">${photo(image, "")}<strong>${name}</strong><span>${money(price)}</span>
+          return `<li style="--i:${index}">${photo(image, "")}<strong>${name}</strong><span>${money(price)}</span>${warehouseState(warehouseWait(index, waiting.length))}
             <button type="button" class="order-link" data-action="cancel-purchase" data-value="${id}" aria-label="${escaped(name)} 구매 취소">구매 취소</button></li>`;
         }).join("")}</ul>
-        ${action("start-shipping", `${waiting.length}개 배송 구성하기`, "primary stock-next")}
+        ${action("start-shipping", "배송 구성하기", "primary stock-next")}
       </div>` : state.deliveries.map(renderShipment).join("")}
     ` : renderShoppingEmpty({
       icon: '<span class="nav-icon nav-package"></span>',
       title: "아직 주문이 없어요",
-      description: "상품을 구매하면 창고 입고와 배송 신청 내역을 여기서 확인할 수 있어요.",
+      description: "상품을 구매하면 창고 도착과 배송 신청 내역을 여기서 확인할 수 있어요.",
     })}
   </section>`;
 }
@@ -998,8 +1202,8 @@ function renderProductCard(id, { featured = false } = {}) {
       <span class="product-copy"><strong>${name}</strong><span class="price">약 ${money(price)}</span><small>${caption}</small></span>
     </button>
     ${renderSave(id)}
-    ${purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "담기 취소하기" : "담기"}">
-      <span class="cart-glyph" aria-hidden="true">${cartBagIcon}</span><span class="cart-label">${inCart ? "취소하기" : "담기"}</span>
+    ${purchased ? "" : `<button type="button" class="card-cart" data-action="card-cart" data-value="${id}" data-added="${inCart}" aria-label="${name} ${inCart ? "장바구니에서 빼기" : "담기"}">
+      <span class="cart-glyph" aria-hidden="true">${cartBagIcon}</span><span class="cart-label">${inCart ? "담음" : "담기"}</span>
     </button>`}
   </article>`;
 }
@@ -1151,7 +1355,10 @@ function flatItem(id, w, h, d, style) {
   const image = products[id][2];
   const html = slab(`body ${style}`, 0, 0, w, h, -d / 2, d / 2)
     + part("print", 2.5, 2.5, w - 5, h - 5, d / 2 + .3, { layer: 2, inner: photo(image, "") + (style === "foil" ? '<span class="holo"></span>' : "") })
-    + part("rear label", 8, h * .3, w - 16, h * .4, -d / 2 - .3, { layer: -2, inner: `<span>${products[id][0]}</span>` });
+    // Turning it round shows the seller's second photo when there is one.
+    + (galleryOf(id)[1]
+      ? part("rear shot", 2.5, 2.5, w - 5, h - 5, -d / 2 - .3, { layer: -2, inner: photo(galleryOf(id)[1], "") })
+      : part("rear label", 8, h * .3, w - 16, h * .4, -d / 2 - .3, { layer: -2, inner: `<span>${products[id][0]}</span>` }));
   return { kind: "flat", w, h, d, real: "", html };
 }
 
@@ -1167,10 +1374,14 @@ function productModel(id) {
     pikachu: () => flatItem(id, 63, 88, 1.4, "foil"), pikachuPsa: () => flatItem(id, 80, 132, 7, "foil"),
     pokemon151Pack: () => flatItem(id, 65, 112, 5, "foil"),
   };
-  return (shapes[id] ?? (() => flatItem(id, 84, 96, 8, "soft")))();
+  if (shapes[id]) return shapes[id]();
+  // Soft goods take their proportions from the example size.
+  const [width, height, depth] = demoSizes[id] ?? [84, 96, 8];
+  const scale = 100 / Math.max(width, height);
+  return flatItem(id, width * scale, height * scale, Math.max(3, depth * scale), "soft");
 }
 
-// Rounded products (shoes, plush, pouches) are polygon meshes drawn on a canvas.
+// Rounded products (shoes, plush) are polygon meshes drawn on a canvas.
 // Each face has a colour and a "lift": where it moves in the exploded view.
 function surface(faces, nu, nv, point, color, lift = [0, 0, 0]) {
   for (let i = 0; i < nu; i++) {
@@ -1290,47 +1501,122 @@ function hachiwareMesh() {
   return faces;
 }
 
-const pouchLooks = {
-  monogram: [[87, 55, 49], [227, 190, 173]], pink: [[187, 203, 185], [228, 230, 214]],
-  cotton: [[42, 43, 45]], mustard: [[208, 226, 233], [247, 250, 249]], character: [[217, 228, 230], [201, 171, 160]],
-  cat: [[227, 138, 151], [246, 234, 226]], charcoal: [[205, 163, 75], [86, 132, 178]],
-  leather: [[145, 155, 165]],
+// Soft goods and keyrings: the product is cut out of its own listing photo and puffed into a solid.
+// outline = [x, y] pairs around the product, as fractions of the photo's centre square.
+const cutouts = {
+  monogram: { depth: .2, back: [92, 68, 60], outline: [[0, .3], [.03, .265], [.12, .253], [.3, .253], [.5, .26], [.7, .27], [.88, .282], [.97, .296], [1, .34], [1, .57], [1, .8], [.97, .845], [.88, .853], [.7, .853], [.5, .852], [.3, .852], [.12, .852], [.03, .847], [0, .8], [0, .55]] },
+  pink: { depth: .12, back: [196, 200, 190], outline: [[.11, .15], [.13, .122], [.3, .11], [.5, .105], [.75, .102], [.93, .102], [.955, .13], [.962, .3], [.972, .5], [.972, .65], [.95, .672], [.75, .675], [.5, .675], [.3, .675], [.11, .672], [.092, .65], [.095, .5], [.103, .3]] },
+  cotton: { depth: .3, back: [38, 38, 41], outline: [[.2, .425], [.24, .375], [.35, .35], [.55, .35], [.75, .37], [.845, .415], [.87, .54], [.875, .64], [.855, .745], [.75, .765], [.5, .77], [.25, .757], [.205, .725], [.195, .6], [.17, .565]] },
+  mustard: { depth: .3, back: [196, 214, 226], outline: [[0, .28], [.06, .225], [.2, .215], [.38, .235], [.48, .3], [.5, .5], [.45, .66], [.35, .69], [0, .685]] },
+  character: { depth: .13, back: [222, 214, 196], outline: [[.125, .055], [.35, .065], [.65, .055], [.895, .05], [.905, .18], [.975, .96], [.5, .965], [.1, .96], [.12, .18]] },
+  cat: { depth: .13, back: [222, 140, 154], outline: [[.175, .205], [.35, .215], [.55, .2], [.805, .195], [.8, .3], [.87, .88], [.5, .89], [.125, .885], [.155, .35]] },
+  charcoal: { depth: .13, back: [182, 140, 52], outline: [[.062, .388], [.25, .335], [.437, .29], [.49, .52], [.537, .747], [.34, .795], [.145, .835], [.1, .61]] },
+  leather: { depth: .12, back: [150, 152, 158], outline: [[.2, .045], [.45, .05], [.675, .045], [.75, .19], [.86, .34], [.935, .97], [.5, .975], [.115, .975], [.125, .45], [.2, .2]] },
+  hachiwareAcrylic: { depth: .04, ring: true, back: [226, 228, 232], outline: [[.29, .34], [.34, .305], [.41, .35], [.5, .31], [.54, .375], [.59, .5], [.62, .65], [.6, .74], [.51, .75], [.475, .795], [.3, .805], [.25, .75], [.15, .71], [.14, .64], [.2, .575], [.225, .46], [.25, .375]] },
+  kaniAcrylic: { depth: .04, ring: true, back: [170, 176, 190], outline: [[.375, .31], [.44, .28], [.5, .325], [.6, .37], [.69, .36], [.73, .41], [.705, .49], [.725, .59], [.67, .655], [.625, .7], [.57, .775], [.46, .79], [.41, .74], [.34, .625], [.325, .525], [.36, .45], [.36, .36]] },
+  rakkoAcrylic: { depth: .04, ring: true, back: [172, 168, 76], outline: [[.44, .35], [.49, .36], [.54, .43], [.64, .425], [.74, .54], [.765, .6], [.69, .64], [.675, .68], [.5, .665], [.4, .69], [.29, .66], [.26, .56], [.31, .5], [.34, .425]] },
+  hachiwareRubber: { depth: .08, ring: true, back: [236, 236, 238], outline: [[.34, .54], [.375, .495], [.44, .54], [.54, .54], [.59, .495], [.64, .54], [.71, .65], [.72, .8], [.675, .9], [.64, .995], [.35, .995], [.295, .9], [.265, .75], [.28, .64]] },
+  chiikawaClinic: { depth: .4, ring: true, back: [236, 234, 232], outline: [[.2, .205], [.325, .17], [.41, .19], [.5, .27], [.56, .44], [.575, .54], [.5, .62], [.44, .67], [.35, .76], [.3, .69], [.15, .67], [.1, .54], [.14, .42], [.15, .29]] },
+  chiikawaWarm: { depth: .4, ring: true, back: [232, 232, 232], outline: [[.21, .22], [.35, .19], [.5, .2], [.625, .24], [.655, .37], [.64, .47], [.68, .57], [.6, .67], [.475, .67], [.425, .71], [.35, .67], [.25, .64], [.225, .54], [.2, .42]] },
+  usagiClinic: { depth: .38, ring: true, back: [234, 210, 166], outline: [[.34, .18], [.475, .16], [.6, .19], [.675, .24], [.8, .255], [.875, .39], [.79, .54], [.7, .605], [.71, .77], [.575, .84], [.475, .89], [.375, .855], [.2, .77], [.21, .59], [.125, .54], [.1, .37], [.19, .255]] },
+  usagiChristmas: { depth: .08, ring: true, back: [226, 208, 156], outline: [[.125, .42], [.25, .44], [.41, .42], [.46, .27], [.5, .42], [.625, .42], [.8, .405], [.75, .47], [.65, .52], [.76, .67], [.775, .82], [.71, .89], [.69, .94], [.25, .94], [.21, .88], [.16, .79], [.19, .67], [.275, .54], [.15, .48]] },
 };
 
-function pouchMesh(id) {
-  const faces = [];
-  const [base, accent] = pouchLooks[id] ?? [[190, 175, 155]];
-  const paint = (u, v) => accent && (Math.floor(u * 40) % 6 < 2) && (Math.floor(v * 24) % 5 < 2) ? accent : base;
-  const cord = base.map(c => c * .55);
-  if (categoryById.get("pouch").types.find(type => type.id === "drawstring").ids.includes(id)) {
-    const radius = t => curve([[0, .05], [.05, .46], [.3, .62], [.62, .5], [.78, .23], [.84, .2], [1, .38]], t);
-    const point = (u, t, grow = 1) => {
-      const angle = u * Math.PI * 2, ruffle = t > .84 ? 1 + .14 * Math.sin(angle * 12) : 1;
-      return [Math.sin(angle) * radius(t) * ruffle * grow, -.8 + t * 1.5, Math.cos(angle) * radius(t) * ruffle * .72 * grow];
+const textures = new Map();
+function textureOf(id) {
+  if (!textures.has(id)) {
+    const texture = { sheet: document.createElement("canvas"), ready: false };
+    texture.sheet.width = texture.sheet.height = 640;
+    const image = new Image();
+    image.onload = () => {
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      texture.sheet.getContext("2d").drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 640, 640);
+      texture.ready = true;
     };
-    surface(faces, 48, 34, (u, v) => point(u, v), paint);
-    surface(faces, 40, 2, (u, v) => point(u, .8 + v * .04, 1.09), () => cord, [0, .3, 0]);
-    for (const side of [-1, 1]) {
-      surface(faces, 1, 8, (u, v) => [side * (.05 + v * .26) + u * .035, .42 - v * .5, .19 + v * .3], () => cord, [side * .2, .3, .2]);
-      ball(faces, [side * .32, -.1, .5], [.055, .08, .055], cord, [side * .2, .3, .2], 10);
-    }
-  } else {
-    const power = (value, e) => Math.sign(value) * Math.abs(value) ** e;
-    const point = (u, v) => {
-      const around = u * Math.PI * 2, up = (v - .5) * Math.PI, c = power(Math.cos(up), .4);
-      return [.86 * c * power(Math.sin(around), .45), .56 * power(Math.sin(up), .4), .27 * c * power(Math.cos(around), .8)];
-    };
-    surface(faces, 56, 30, point, paint);
-    surface(faces, 30, 1, (u, v) => [-.72 + u * 1.44, .575, (v - .5) * .09], u => Math.floor(u * 30) % 2 ? [222, 190, 112] : [150, 118, 56], [0, .35, 0]);
-    ball(faces, [.78, .52, .02], [.055, .13, .035], [214, 180, 100], [.2, .42, 0], 10);
+    image.src = `./assets/${products[id][2]}`;
+    textures.set(id, texture);
   }
+  return textures.get(id);
+}
+
+function cutoutMesh(id) {
+  const { outline, depth, back, ring } = cutouts[id];
+  const faces = [];
+  // Round the traced points off with a curve through them.
+  const smooth = outline.flatMap((from, index) => {
+    const [before, to, after] = [-1, 1, 2].map(step => outline[(index + step + outline.length) % outline.length]);
+    return [0, .25, .5, .75].map(t => from.map((value, axis) => .5 * (2 * value + (to[axis] - before[axis]) * t
+      + (2 * before[axis] - 5 * value + 4 * to[axis] - after[axis]) * t * t + (3 * value - before[axis] - 3 * to[axis] + after[axis]) * t * t * t)));
+  });
+  // Walk the outline in even steps so every side gets the same detail.
+  const sides = smooth.map((from, index) => {
+    const to = smooth[(index + 1) % smooth.length];
+    return { from, to, length: Math.hypot(to[0] - from[0], to[1] - from[1]) };
+  });
+  const around = sides.reduce((sum, side) => sum + side.length, 0);
+  const at = t => {
+    let left = (t % 1) * around;
+    const side = sides.find(item => (left -= item.length) <= 0) ?? sides.at(-1);
+    const share = 1 + left / side.length;
+    return [side.from[0] + (side.to[0] - side.from[0]) * share, side.from[1] + (side.to[1] - side.from[1]) * share];
+  };
+  const xs = outline.map(point => point[0]), ys = outline.map(point => point[1]);
+  const middle = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const scale = 1.7 / Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  // u goes round the outline, v from the middle to the edge; the surface swells in between.
+  const spot = (u, v) => {
+    const edge = at(u);
+    return [middle[0] + (edge[0] - middle[0]) * v, middle[1] + (edge[1] - middle[1]) * v];
+  };
+  const point = (u, v, side) => {
+    const [x, y] = spot(u, v);
+    return [(x - middle[0]) * scale, (middle[1] - y) * scale, side * (depth * Math.sqrt(Math.max(0, 1 - v ** 4)) + .012)];
+  };
+  const around2 = 60, rings = 7;
+  for (let i = 0; i < around2; i++) {
+    for (let j = 0; j < rings; j++) {
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [a / around2, (b / rings) ** .7]);
+      faces.push({ points: corners.map(([u, v]) => point(u, v, 1)), uv: corners.map(([u, v]) => spot(u, v).map(value => value * 640)), color: back, lift: [0, 0, .3] });
+      faces.push({ points: corners.map(([u, v]) => point(u, v, -1)), color: back, lift: [0, 0, -.3] });
+    }
+  }
+  if (ring) {
+    const top = (middle[1] - Math.min(...ys)) * scale;
+    surface(faces, 28, 8, (u, v) => {
+      const big = u * Math.PI * 2, small = v * Math.PI * 2, thick = .035;
+      return [(.17 + thick * Math.cos(small)) * Math.cos(big), top + .14 + (.17 + thick * Math.cos(small)) * Math.sin(big), thick * Math.sin(small)];
+    }, () => [196, 200, 208], [0, .4, 0]);
+  }
+  faces.texture = textureOf(id);
   return faces;
 }
 
+// Draws one triangle of the photo onto one triangle of the screen.
+function paintPhoto(context, sheet, from, to) {
+  const [[u0, v0], [u1, v1], [u2, v2]] = from, [[x0, y0], [x1, y1], [x2, y2]] = to;
+  const area = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
+  if (Math.abs(area) < 1e-3) return;
+  const a = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / area, b = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / area;
+  const c = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / area, d = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / area;
+  const centre = [(x0 + x1 + x2) / 3, (y0 + y1 + y2) / 3];
+  context.save();
+  context.beginPath();
+  // Grown by a hair so neighbouring triangles leave no seam.
+  to.forEach(([x, y], index) => {
+    const reach = Math.hypot(x - centre[0], y - centre[1]) || 1;
+    context[index ? "lineTo" : "moveTo"](x + (x - centre[0]) / reach * 1.2, y + (y - centre[1]) / reach * 1.2);
+  });
+  context.closePath();
+  context.clip();
+  context.transform(a, b, c, d, x0 - a * u0 - c * v0, y0 - b * u0 - d * v0);
+  context.drawImage(sheet, 0, 0);
+  context.restore();
+}
+
 function meshFor(id) {
+  if (cutouts[id]) return () => cutoutMesh(id);
   if (sneakerColors[id]) return () => sneakerMesh(sneakerColors[id]);
   if (id === "hachiware") return hachiwareMesh;
-  if (pouchIds.includes(id)) return () => pouchMesh(id);
   return null;
 }
 
@@ -1370,16 +1656,34 @@ function paintMesh(canvas, yaw, pitch, explode, scatter) {
     const facing = normal[2] < 0 ? -1 : 1;
     normal = normal.map(value => value * facing / length);
     const shade = .66 + .42 * Math.max(0, normal.reduce((sum, value, axis) => sum + value * light[axis], 0));
+    const screenPoints = points.map(([x, y, z]) => {
+      const near = size * 5 / (5 - z);
+      return [width / 2 + x * near, height / 2 - y * near];
+    });
+    if (face.uv && canvas.faces.texture?.ready) {
+      for (const corners of [[0, 1, 2], [0, 2, 3]]) {
+        paintPhoto(context, canvas.faces.texture.sheet, corners.map(i => face.uv[i]), corners.map(i => screenPoints[i]));
+      }
+      continue;
+    }
     context.fillStyle = context.strokeStyle = `rgb(${face.color.map(c => Math.min(255, Math.round(c * shade))).join(",")})`;
     context.beginPath();
-    points.forEach(([x, y, z], index) => {
-      const near = size * 5 / (5 - z);
-      context[index ? "lineTo" : "moveTo"](width / 2 + x * near, height / 2 - y * near);
-    });
+    screenPoints.forEach(([x, y], index) => context[index ? "lineTo" : "moveTo"](x, y));
     context.closePath();
     context.fill();
     context.lineWidth = .8;
     context.stroke();
+  }
+  if (canvas.faces.texture?.ready) {
+    // Light from the upper left that shifts as the product turns, so the swell reads as volume.
+    const glow = context.createLinearGradient(width * (.2 - sa * .25), height * .12, width * (.82 - sa * .25), height * .9);
+    glow.addColorStop(0, "rgba(255,255,255,.16)");
+    glow.addColorStop(.45, "rgba(255,255,255,0)");
+    glow.addColorStop(1, "rgba(0,0,0,.3)");
+    context.globalCompositeOperation = "source-atop";
+    context.fillStyle = glow;
+    context.fillRect(0, 0, width, height);
+    context.globalCompositeOperation = "source-over";
   }
 }
 
@@ -1397,7 +1701,7 @@ function animateMeshes() {
       now.pitch = ease(now.pitch, 24 - compareAngle.rx - degrees("--ty"));
       now.explode = ease(now.explode, stage.classList.contains("is-exploded") ? 1 : 0);
       now.scatter = ease(now.scatter, canvas.leaving ? 1 : 0);
-      const key = [now.yaw, now.pitch, now.explode, now.scatter, canvas.clientWidth].join();
+      const key = [now.yaw, now.pitch, now.explode, now.scatter, canvas.clientWidth, canvas.faces.texture?.ready].join();
       if (key !== canvas.painted) {
         canvas.painted = key;
         paintMesh(canvas, now.yaw, now.pitch, now.explode, now.scatter);
@@ -1438,6 +1742,10 @@ const demoSizes = {
   hachiware: [140, 190, 100], hachiwareAcrylic: [50, 60, 3], hachiwareRubber: [55, 65, 6],
   pikachu: [63, 88, 1], pikachuPsa: [80, 135, 7], pokemon151Pack: [65, 118, 5],
   hguc: [300, 190, 70], gunplaRg: [310, 200, 80], gunplaMg: [390, 310, 90],
+  monogram: [190, 115, 45], pink: [175, 115, 25], cotton: [130, 80, 45], mustard: [150, 140, 60],
+  character: [200, 210, 20], cat: [170, 160, 20], charcoal: [150, 170, 20], leather: [180, 205, 15],
+  kaniAcrylic: [60, 70, 3], rakkoAcrylic: [55, 60, 3], usagiChristmas: [55, 70, 6],
+  chiikawaClinic: [100, 130, 40], chiikawaWarm: [90, 120, 50], usagiClinic: [90, 140, 50],
 };
 const sizeOf = id => productModel(id).real.match(/\d+/g)?.map(Number) ?? demoSizes[id] ?? null;
 
@@ -1494,7 +1802,7 @@ function renderCompare() {
   </div>`;
   return `<section class="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" tabindex="-1">비교하기</h2>
-    ${pouchIds.includes(currentId) ? `<p class="secondary">3D 모형은 참고용이며 실제 상품의 크기와 모습은 다를 수 있어요.</p>` : ""}
+    <p class="secondary">3D 모형은 참고용이고 크기는 예시예요.</p>
     <div class="ds-legend">
       <p class="legend-current">${legend(currentId, "지금 보는 상품")}</p>
       <p class="legend-previous">${legend(previousId, "전에 산 상품")}</p>
@@ -1744,6 +2052,8 @@ function renderProduct() {
   const purchased = state.purchased.has(state.productId);
   const inCart = state.cart.has(state.productId);
   const point = state.point ?? { x: 50, y: 50 };
+  const shots = galleryOf(state.productId);
+  const shown = shownPhoto();
   const backLabel = { home: "발견으로 돌아가기", catalog: "전체 카테고리로 돌아가기", search: "검색 결과로 돌아가기", cart: "장바구니로 돌아가기", saved: "찜한 상품으로 돌아가기" };
   return `<section class="shell page product-page">
     <div class="title-row">
@@ -1756,23 +2066,29 @@ function renderProduct() {
     </div>
     <div class="detail-layout">
       <section>
-        <div class="product-photo" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
+        <div class="product-photo${shots.length > 1 ? " has-gallery" : ""}" data-pinned="${Boolean(state.point)}" data-side="${point.x > 55 ? "left" : "right"}"
              style="--point-x:${point.x}%;--point-y:${point.y}%">
           <div class="photo-frame">
             <button type="button" data-action="point" aria-label="사진에서 문의 위치 선택"
-                    aria-describedby="photo-keys">${photo(image, name)}</button>
-            <span class="loupe" aria-hidden="true">${photo(image, "")}</span>
+                    aria-describedby="photo-keys">${photo(shown, name)}</button>
+            <span class="loupe" aria-hidden="true">${photo(shown, "")}<b>클릭해 문의</b></span>
             ${marker()}
+            ${shots.length > 1 ? `<span class="gallery-nav">
+              ${action("photo-step", `${icon("prev")}<span class="sr-only">이전 사진</span>`, "gallery-arrow", "-1")}
+              <output aria-live="polite">${state.photo + 1} / ${shots.length}</output>
+              ${action("photo-step", `${icon("next")}<span class="sr-only">다음 사진</span>`, "gallery-arrow", "1")}
+            </span>` : ""}
           </div>
           <div class="ask-card" role="group" aria-label="선택한 부분 문의">
-            <span class="ask-crop" aria-hidden="true">${photo(image, "")}</span>
+            <span class="ask-crop" aria-hidden="true">${photo(shown, "")}</span>
             <button type="button" class="ask-close" data-action="unpin" aria-label="선택 취소">${icon("close")}</button>
             ${["흠집인가요?", "얼룩인가요?", "더 가까이 볼 수 있나요?"].map((question, index) =>
               `<button type="button" data-action="ask" data-value="${question}" style="--i:${index}">${question}</button>`).join("")}
             <button type="button" class="ask-write" data-action="inquiry" style="--i:3">직접 쓰기</button>
           </div>
         </div>
-        <p class="photo-hint">궁금한 부분을 눌러 문의하세요.</p>
+        ${shots.length > 1 ? `<div class="gallery-strip" role="group" aria-label="상품 사진 고르기">${shots.map((file, index) =>
+          `<button type="button" data-action="photo-pick" data-value="${index}" aria-pressed="${index === state.photo}" aria-label="사진 ${index + 1}">${photo(file, "")}</button>`).join("")}</div>` : ""}
         <p id="photo-keys" class="sr-only">Enter로 가운데 지점을 선택하고 방향키로 표시점을 옮길 수 있습니다.</p>
       </section>
       <aside class="panel purchase-panel">
@@ -1790,13 +2106,13 @@ function renderProduct() {
         ${notes ? `<p class="secondary listing-note">${notes.split(/(?<=[.?!]) /).map(sentence => `<span>${sentence}</span>`).join("")}</p>` : ""}
         ${source ? `<a class="listing-source" href="${source}" target="_blank" rel="noopener noreferrer">메루카리 사진 출처 ↗</a>` : ""}
         <div class="payment-breakdown">
-          <div><strong>상품 결제</strong><span>${money(price + purchaseFee)}</span></div>
+          <div><strong>상품 결제 금액</strong><span>${money(price + purchaseFee)}</span></div>
           <p class="secondary amounts"><span>상품가 ${money(price)}</span> <span>+ 구매 수수료 ${money(purchaseFee)}</span></p>
-          <div><strong>창고 입고 후 · 국제 배송비 결제</strong></div>
-          <p class="secondary split-lines"><span>국제 배송료는 입고 후 확인해요.</span><span>일본 국내 배송료는 발생 시 붙어요.</span></p>
+          <div><strong>국제 배송비</strong><span>창고 도착 후 결제</span></div>
+          <p class="secondary split-lines"><span>금액은 배송을 구성할 때 알 수 있어요.</span><span>일본 내 배송비는 발생 시 붙어요.</span></p>
         </div>
         <div class="purchase-actions">
-          ${purchased ? action("delivery-screen", "내 주문 보기", "primary") : `
+          ${purchased ? `<p class="secondary">이미 구매한 상품이에요.</p>${action("delivery-screen", "내 주문 보기", "primary")}` : `
             ${action("purchase-screen", "바로 구매", "primary")}
             ${action(inCart ? "cart-screen" : "add-cart",
               `${cartBagIcon}${inCart ? "장바구니 보기" : "장바구니 담기"}`, "outline purchase-secondary")}
@@ -1826,7 +2142,7 @@ function renderPurchase() {
   return `<section class="shell page order-page">
     <div class="title-row">
       ${backButton(fromCart ? "cart-screen" : "product-screen", fromCart ? "장바구니로 돌아가기" : "상품 상세로 돌아가기")}
-      ${heading("", "구매 확인", "Buyee가 상품을 대신 구매해 일본 창고에서 받아요. 국제 배송비는 창고 입고 후 결제해요.")}
+      ${heading("", "상품 결제", "Buyee가 대신 사서 일본 창고에 보관해요. 국제 배송비는 도착한 뒤 결제해요.")}
     </div>
     <div class="detail-layout">
       <section class="panel"><h2>구매 상품</h2>${renderPurchaseItems(ids)}</section>
@@ -1835,7 +2151,7 @@ function renderPurchase() {
         <dl class="data-list costs">
           <div><dt>상품 금액</dt><dd>${money(itemTotal)}</dd></div>
           <div><dt>구매 수수료</dt><dd>${money(fee)}</dd></div>
-          <div class="total-row"><dt>상품 결제 예상 합계</dt><dd>${money(itemTotal + fee)}
+          <div class="total-row"><dt>상품 결제 금액</dt><dd>${money(itemTotal + fee)}
             <small class="original-amount">${originalPrice(itemTotal + fee)}</small></dd></div>
         </dl>
         ${action("request-purchase", "상품 결제하기", "primary full")}
@@ -1850,7 +2166,7 @@ function renderPurchaseConfirmed() {
     <div class="panel complete-card">
       ${mascot("parcel", "complete-mascot")}
       <h1 tabindex="-1">구매 완료</h1>
-      <p class="secondary">주문 과정을 바로 확인할 수 있어요. 실제 서비스에서는 일본 창고 도착 후 배송을 신청해요.</p>
+      <p class="secondary">${warehouseSummary(state.warehouse.size)}</p>
       <div class="actions">
         ${action("delivery-screen", "내 주문 보기", "outline")}
         ${action("start-shipping", "배송 구성하기", "primary")}
@@ -1860,7 +2176,8 @@ function renderPurchaseConfirmed() {
 }
 
 function renderInquiry() {
-  const [name, , image] = products[state.productId];
+  const [name] = products[state.productId];
+  const image = shownPhoto();
   const reviewing = state.screen === "review";
   return `<section class="shell page inquiry-page ${reviewing ? "is-review" : ""}">
     <div class="title-row">
@@ -1894,14 +2211,17 @@ function renderInquiry() {
   </section>`;
 }
 
-// Demo inventory: these products need three additional preparation days.
-const preparationDays = { cotton: 3, character: 3, leather: 3, gameBoySp: 3, gunplaMg: 3 };
+// Demo inventory: in an order of several products, the last one is still on its way to the warehouse.
+const warehouseWait = (index, count) => count > 1 && index === count - 1 ? 4 : 0;
+const warehouseState = wait => wait
+  ? `<em class="tile-state">${etaShortDate(deliveryDate(new Date(), wait))} 창고 도착 예정</em>`
+  : '<em class="tile-state is-here">창고 도착</em>';
 function arrivalWindow(type, items) {
-  const preparation = Math.max(0, ...items.map(item => preparationDays[item.id] ?? 0));
+  const preparation = Math.max(0, ...items.map(item => item.wait ?? 0));
   const first = preparation + (type === "together" ? 10 : 4);
   return [first, first + 2];
 }
-const deliveryLabels = { together: "묶음 상자", separate: "먼저 받는 상자" };
+const deliveryLabels = { together: "모아서 받는 상자", separate: "먼저 받는 상자" };
 const deliveryDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
 const orderDateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
 const calendarMonthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
@@ -1957,9 +2277,9 @@ function renderCalendarMonth(base, shipments, monthOffset) {
   </table><div class="calendar-ranges">${ranges.join("")}</div>`;
 }
 
-function shippingItem(id) {
+function shippingItem(id, index, ids) {
   const [name, price, image] = products[id];
-  return { id, name, price, image };
+  return { id, name, price, image, wait: warehouseWait(index, ids.length) };
 }
 
 function shippingItems() {
@@ -1981,8 +2301,8 @@ function currentPlan(separateIds = state.separate, items = shippingItems().filte
 // A product in a box. Drag it, or use the button under it, to change boxes.
 function renderTile(item, move, fixed) {
   return `<li class="tile-slot">
-    <div class="tile${fixed ? " is-fixed" : ""}" data-item="${item.id}" data-value="${item.id}">
-      ${photo(item.image, "")}<span>${item.name}</span>
+    <div class="tile${fixed ? " is-fixed" : ""}${item.wait ? " is-coming" : ""}" data-item="${item.id}" data-value="${item.id}">
+      ${photo(item.image, "")}<span>${item.name}</span>${warehouseState(item.wait)}
     </div>
     ${move ? `<button type="button" class="tile-move" data-action="move-item" data-value="${item.id}"
       aria-label="${escaped(item.name)} ${move}">${move}</button>` : ""}
@@ -1990,19 +2310,30 @@ function renderTile(item, move, fixed) {
 }
 
 function renderParcel(items, type, base, canMove) {
-  const move = !canMove ? "" : type === "separate" ? "합치기" : items.length > 1 ? "따로 담기" : "";
+  const move = !canMove ? "" : type === "separate" ? "합치기" : items.length > 1 ? "먼저 받기" : "";
+  const wait = Math.max(0, ...items.map(item => item.wait));
+  const note = type === "separate" ? "창고에 온 상품만 먼저 출발해요"
+    : wait ? `${etaShortDate(deliveryDate(base, wait))} 마지막 상품이 오면 출발해요` : "모두 창고에 있어 바로 출발해요";
   return `<section class="parcel" data-zone="${type}" data-box-items="${items.map(item => item.id).join(" ")}">
     <div class="parcel-head"><h3>${deliveryLabels[type]}</h3></div>
-    <ul class="parcel-inside">${items.map(item => renderTile(item, move, !canMove)).join("")}</ul>
+    <p class="parcel-note">${note}</p>
+    <ul class="parcel-inside">${items.map(item => renderTile(item, item.wait ? "" : move, !canMove || item.wait > 0)).join("")}</ul>
   </section>`;
 }
 
 function renderPacking(plan, base) {
   const canSplit = plan.items.length > 1;
+  const ready = plan.items.find(item => !item.wait);
+  let trade = "";
+  if (canSplit && ready) {
+    const early = currentPlan(new Set([ready.id]), plan.items);
+    const sooner = arrivalWindow("together", plan.items)[0] - arrivalWindow("separate", early.separate)[0];
+    trade = `<em>+${money(early.shippingFee - currentPlan(new Set(), plan.items).shippingFee)}에 ${sooner}일 먼저</em>`;
+  }
   const parcels = [
     ...(plan.together.length ? [renderParcel(plan.together, "together", base, canSplit)] : []),
     ...(plan.separate.length ? [renderParcel(plan.separate, "separate", base, canSplit)] : []),
-    ...(canSplit && !plan.separate.length ? [`<div class="parcel-new" data-zone="separate"><span aria-hidden="true">${icon("plus")}</span><b>${deliveryLabels.separate}</b>여기로 끌어다 놓기</div>`] : []),
+    ...(canSplit && !plan.separate.length ? [`<div class="parcel-new" data-zone="separate"><span aria-hidden="true">${icon("plus")}</span><b>${deliveryLabels.separate}</b>창고에 온 상품을 끌어다 놓기${trade}</div>`] : []),
   ];
   return `<div class="parcels${state.splitting && !plan.separate.length ? " is-waiting" : ""}">${parcels.join("")}</div>`;
 }
@@ -2050,7 +2381,7 @@ function renderBoxes(plan, base = plan.requestedAt ?? new Date(), monthOffset) {
 function renderCost(plan) {
   const extra = plan.shippingFee - currentPlan(new Set()).shippingFee;
   return `<dl class="data-list costs">
-    <div class="total-row"><dt>예상 국제 배송료</dt><dd>
+    <div class="total-row"><dt>예상 국제 배송비</dt><dd>
       <span data-shipping-fee-yen="${plan.shippingFee}">${money(plan.shippingFee)}</span>
       <small class="original-amount">${originalPrice(plan.shippingFee)}</small>
     </dd></div>
@@ -2120,12 +2451,12 @@ function renderShipping({ monthOffset } = {}) {
   return `<section class="shell page shipping-page">
     <div class="title-row">
       ${backButton("delivery-screen", "내 주문으로 돌아가기")}
-      ${heading("", "배송 구성", canSplit ? "먼저 받고 싶은 상품을 옆 상자로 끌어다 놓으세요." : "")}
+      ${heading("", "배송 구성", canSplit ? "다 모아 받으면 가장 저렴해요. 급한 상품이 먼저 도착했다면 따로 보내세요." : "")}
     </div>
     <section class="pack" aria-labelledby="shipping-selection-title">
       <h2 id="shipping-selection-title" class="sr-only" tabindex="-1">상자 구성</h2>
       ${canSplit ? `<div class="pack-tools">
-        <div class="pack-mode" role="group" aria-label="받는 방법">${mode("together", "한 상자", !isSplit)}${mode("split", "나눠 받기", isSplit)}</div>
+        <div class="pack-mode" role="group" aria-label="받는 방법">${mode("together", "모아서 받기", !isSplit)}${mode("split", "먼저 받기", isSplit)}</div>
         ${state.previousConfig ? '<button type="button" class="pack-undo" data-action="undo-shipping">↺ 되돌리기</button>' : ""}
       </div>` : ""}
       ${renderPacking(plan, base)}
@@ -2138,11 +2469,11 @@ function renderShipping({ monthOffset } = {}) {
       ${renderEta(plan, base)}
       <dl>
         <div><dt>상자</dt><dd>${plan.boxes}개</dd></div>
-        <div><dt>국제 배송료</dt><dd><span data-shipping-fee-yen="${plan.shippingFee}">${money(plan.shippingFee)}</span>${extra > 0 ? `<small>+${money(extra)}</small>` : ""}</dd></div>
+        <div><dt>국제 배송비</dt><dd><span data-shipping-fee-yen="${plan.shippingFee}">${money(plan.shippingFee)}</span>${extra > 0 ? `<small>+${money(extra)}</small>` : ""}</dd></div>
       </dl>
-      <button type="button" data-action="checkout" class="primary">배송 확인</button>
+      <button type="button" data-action="checkout" class="primary">결제하러 가기</button>
     </div>
-    <p class="pack-note">${rateNote}<br>일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
+    <p class="pack-note">${rateNote}<br>일본 내 배송비, 세금, 옵션 비용은 발생 시 별도입니다.</p>
     <p id="shipping-status" class="sr-only" role="status"></p>
   </section>`;
 }
@@ -2188,7 +2519,7 @@ function renderCheckout() {
   return `<section class="shell page checkout-page">
     <div class="title-row">
       ${backButton("shipping-screen", "배송 구성 수정")}
-      ${heading("", "배송 확인")}
+      ${heading("", "배송비 결제")}
     </div>
     <div class="shipping-layout">
       <section class="checkout-main">
@@ -2200,7 +2531,7 @@ function renderCheckout() {
       <aside class="panel summary">
         <h2>국제 배송비 결제</h2>
         ${renderCost(plan)}
-        <p class="secondary">일본 국내 배송료, 세금, 옵션 비용은 발생 시 별도입니다.</p>
+        <p class="secondary">일본 내 배송비, 세금, 옵션 비용은 발생 시 별도입니다.</p>
         ${action("complete", "배송비 결제하고 신청", "primary full")}
       </aside>
     </div>
@@ -2210,11 +2541,12 @@ function renderCheckout() {
 function renderComplete(isInquiry) {
   return `<section class="complete-page">
     <div class="panel complete-card">
-      ${isInquiry ? '<span class="complete-mark" aria-hidden="true">✓</span>' : mascot("complete", "complete-mascot")}
+      ${mascot("complete", "complete-mascot")}
       <h1 tabindex="-1">${isInquiry ? "문의 완료" : "배송 신청 완료"}</h1>
+      <p class="secondary">${isInquiry ? `${products[state.productId][0]} 문의를 접수했어요.` : "도착 예정일과 진행 상황은 내 주문에서 확인해요."}</p>
       <div class="actions">
-        ${isInquiry ? action("product-screen", "상품으로 돌아가기", "outline") : ""}
-        ${action(isInquiry ? "back-to-products" : "delivery-screen", isInquiry ? "상품 목록으로 돌아가기" : "내 주문 보기", "primary")}
+        ${isInquiry ? action("product-screen", "상품 보기", "outline") : action("home-screen", "더 둘러보기", "outline")}
+        ${action(isInquiry ? "back-to-products" : "delivery-screen", isInquiry ? "다른 상품 보기" : "내 주문 보기", "primary")}
       </div>
     </div>
   </section>`;
@@ -2274,7 +2606,7 @@ const depth = {
   home: 0, catalog: 1, search: 1, saved: 1, cart: 1, delivery: 1, guide: 1, login: 1,
   product: 2, inquiry: 3, review: 4, sent: 5, purchase: 3, purchased: 4, shipping: 5, checkout: 6, complete: 7,
 };
-const journey = { purchase: "상품 결제", purchased: "창고 도착", shipping: "배송 구성", checkout: "배송비 결제", complete: "신청 완료" };
+const journey = { purchase: "상품 결제", purchased: "창고 보관", shipping: "배송 구성", checkout: "배송비 결제", complete: "신청 완료" };
 let lastStep = 0;
 
 function showJourney(changed) {
@@ -2284,18 +2616,26 @@ function showJourney(changed) {
   const share = index => index / (names.length - 1);
   screen.insertAdjacentHTML("afterbegin", `<ol class="journey shell" aria-label="주문 단계">
     <li class="journey-line" aria-hidden="true"><i style="scale:${share(step)} 1"></i></li>
-    ${names.map((name, index) => `<li class="${index < step ? "is-done" : ""}" ${index === step ? 'aria-current="step"' : ""}>${journey[name]}</li>`).join("")}
+    ${names.map((name, index) => `<li class="${index < step ? "is-done" : ""}" ${index === step ? 'aria-current="step"' : ""}><i>${icon(journeyIcons[index])}</i>${journey[name]}</li>`).join("")}
+    <li class="journey-runner" aria-hidden="true" style="--at:${step}"><span>${icon(journeyIcons[step])}</span></li>
   </ol>`);
   if (changed && !reducedMotion.matches) {
-    screen.querySelector(".journey i").animate([{ scale: `${share(lastStep)} 1` }, { scale: `${share(step)} 1` }],
-      { duration: 700, delay: 150, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    const timing = { duration: 760, delay: 200, easing: "cubic-bezier(.45,0,.2,1)", fill: "backwards" };
+    screen.querySelector(".journey-line i").animate([{ scale: `${share(lastStep)} 1` }, { scale: `${share(step)} 1` }], timing);
+    // The marker hops from the last stop to this one and lands with a ring.
+    const runner = screen.querySelector(".journey-runner");
+    const marker = runner.firstElementChild;
+    runner.animate([{ left: `calc(${10 + lastStep * 20}% - var(--half))` }, { left: `calc(${10 + step * 20}% - var(--half))` }], timing);
+    marker.animate([{ translate: "0 0", scale: "1" }, { translate: "0 -22px", scale: "1.12", rotate: `${Math.sign(step - lastStep) * 14}deg`, offset: .45 },
+      { translate: "0 0", scale: "1.15 .85", rotate: "0deg", offset: .84 }, { translate: "0 0", scale: "1" }], { ...timing, easing: "ease-in-out" })
+      .finished.then(() => { if (marker.isConnected) burst(marker, { color: "#ff920d", dots: 6 }); }, () => {});
   }
   lastStep = step;
 }
 
 // A photo travels only when the next screen is plainly about that same product.
 const flowImages = () => [...screen.querySelectorAll("img")].filter(image =>
-  !image.matches(".mascot, .home-icon") && !image.closest(".loupe, .ask-card, .compare, .category-image"));
+  !image.matches(".mascot, .home-icon") && !image.closest(".loupe, .ask-card, .photo-prev, .compare, .category-image"));
 
 function snapshotPhotos() {
   const photos = new Map();
@@ -2351,7 +2691,7 @@ function keepCarried(from, photos) {
   if (photoSteps.includes(`${from}>${state.screen}`)) return;
   // Opening a product carries just the photo that was chosen.
   const opening = state.screen === "product" && ["home", "search", "saved", "cart"].includes(from);
-  const chosen = opening && screen.querySelector(".product-photo img")?.getAttribute("src");
+  const chosen = opening && screen.querySelector('.product-photo [data-action="point"] img')?.getAttribute("src");
   for (const src of photos.keys()) {
     if (src !== chosen) photos.delete(src);
   }
@@ -2403,6 +2743,8 @@ function render(update = {}) {
   if (state.screen === "product") disposeCompare = mountCompare();
   movePill();
   showJourney(changed);
+  updateNoticeCount();
+  playOrder();
   if (focusTitle) {
     window.scrollTo(0, 0);
     (screen.querySelector("h1") ?? screen).focus({ preventScroll: true });
@@ -2417,6 +2759,8 @@ function render(update = {}) {
 }
 
 function show(next) {
+  // Leaving the sign-in page drops whatever was waiting on it.
+  if (next !== "login") state.afterLogin = null;
   state.screen = next;
   coaching?.abort();
   render({ focusTitle: true });
@@ -2471,6 +2815,61 @@ function setPoint(event, button) {
     { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
 }
 
+// Swaps the large photo in place; the new one slides in from the side you moved toward.
+function showPhoto(next) {
+  const card = screen.querySelector(".product-photo");
+  const shots = galleryOf(state.productId);
+  const index = (next + shots.length) % shots.length;
+  if (!card || index === state.photo) return;
+  const direction = next > state.photo ? 1 : -1;
+  const previous = shots[state.photo];
+  state.photo = index;
+  // A pin belongs to one photo.
+  state.point = null;
+  card.dataset.pinned = "false";
+  card.querySelector(".marker")?.remove();
+  card.querySelectorAll('[data-action="point"] img, .loupe img, .ask-crop img').forEach(image => {
+    image.src = `./assets/${shots[index]}`;
+  });
+  card.querySelector("output").textContent = `${index + 1} / ${shots.length}`;
+  screen.querySelectorAll('[data-action="photo-pick"]').forEach((thumb, at) => thumb.setAttribute("aria-pressed", String(at === index)));
+  if (reducedMotion.matches) return;
+  // The new photo wipes across the old one, from the side you moved toward.
+  const frame = card.querySelector(".photo-frame");
+  frame.querySelector(".photo-prev")?.remove();
+  const under = document.createElement("span");
+  under.className = "photo-prev";
+  under.setAttribute("aria-hidden", "true");
+  under.innerHTML = photo(previous, "");
+  frame.prepend(under);
+  card.querySelector('[data-action="point"] img').animate([
+    { clipPath: direction > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", scale: "1.12" },
+    { clipPath: "inset(0 0 0 0)", scale: "1" },
+  ], { duration: 520, easing: "cubic-bezier(.6,0,.2,1)" }).finished.catch(() => {}).then(() => under.remove());
+}
+
+// Resting the mouse on a thumbnail is enough to see it large. A placed pin is left alone.
+screen.addEventListener("pointerover", event => {
+  const thumb = event.target.closest('[data-action="photo-pick"]');
+  if (thumb && event.pointerType === "mouse" && !state.point) showPhoto(Number(thumb.dataset.value));
+});
+
+// A sideways swipe on the photo turns it; a tap still places a pin.
+let swipeFrom = null;
+screen.addEventListener("pointerdown", event => {
+  swipeFrom = event.pointerType !== "mouse" && event.target.closest(".has-gallery .photo-frame") && !event.target.closest(".marker, .gallery-nav")
+    ? { x: event.clientX, y: event.clientY } : null;
+});
+screen.addEventListener("pointerup", event => {
+  if (!swipeFrom) return;
+  const dx = event.clientX - swipeFrom.x, dy = event.clientY - swipeFrom.y;
+  swipeFrom = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+  swallowClick = true;
+  setTimeout(() => { swallowClick = false; });
+  showPhoto(state.photo + (dx < 0 ? 1 : -1));
+});
+
 // The loupe magnifies whatever is under the mouse before and between pins.
 function showLoupe(frame, point) {
   const loupe = frame.querySelector(".loupe");
@@ -2487,7 +2886,12 @@ const iconPaths = {
   close: "M7 7l10 10M17 7L7 17", prev: "M14.5 6l-6 6 6 6", next: "M9.5 6l6 6-6 6",
   back: "M19 12H5M11 6l-6 6 6 6", forward: "M5 12h14M13 6l6 6-6 6", plus: "M12 5v14M5 12h14",
   pause: "M9 6v12M15 6v12", play: "M8 5.5l11 6.5-11 6.5z", check: "M5 12.5l4.5 4.5L19 7.5",
+  box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", plane: "M3 11l18-7-7 17-3-7zM11 14l10-10",
+  home: "M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5",
+  card: "M3 6h18v12H3zM3 10h18M7 14.5h4",
 };
+const journeyIcons = ["card", "home", "box", "card", "check"];
+const orderIcons = ["check", "box", "plane", "home"];
 const icon = name => `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[name]}"/></svg>`;
 
 const cartFlights = new Map();
@@ -2622,7 +3026,7 @@ function refreshShipping(restore, { showEarliest = false } = {}) {
     const feeNode = screen.querySelector("[data-shipping-fee-yen]");
     if (feeNode) countFee(feeNode, oldFee, plan.shippingFee);
   }
-  document.querySelector("#shipping-status").textContent = `상품 ${plan.items.length}개, ${plan.boxes}상자, 예상 국제 배송료 ${money(plan.shippingFee)}`;
+  document.querySelector("#shipping-status").textContent = `상품 ${plan.items.length}개, ${plan.boxes}상자, 예상 국제 배송비 ${money(plan.shippingFee)}`;
 }
 
 function rememberShipping() {
@@ -2642,6 +3046,7 @@ function refuseLastItem() {
 function moveItem(id, intoSeparate) {
   if (!state.included.has(id) || state.included.size < 2) return;
   if (state.separate.has(id) === intoSeparate) return;
+  if (intoSeparate && currentPlan().items.find(item => item.id === id)?.wait) return;
   if (intoSeparate && state.separate.size + 1 >= state.included.size) return refuseLastItem();
   rememberShipping();
   if (intoSeparate) state.separate.add(id);
@@ -2741,6 +3146,11 @@ function searchProducts(value) {
 }
 
 function beginPurchase(ids, source) {
+  if (!state.signedIn) {
+    state.afterLogin = { ids, source };
+    show("login");
+    return;
+  }
   state.firstPaymentIds = ids.filter(id => !state.purchased.has(id));
   if (!state.firstPaymentIds.length) return;
   state.firstPaymentSource = source;
@@ -2767,14 +3177,14 @@ const footerContactTopics = {
 
 const footerDocuments = {
   faq: ["자주 묻는 질문", `
-    <details open><summary>상품의 특정 부분을 어떻게 문의하나요?</summary><p>상품 상세 사진에서 궁금한 위치를 선택한 뒤 ‘이 부분에 대해 문의하기’를 누르세요.</p></details>
-    <details><summary>상품을 나눠서 받을 수 있나요?</summary><p>내 주문에서 배송 구성을 열고 ‘나눠 받기’를 선택하세요. 상자별 예상 도착일과 배송료를 확인할 수 있어요.</p></details>
+    <details open><summary>상품의 특정 부분을 어떻게 문의하나요?</summary><p>상품 상세 사진에서 궁금한 부분을 누르면 그 위치가 표시된 문의 화면이 열려요.</p></details>
+    <details><summary>상품을 나눠서 받을 수 있나요?</summary><p>내 주문에서 배송 구성을 열고 ‘먼저 받기’를 선택하세요. 상자별 예상 도착일과 배송비를 확인할 수 있어요.</p></details>
     <details><summary>신청한 배송은 어디에서 볼 수 있나요?</summary><p>상단의 ‘내 주문’에서 신청한 배송을 확인할 수 있어요.</p></details>`],
   notices: ["공지사항", `
     <article><h3>예상 도착일 표시 변경</h3><p>배송 예상 결과에서 상자별 도착 날짜 범위를 타임라인으로 확인할 수 있습니다.</p></article>
     <article><h3>고객센터 메뉴 추가</h3><p>자주 묻는 질문, 공지사항, 1:1 문의를 고객센터에서 확인할 수 있습니다.</p></article>`],
   privacy: ["개인정보처리방침", `<p>최근 본 상품, 장바구니와 주문 내역은 이 브라우저에 저장됩니다. 고객센터 입력 내용은 서버에 전송되지 않습니다. 최근 본 상품 목록은 브라우저의 사이트 데이터를 삭제하면 지울 수 있습니다.</p>`],
-  terms: ["이용약관", `<p>상품 금액과 국제 배송료는 결제 단계에서 각각 확인할 수 있습니다. 배송 신청 전에 상자 구성과 예상 도착일을 확인해 주세요.</p>`],
+  terms: ["이용약관", `<p>상품 금액과 국제 배송비는 결제 단계에서 각각 확인할 수 있습니다. 배송 신청 전에 상자 구성과 예상 도착일을 확인해 주세요.</p>`],
   disputes: ["분쟁 처리 절차", `<p>상품 또는 배송에 문제가 있다면 고객센터의 ‘1:1 문의’에 상황을 적어 주세요. 배송 구성과 도착 예정일은 내 주문에서 확인할 수 있습니다.</p>`],
   youth: ["청소년 보호 안내", `<p>문의 내용에 이름, 연락처, 주소 등 개인정보를 입력하지 마세요.</p>`],
 };
@@ -2863,7 +3273,11 @@ const handlers = {
   "guide-screen": () => show("guide"),
   "catalog-screen": () => { state.query = ""; show("catalog"); },
   "footer-dialog": (_, button) => openFooterDialog(button.dataset.value),
-  "login-screen": () => show("login"),
+  "login-screen": () => {
+    const fromOrders = state.screen === "delivery";
+    show("login");
+    if (fromOrders) state.afterLogin = "delivery";
+  },
   "saved-screen": () => show("saved"),
   "cart-screen": () => show("cart"),
   "card-cart": (_, button) => {
@@ -2877,14 +3291,18 @@ const handlers = {
     cartFlights.get(id)?.cancel();
     screen.querySelectorAll(`[data-action="card-cart"][data-value="${id}"]`).forEach(control => {
       control.dataset.added = String(adding);
-      control.setAttribute("aria-label", products[id][0] + (adding ? " 담기 취소하기" : " 담기"));
-      control.querySelector(".cart-label").textContent = adding ? "취소하기" : "담기";
+      control.setAttribute("aria-label", products[id][0] + (adding ? " 장바구니에서 빼기" : " 담기"));
+      control.querySelector(".cart-label").textContent = adding ? "담음" : "담기";
     });
     updateCartCount();
     if (adding) flyToCart(button, id, button.closest(".product-card").querySelector(".product-image img"));
   },
   "toggle-login": () => {
+    saveOrders();
     state.signedIn = false;
+    clearAccountOrders();
+    saveSession();
+    state.account = null;
     state.authMode = "login";
     render({ focusTitle: true });
   },
@@ -2901,7 +3319,7 @@ const handlers = {
     if (state.purchased.has(id) || state.cart.has(id)) return;
     state.cart.add(id);
     saveOrders();
-    flyToCart(button, id, screen.querySelector(".product-photo img"));
+    flyToCart(button, id, screen.querySelector('.product-photo [data-action="point"] img'));
     render({ restore: '.purchase-panel [data-action="cart-screen"]' });
     screen.querySelector('.purchase-panel [data-action="cart-screen"]').classList.add("cart-added");
   },
@@ -2965,7 +3383,21 @@ const handlers = {
   "order-step": (_, button) => {
     const box = button.closest(".order-box");
     box.querySelectorAll('[data-action="order-step"]').forEach(step => step.setAttribute("aria-pressed", String(step === button)));
-    box.querySelector(".order-track").style.setProperty("--look", button.dataset.value);
+    const track = box.querySelector(".order-track");
+    const from = Number(track.style.getPropertyValue("--look"));
+    const to = Number(button.dataset.value);
+    track.style.setProperty("--look", to);
+    track.querySelectorAll('[data-action="order-step"]').forEach((step, index) => step.classList.toggle("is-passed", index < to));
+    const runner = track.querySelector(".order-runner span");
+    runner.innerHTML = icon(orderIcons[to]);
+    // The marker hops along the road, leaning the way it travels, and lands with a ring.
+    if (!reducedMotion.matches && from !== to) {
+      const lean = Math.sign(to - from) * 14;
+      runner.getAnimations().forEach(animation => animation.cancel());
+      runner.animate([{ translate: "0 0", rotate: "0deg", scale: "1" }, { translate: "0 -22px", rotate: `${lean}deg`, scale: "1.12", offset: .45 },
+        { translate: "0 0", rotate: "0deg", scale: "1.15 .85", offset: .82 }, { translate: "0 0", scale: "1" }], { duration: 620, easing: "ease-in-out" })
+        .finished.then(() => burst(runner, { color: getComputedStyle(box).getPropertyValue("--tone").trim(), dots: 6 }), () => {});
+    }
     box.querySelector(".order-note").textContent = button.dataset.note;
   },
   "order-peek": (_, button) => {
@@ -2973,6 +3405,10 @@ const handlers = {
     const open = button.getAttribute("aria-pressed") !== "true";
     box.querySelectorAll('[data-action="order-peek"]').forEach(item => item.setAttribute("aria-pressed", String(open && item === button)));
     box.querySelector(".order-peek").textContent = open ? button.dataset.value : "";
+  },
+  notice: (_, button) => {
+    state.orderTab = button.dataset.value;
+    show("delivery");
   },
   "cancel-purchase": (_, button) => openOrderCancellation("purchase", button.dataset.value),
   "cancel-delivery": (_, button) => openOrderCancellation("delivery", button.dataset.value),
@@ -3041,6 +3477,7 @@ const handlers = {
     state.productScroll = window.scrollY;
     state.productFromRecent = Boolean(button.closest(".recent-products"));
     state.productId = button.dataset.value;
+    state.photo = 0;
     rememberProduct(state.productId);
     state.point = null;
     state.question = "";
@@ -3075,6 +3512,8 @@ const handlers = {
     showTimers.push(setTimeout(playShow, reducedMotion.matches ? 0 : 1100));
   },
   point: setPoint,
+  "photo-pick": (_, button) => showPhoto(Number(button.dataset.value)),
+  "photo-step": (_, button) => showPhoto(state.photo + Number(button.dataset.value)),
   unpin: (_, button) => {
     const card = button.closest(".product-photo");
     state.point = null;
@@ -3103,6 +3542,7 @@ const handlers = {
     }
     state.firstPaymentIds = [];
     saveOrders();
+    flagNews();
     show("purchased");
   },
   "start-shipping": () => beginShipping(),
@@ -3153,7 +3593,10 @@ const handlers = {
   },
   complete: () => {
     if (state.screen !== "checkout" || !state.included.size) return;
-    state.deliveries.unshift({ ...currentPlan(), requestedAt: new Date() });
+    const plan = { ...currentPlan(), requestedAt: new Date(), reached: {} };
+    plan.goal = planRoute(plan);
+    state.deliveries.unshift(plan);
+    flagNews();
     state.orderTab = "shipping";
     state.included.forEach(id => state.warehouse.delete(id));
     state.paymentIds = [];
@@ -3209,7 +3652,7 @@ screen.addEventListener("pointermove", event => {
   if (frame.parentElement.classList.contains("is-dragging")) {
     placePoint(photoPoint(event, button), button);
   } else if (event.pointerType === "mouse") {
-    showLoupe(frame, event.target.closest(".marker") ? null : photoPoint(event, button));
+    showLoupe(frame, event.target.closest(".marker, .gallery-nav") ? null : photoPoint(event, button));
   }
 });
 screen.addEventListener("pointerout", event => {
@@ -3307,9 +3750,18 @@ function submitAuth(form) {
   }
   const email = form.elements.email.value.trim();
   const name = signup ? form.elements.name.value.trim() : state.account?.email === email ? state.account.name : email.split("@")[0];
+  clearAccountOrders();
   state.account = { name, email };
+  if (!signup) state.account.name = readStored(accountKey())?.name ?? name;
   state.signedIn = true;
-  render({ focusTitle: true });
+  restoreAccount();
+  saveSession();
+  saveOrders();
+  const next = state.afterLogin;
+  state.afterLogin = null;
+  if (next === "delivery") show("delivery");
+  else if (next && next.ids.some(id => !state.purchased.has(id))) beginPurchase(next.ids, next.source);
+  else render({ focusTitle: true });
 }
 
 screen.addEventListener("input", event => {
@@ -3472,8 +3924,9 @@ for (const menu of document.querySelectorAll(".dropdown")) {
       menu.style.top = `${top}px`;
       menu.style.maxHeight = `${Math.max(120, window.innerHeight - top - 12)}px`;
     } else {
+      const size = menu.id === "notice-menu" ? Math.min(340, width - 24) : 232;
       menu.style.top = `${anchor.bottom + 10}px`;
-      menu.style.right = `${Math.max(12, width - anchor.right)}px`;
+      menu.style.right = `${Math.max(12, Math.min(width - anchor.right, width - size - 12))}px`;
     }
   });
   menu.addEventListener("click", event => {
@@ -3557,6 +4010,8 @@ screen.addEventListener("keydown", event => {
 });
 
 if (shippingDemo) {
+  state.signedIn = true;
+  state.account = { name: "데모", email: "demo@example.com" };
   state.warehouse = new Set(["monogram", "pink"]);
   state.purchased = new Set(state.warehouse);
   beginShipping();
