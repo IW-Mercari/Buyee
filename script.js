@@ -3397,18 +3397,24 @@ screen.addEventListener("dragstart", event => {
   if (event.target.closest(".pack")) event.preventDefault();
 });
 
-// Pointing at a category shows what is in it before choosing.
+// The category menu opens with broad groups and previews their categories.
 const categoryMenu = document.querySelector("#category-menu");
 
-function previewCategory(id) {
-  const category = categoryById.get(id);
-  categoryMenu.querySelectorAll(".menu-tabs button").forEach(button =>
-    button.classList.toggle("is-active", button.dataset.value === id));
-  categoryMenu.querySelector(".menu-preview").innerHTML = category.types.flatMap(type => type.ids).slice(0, 3).map((item, index) => {
-    const [name, price, image] = products[item];
-    return `<button type="button" data-action="product" data-value="${item}" style="--i:${index}">
-      <span>${photo(image, "")}</span><em>${name}</em><strong>${money(price)}</strong></button>`;
-  }).join("");
+function previewCategoryGroup(id) {
+  const group = categoryGroups.find(item => item.id === id);
+  if (!group) return;
+  categoryMenu.querySelectorAll(".menu-tabs button").forEach(button => {
+    const active = button.dataset.group === id;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  categoryMenu.querySelector(".menu-preview").innerHTML = `
+    <div class="menu-preview-heading"><strong>${group.label}</strong><span>${group.ids.length}개 카테고리</span></div>
+    <div class="menu-categories">${group.ids.map((categoryId, index) => {
+      const { image, label } = categoryById.get(categoryId);
+      return `<button type="button" data-action="browse-category" data-value="${categoryId}" style="--i:${index}">
+        <span class="menu-category-image">${photo(image, "")}</span><span>${label}</span></button>`;
+    }).join("")}</div>`;
 }
 
 categoryMenu.addEventListener("toggle", () => movePill());
@@ -3416,9 +3422,14 @@ categoryMenu.addEventListener("toggle", () => movePill());
 for (const type of ["pointerover", "focusin"]) {
   categoryMenu.addEventListener(type, event => {
     const tab = event.target.closest(".menu-tabs button");
-    if (tab && !tab.classList.contains("is-active")) previewCategory(tab.dataset.value);
+    if (tab && !tab.classList.contains("is-active")) previewCategoryGroup(tab.dataset.group);
   });
 }
+
+categoryMenu.addEventListener("click", event => {
+  const tab = event.target.closest(".menu-tabs button");
+  if (tab) previewCategoryGroup(tab.dataset.group);
+});
 
 // Header dropdowns use the native popover, so Escape and outside clicks close them.
 for (const menu of document.querySelectorAll(".dropdown")) {
@@ -3427,17 +3438,17 @@ for (const menu of document.querySelectorAll(".dropdown")) {
     const anchor = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
     const width = document.body.clientWidth;
     if (menu === categoryMenu) {
-      menu.querySelector(".menu-tabs").innerHTML = popularCategoryIds.map((id, index) => {
-        const { image, label } = categoryById.get(id);
-        return `<button type="button" data-action="browse-category" data-value="${id}" style="--i:${index}">
-          <span>${photo(image, "")}</span><span>${label}</span></button>`;
-      }).join("");
-      previewCategory(popularCategoryIds[0]);
+      menu.querySelector(".menu-tabs").innerHTML = categoryGroups.map(({ id, label }, index) =>
+        `<button type="button" data-group="${id}" aria-controls="category-subcategories" aria-pressed="false" style="--i:${index}">${label}</button>`
+      ).join("");
+      previewCategoryGroup(categoryGroups[0].id);
       // Drop straight down from the button that opened it, staying inside the window.
       const size = Math.min(width - 24, 624);
       menu.style.width = `${size}px`;
       menu.style.left = `${Math.max(12, Math.min(anchor.left, width - size - 12))}px`;
-      menu.style.top = `${document.querySelector(".topbar").getBoundingClientRect().bottom + 8}px`;
+      const top = document.querySelector(".topbar").getBoundingClientRect().bottom + 8;
+      menu.style.top = `${top}px`;
+      menu.style.maxHeight = `${Math.max(120, window.innerHeight - top - 12)}px`;
     } else {
       menu.style.top = `${anchor.bottom + 10}px`;
       menu.style.right = `${Math.max(12, width - anchor.right)}px`;
