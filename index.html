@@ -24,6 +24,7 @@
             <button type="button" data-action="home-screen">발견</button>
             <button type="button" data-action="browse-listings" data-value="new">신규 매물</button>
           </div>
+          <button type="button" class="theme-toggle" aria-label="다크 모드 켜기" aria-pressed="false"><span class="theme-icon theme-sun" aria-hidden="true">☀</span><span class="theme-icon theme-moon" aria-hidden="true">☾</span><i aria-hidden="true"></i></button>
         </nav>
         <nav class="utility-nav" aria-label="내 쇼핑">
           <button type="button" class="icon-only" data-action="saved-screen" title="찜"><img class="home-icon" src="./assets/home-heart.svg" width="17" height="17" alt=""><span class="nav-utility-label">찜</span></button>
@@ -84,7 +85,7 @@
           </nav></section>
         <section class="footer-column footer-contact"><h2>고객센터</h2>
           <p>평일 09:00–18:00<br><small>주말·공휴일 휴무</small></p>
-          <button type="button" class="footer-cta" data-action="footer-dialog" data-value="support" aria-haspopup="dialog">1:1 문의 <span aria-hidden="true">↗</span></button>
+          <button type="button" class="footer-cta" data-action="footer-dialog" data-value="support" aria-haspopup="dialog">1:1 문의</button>
         </section>
       </div>
       <div class="shell footer-bottom">
@@ -93,9 +94,10 @@
           <a href="https://x.com/Buyee" target="_blank" rel="noopener noreferrer" aria-label="X">𝕏</a>
           <a href="https://www.facebook.com/buyee.jp.en/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><b aria-hidden="true">f</b></a>
         </nav>
-        <small>© Buyee</small><a class="footer-top" href="#page-top" aria-label="맨 위로">↑</a>
+        <small>© Buyee</small>
       </div>
     </footer>
+    <button type="button" class="scroll-top" aria-label="맨 위로 이동">↑</button>
     <dialog id="order-cancel-dialog" aria-labelledby="order-cancel-title" aria-describedby="order-cancel-description">
       <h2 id="order-cancel-title"></h2>
       <p id="order-cancel-items"></p>

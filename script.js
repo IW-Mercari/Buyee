@@ -1235,13 +1235,13 @@ function contrast(a, b) {
   return Math.abs(Math.log(products[a][1] / products[b][1])) + size / 40;
 }
 
-// Same category only. Purchases made here come first, then the most different one.
+// Prefer purchases and demo history, then offer other listings in the same category.
 function compareHistory(currentId) {
   const bought = new Set([...state.warehouse, ...state.deliveries.flatMap(plan => plan.items.map(item => item.id))]);
-  const ids = [...new Set([...bought, ...demoPurchases])]
-    .filter(id => id !== currentId && sameCategory(id, currentId))
-    // Real purchases first, then the same kind of thing (memo with memo, tape with tape).
-    .sort((a, b) => bought.has(b) - bought.has(a) || sameType(currentId, b) - sameType(currentId, a) || contrast(currentId, b) - contrast(currentId, a));
+  const demo = new Set(demoPurchases);
+  const ids = [...new Set([...bought, ...demoPurchases, ...catalogIds])]
+    .filter(id => products[id] && id !== currentId && sameCategory(id, currentId))
+    .sort((a, b) => bought.has(b) - bought.has(a) || demo.has(b) - demo.has(a) || sameType(currentId, b) - sameType(currentId, a) || contrast(currentId, b) - contrast(currentId, a));
   return { ids: ids.slice(0, 3) };
 }
 
@@ -2352,6 +2352,11 @@ function renderSpec(id, other) {
     ${size ? `<p style="--i:1">${size}</p>` : ""}`;
 }
 
+function comparisonLabel(id) {
+  const bought = state.warehouse.has(id) || state.deliveries.some(plan => plan.items.some(item => item.id === id));
+  return bought ? "전에 산 상품" : "비교 상품";
+}
+
 // A non-breaking hyphen keeps names such as SLIP-ON on one line.
 const legend = (id, label) => `<small>${label}</small><strong>${products[id][0].replaceAll("-", "\u2011")}</strong>`;
 
@@ -2369,9 +2374,10 @@ function renderCompare() {
   </div>`;
   return `<section class="compare" aria-labelledby="compare-title">
     <h2 id="compare-title" tabindex="-1">비교하기</h2>
+    <p class="secondary">3D 모형과 크기는 참고용이며 실제 상품과 다를 수 있어요.</p>
     <div class="ds-legend">
       <p class="legend-current">${legend(currentId, "지금 보는 상품")}</p>
-      <p class="legend-previous">${legend(previousId, "전에 산 상품")}</p>
+      <p class="legend-previous">${legend(previousId, comparisonLabel(previousId))}</p>
     </div>
     <div class="ds-scene">
       <div class="ds-stage" tabindex="0" role="group" aria-label="3D 모형. 끌거나 방향키를 눌러 두 상품을 함께 돌려 볼 수 있어요.">
@@ -3138,6 +3144,21 @@ const views = {
   complete: () => renderComplete(false),
 };
 
+const themeToggle = document.querySelector(".theme-toggle");
+function setSiteTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeToggle.setAttribute("aria-pressed", String(dark));
+  themeToggle.setAttribute("aria-label", dark ? "라이트 모드 켜기" : "다크 모드 켜기");
+}
+let savedTheme;
+try { savedTheme = localStorage.getItem("buyee-theme"); } catch (_) {}
+setSiteTheme(savedTheme === "dark");
+themeToggle.addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  setSiteTheme(dark);
+  try { localStorage.setItem("buyee-theme", dark ? "dark" : "light"); } catch (_) {}
+});
+
 const topbar = document.querySelector(".topbar");
 const navTabs = document.querySelector(".nav-tabs");
 const navPill = navTabs.querySelector(".nav-pill");
@@ -3165,7 +3186,19 @@ navTabs.addEventListener("focusout", event => {
 });
 new ResizeObserver(() => movePill()).observe(navTabs);
 
-addEventListener("scroll", () => topbar.classList.toggle("is-scrolled", scrollY > 8), { passive: true });
+const scrollTopButton = document.querySelector(".scroll-top");
+function updateScrollTopButton() {
+  const scrollable = document.documentElement.scrollHeight - innerHeight;
+  scrollTopButton.classList.toggle("is-visible", scrollable > 0 && scrollY >= scrollable / 2);
+}
+addEventListener("scroll", () => {
+  topbar.classList.toggle("is-scrolled", scrollY > 8);
+  updateScrollTopButton();
+}, { passive: true });
+addEventListener("resize", updateScrollTopButton);
+scrollTopButton.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: reducedMotion.matches ? "auto" : "smooth" });
+});
 
 // How far into the journey each screen is, so pages move the way the user does.
 const depth = {
@@ -3311,6 +3344,7 @@ function render(update = {}) {
   showJourney(changed);
   updateNoticeCount();
   playOrder();
+  updateScrollTopButton();
   if (focusTitle) {
     window.scrollTo(0, 0);
     (screen.querySelector("h1") ?? screen).focus({ preventScroll: true });
@@ -4069,7 +4103,7 @@ const handlers = {
       item.setAttribute("aria-pressed", String(item === button)));
     stopShow();
     setMode(false);
-    section.querySelector(".legend-previous").innerHTML = legend(id, "전에 산 상품");
+    section.querySelector(".legend-previous").innerHTML = legend(id, comparisonLabel(id));
     section.querySelector(".diffs").innerHTML = renderDifferences(state.productId, id);
     section.querySelector(".ds-current .spec").innerHTML = renderSpec(state.productId, id);
     section.querySelector(".ds-previous .spec").innerHTML = renderSpec(id, state.productId);
